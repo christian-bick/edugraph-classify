@@ -8,7 +8,8 @@ import tarfile
 from pathlib import Path
 
 from .dataset import file_sha256
-from .evaluation import evaluate, label_pairs, parse_prediction
+from .evaluation import assess_prediction, evaluate, prediction_is_exact
+from .label_lenses import LensCatalog, load_prepared_lenses
 from .inference_benchmark_config import BF16_ROUTE, GGUF_ROUTE, verify_inference_prepared
 from .learning_data import verify_prepared
 from .ontology import OntologyCatalog
@@ -26,29 +27,26 @@ def _by_id(rows: list[dict]) -> dict[str, dict]:
 
 
 def _checked_metrics(examples: list[dict], predictions: list[dict], training: list[dict],
-                     catalog: OntologyCatalog, reported: dict) -> dict:
-    measured = evaluate(examples, predictions, training, catalog)
+                     catalog: OntologyCatalog, reported: dict, lens_catalog: LensCatalog | None = None) -> dict:
+    measured = evaluate(examples, predictions, training, catalog, lens_catalog)
     if measured != reported:
         raise ValueError("reported validation metrics differ from replayed predictions")
     return measured
 
 
 def _exact_by_id(examples: list[dict], predictions: list[dict],
-                 catalog: OntologyCatalog) -> dict[str, bool]:
+                 catalog: OntologyCatalog, lens_catalog: LensCatalog | None = None) -> dict[str, bool]:
     indexed = _by_id(predictions)
     return {
-        row["id"]: (
-            parsed["valid"] and parsed["canonical"] is not None and
-            label_pairs(parsed["canonical"]) == label_pairs(row["gold"])
-        )
+        row["id"]: prediction_is_exact(
+            assess_prediction(indexed[row["id"]]["text"], row["gold"], catalog, lens_catalog), row["gold"])
         for row in examples
-        for parsed in [parse_prediction(indexed[row["id"]]["text"], catalog)]
     }
 
 
 def _summary(metrics: dict) -> dict:
     explicit = metrics["explicit"]
-    return {
+    summary = {
         "exact_count": round(explicit["exact_set_match"] * explicit["n"]),
         "cohort_count": explicit["n"],
         "exact_set_match": explicit["exact_set_match"],
@@ -59,12 +57,17 @@ def _summary(metrics: dict) -> dict:
         "per_dimension": metrics["per_dimension"],
         "per_view": metrics["per_view"],
     }
+    if "lens_catalog" in metrics:
+        summary.update(lens_catalog=metrics["lens_catalog"],
+                       scored_invalid_count=round(metrics["scored_invalid_output_rate"] * explicit["n"]),
+                       unmasked=metrics["unmasked"])
+    return summary
 
 
 def _paired(examples: list[dict], baseline: list[dict], candidate: list[dict],
-            catalog: OntologyCatalog) -> dict:
-    old = _exact_by_id(examples, baseline, catalog)
-    new = _exact_by_id(examples, candidate, catalog)
+            catalog: OntologyCatalog, lens_catalog: LensCatalog | None = None) -> dict:
+    old = _exact_by_id(examples, baseline, catalog, lens_catalog)
+    new = _exact_by_id(examples, candidate, catalog, lens_catalog)
     groups = {name: [] for name in ("both_correct", "regressed", "recovered", "both_wrong")}
     for row in examples:
         key = row["id"]
@@ -161,13 +164,14 @@ def compare_validation(
     catalog = OntologyCatalog.load(training_manifest["recipe"]["ontology_version"])
     if catalog.snapshot_sha256 != training_manifest["ontology_snapshot_sha256"]:
         raise ValueError("ontology snapshot differs from the original training run")
+    lens_catalog = load_prepared_lenses(training_manifest_path.parent, training_manifest, catalog)
     raw = _load(training_predictions_path)
     if not isinstance(raw, list):
         raise ValueError("training predictions must be a list")
     cohort_ids = set(_by_id(examples))
     baseline = [row for row in raw if row["id"] in cohort_ids]
     baseline_metrics = _checked_metrics(
-        examples, baseline, training, catalog, _load(training_metrics_path)["validation"])
+        examples, baseline, training, catalog, _load(training_metrics_path)["validation"], lens_catalog)
     comparison = {
         "kind": "paired_validation_comparison_v1", "cohort": "validation",
         "cohort_count": len(examples),
@@ -177,6 +181,8 @@ def compare_validation(
         "baseline": {"route": "nf4_adapter", "metrics": _summary(baseline_metrics)},
         "benchmarks": [],
     }
+    if lens_catalog is not None:
+        comparison["lens_catalog"] = lens_catalog.identity
     merged_by_route = {}
     rounds_by_route = {}
     source_model = None
@@ -186,6 +192,7 @@ def compare_validation(
         raw_manifest = _load(manifest_path)
         manifest, candidate_examples = verify_inference_prepared(
             manifest_path, raw_manifest["code_commit"])
+        load_prepared_lenses(manifest_path.parent, {**manifest, "recipe": manifest["source_training"]["recipe"]}, catalog)
         source = manifest["source_training"]
         if (source["run_id"] != training_manifest["run_id"] or
                 source["manifest_sha256"] != comparison["source_training_manifest_sha256"] or
@@ -257,10 +264,10 @@ def compare_validation(
                    for row in predictions):
                 raise ValueError("benchmark prediction image hashes differ")
             metrics = _checked_metrics(examples, predictions, training, catalog,
-                                       round_data["metrics"])
+                                       round_data["metrics"], lens_catalog)
             entry["rounds"].append({"repeat": round_data["repeat"],
                                     "metrics": _summary(metrics),
-                                    "paired_to_nf4": _paired(examples, baseline, predictions, catalog)})
+                                    "paired_to_nf4": _paired(examples, baseline, predictions, catalog, lens_catalog)})
             paired_rounds.append((round_data["repeat"], predictions))
         rounds_by_route[route] = paired_rounds
         comparison["benchmarks"].append(entry)
@@ -270,7 +277,7 @@ def compare_validation(
         comparison["merged_checkpoint_match"] = True
         comparison["bf16_to_gguf"] = [
             {"bf16_repeat": bf16_repeat, "gguf_repeat": gguf_repeat,
-             "paired": _paired(examples, bf16_predictions, gguf_predictions, catalog)}
+             "paired": _paired(examples, bf16_predictions, gguf_predictions, catalog, lens_catalog)}
             for bf16_repeat, bf16_predictions in rounds_by_route[BF16_ROUTE]
             for gguf_repeat, gguf_predictions in rounds_by_route[GGUF_ROUTE]
         ]

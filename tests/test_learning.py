@@ -55,6 +55,8 @@ def png(color=0):
 
 def recipe():
     value = runpod_config.load_runpod_recipe(RECIPE)
+    value["ontology_version"] = "0.37.0"
+    value["dataset"]["source_ontology_version"] = "0.37.0"
     value["selection"] = {"train": 4, "validation": 4, "final_validation": 0,
                           "train_diagnostic": 2, "seed": 42}
     value["training"].update(epochs=2, batch_size=2, max_context_tokens=50000)
@@ -174,7 +176,7 @@ def test_epoch_evaluation_requires_valid_patience(tmp_path):
 
 
 def test_metadata_and_balanced_selection_do_not_depend_on_input_order():
-    catalog = OntologyCatalog.load("0.30.0")
+    catalog = OntologyCatalog.load("0.37.0")
     rows = [{"file_name": f"{i}.png", "labels": ["Addition"], "solution": bool(i % 2)} for i in range(20)]
     assert learning_data.select_cohort(rows, 6, 42) == learning_data.select_cohort(list(reversed(rows)), 6, 42)
     assert sum(r["solution"] for r in learning_data.select_cohort(rows, 6, 42)) == 3
@@ -260,7 +262,7 @@ def test_compact_prompt_matches_prepared_embedded_template(prepared):
 
 
 def test_closed_schema_and_language_only_targets_fail_closed():
-    catalog = OntologyCatalog.load("0.30.0")
+    catalog = OntologyCatalog.load("0.37.0")
     schema = json.loads((ROOT / "schemas/dimension-labels-v1.json").read_text())
     closed = closed_vocabulary_schema(schema, catalog)
     assert closed["required"] == ["areas", "scopes", "abilities"]
@@ -293,7 +295,7 @@ def test_preparation_rejects_leakage_cost_and_large_images(prepared, failure):
 
 
 def test_evaluation_counts_raw_errors_without_ontology_repair():
-    catalog = OntologyCatalog.load("0.30.0")
+    catalog = OntologyCatalog.load("0.37.0")
     assert not parse_prediction("```json\n{}\n```", catalog)["valid"]
     assert not parse_prediction("[]", catalog)["valid"]
     duplicate = parse_prediction('{"areas":["Addition","Addition"],"scopes":[],"abilities":[]}', catalog)
