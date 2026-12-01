@@ -126,6 +126,57 @@ class MultilabelTrainer:
         return (torch.tensor(example.label_targets, device=self.device, dtype=torch.float32),
                 torch.tensor(example.label_mask, device=self.device, dtype=torch.bool))
 
+    def preflight(self, example):
+        """Probe training-mode forward/backward fit without an optimizer update.
+
+        Temporary gradients are discarded and RNG/module modes are restored even
+        on failure. AdamW state is neither allocated nor changed, so this is an
+        activation/backward fit check, not a guarantee about later optimizer or
+        batch allocations. The caller supplies the longest training prompt.
+        """
+        if any(parameter.grad is not None for parameter in self.parameters):
+            raise ValueError("preflight requires cleared training gradients")
+        targets, mask = self._supervision(example)
+        supervised = int(mask.sum().item())
+        if not supervised:
+            raise ValueError("preflight has no supervised label decisions")
+        python_rng, torch_rng = random.getstate(), torch.get_rng_state()
+        cuda = self.device.type == "cuda"
+        cuda_rng = torch.cuda.get_rng_state_all() if cuda else None
+        modes = [(module, module.training) for root in (self.model, self.head) for module in root.modules()]
+        start = time.monotonic()
+        try:
+            if cuda:
+                torch.cuda.synchronize(self.device)
+                torch.cuda.reset_peak_memory_stats(self.device)
+            self.model.train()
+            self.head.train()
+            loss = masked_bce_with_logits(self.logits(example), targets, mask)
+            if not torch.isfinite(loss):
+                raise ValueError("nonfinite preflight loss")
+            loss.backward()
+            gradients = [parameter.grad for parameter in self.parameters if parameter.grad is not None]
+            if not gradients or any(not torch.isfinite(gradient).all() for gradient in gradients):
+                raise ValueError("preflight needs finite training gradients")
+            norm = torch.nn.utils.clip_grad_norm_(self.parameters, self.training["max_grad_norm"], error_if_nonfinite=True)
+            if cuda:
+                torch.cuda.synchronize(self.device)
+            return {"status": "passed", "prompt_tokens": example.prompt_tokens,
+                    "image_tokens": example.image_tokens, "supervised_labels": supervised,
+                    "loss": float(loss.detach()), "grad_norm": float(norm),
+                    "gradient_tensors": len(gradients), "optimizer_steps": 0,
+                    "seconds": time.monotonic() - start,
+                    "peak_vram_gib": torch.cuda.max_memory_allocated(self.device) / 2**30 if cuda else 0.0,
+                    "peak_reserved_vram_gib": torch.cuda.max_memory_reserved(self.device) / 2**30 if cuda else 0.0}
+        finally:
+            self.optimizer.zero_grad(set_to_none=True)
+            for module, training in modes:
+                module.training = training
+            random.setstate(python_rng)
+            torch.set_rng_state(torch_rng)
+            if cuda:
+                torch.cuda.set_rng_state_all(cuda_rng)
+
     def train_batch(self, examples):
         start = time.monotonic()
         supervision = [self._supervision(example) for example in examples]

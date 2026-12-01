@@ -300,11 +300,14 @@ def test_runpod_adapter_suppresses_provider_secrets():
     requests=[]
     def handler(req):
         requests.append(req)
-        return httpx.Response(200,json={'id':'pod1','env':{'secret':'hidden'}})
+        pod={'id':'pod1','name':'run','status':'RUNNING','env':{'secret':'hidden'}}
+        body={'pods':[pod],'pagination':{'nextCursor':None,'hasNextPage':False}} if req.url.path=='/pods' and req.method=='GET' else pod
+        return httpx.Response(200,json=body)
     client=RunpodClient('private',httpx.Client(base_url='https://test',transport=httpx.MockTransport(handler)))
-    client.create({'name':'run'}); client.get('pod1'); client.stop('pod1'); client.terminate('pod1'); client.list()
-    assert [r.method for r in requests]==['POST','GET','POST','DELETE','GET']
-    assert requests[1].url.params['includeMachine']=='true'
+    client.get('pod1'); client.stop('pod1'); client.terminate('pod1'); client.list()
+    assert [r.method for r in requests]==['GET','POST','DELETE','GET']
+    assert not requests[0].url.params
+    assert requests[1].url.path=='/pods/pod1/action'
     assert 'env' not in public_status(client.get('pod1'))
     with pytest.raises(ValueError): client.get('../bad')
     client.client=Mock(); client.client.request.return_value=httpx.Response(403,text='secret')

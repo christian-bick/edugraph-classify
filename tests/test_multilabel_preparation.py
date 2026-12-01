@@ -235,6 +235,11 @@ class HeadEngine(Engine):
         assert len(self.by_image) == len(prepared.examples)
         self.observed_inputs = []
 
+    def preflight(self, example):
+        assert self.steps == 0 and not self.observed_inputs
+        return {"status": "passed", "prompt_tokens": example.prompt_tokens,
+                "supervised_labels": sum(example.label_mask), "optimizer_steps": 0}
+
     def train_batch(self, examples):
         assert all(not example.completion and example.label_targets and example.label_mask for example in examples)
         return super().train_batch(examples)

@@ -137,6 +137,15 @@ def execute_self_hosted(manifest_path: Path, code_commit: str, work: Path, engin
             return reference
 
         if state["phase"] == "baseline":
+            if resume is None and uses_multilabel(config):
+                longest = max(train, key=lambda row: rendered[row["id"]].prompt_tokens)
+                print(json.dumps({"event": "gpu_preflight_start", "example_id": longest["id"],
+                                  "prompt_tokens": rendered[longest["id"]].prompt_tokens}), flush=True)
+                preflight = {"example_id": longest["id"], "selection": "longest_train_prompt",
+                             **engine.preflight(rendered[longest["id"]])}
+                write_json(reports / "gpu-preflight.json", preflight)
+                log({"gpu_preflight": preflight})
+                print(json.dumps({"event": "gpu_preflight_complete", **preflight}), flush=True)
             sample("baseline", selection)
             state["phase"] = "train"
             checkpoint()
