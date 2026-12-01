@@ -91,6 +91,22 @@ loader; existing production deployment is unchanged.
 
 ## Validation boundary
 
+The released metadata audit validates all **3,982 training and 902 validation
+rows**, including their public schema, identifiers and declared lens conflicts.
+The full eligible vocabulary has **1,311 columns**: 807 Areas, 387 Scopes and
+117 Abilities. Training contains positives for 412 labels; **899 have no
+positive examples**, including 32 catalog members. All columns receive some
+supervision, so absent positive evidence must not be described as unobserved
+training. The narrowest lens cohort is dividend digits: 16 training and two
+validation images. All 283 labels appearing in validation also occur in training.
+
+The initial recipe preserves every official training image and partitions
+official validation into 128 checkpoint-selection and 774 final-assessment
+images, with the existing byte-overlap checks. Public metadata has no supported
+task-group identity, so this does not establish semantic independence. The
+12-hour cost estimate and 24-hour execution limit are provisional configuration,
+not measured hardware performance or authorization to launch.
+
 Local verification must cover zero inactive-logit gradients, active-family
 positive and negative gradients, independent operand roles, complete vocabulary
 mapping, one-pass inference without gold or lens input, optimizer/head recovery,
@@ -104,3 +120,33 @@ correct merely because masked metrics ignore them. The dataset also retains
 documented range advisories and uncertain VQA judgments. Local correctness tests
 do not establish model accuracy, GPU fit, throughput, or serving parity. Those
 require a separately authorized training and deployment exercise.
+
+## Local workflow
+
+```powershell
+uv sync --locked --group training
+uv run --no-sync edugraph-classify runpod check-config --config experiments/edugraph-20261202-qwen38-27b-multilabel-v1.json
+uv run --no-sync edugraph-classify runpod prepare --config experiments/edugraph-20261202-qwen38-27b-multilabel-v1.json
+```
+
+Preparation requires a clean commit. It downloads public inputs locally,
+validates catalog provenance before images, and records the supervision mask
+through each rendering fingerprint. The generated `multilabel.json` fixes the
+ordered label columns, dimensions, pooling, loss reduction and threshold. Do not
+edit the threshold after checkpoint selection without a new recorded policy and
+evaluation. Use the existing explicit staging/launch boundaries for any later
+paid run; historical model metrics do not transfer to this new head.
+
+After a selected model bundle has been produced and extracted locally:
+
+```powershell
+uv run --no-sync edugraph-classify multilabel predict --model-directory artifacts/selected-multilabel --image path/to/task.png
+```
+
+The dedicated loader validates the exported controls and matching head policy
+before loading the backbone. The response is the same three-array JSON as
+before. No lens ID, gold label or supervision mask is an inference input.
+Retain the export bundle checksum to verify trained weight bytes; the original
+preparation manifest pins inputs, not weights learned later. This command uses
+the existing quantized CUDA backbone loading requirements. It does not create
+cloud resources or deploy a service.

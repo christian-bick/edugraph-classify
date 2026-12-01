@@ -2,6 +2,14 @@
 
 Training and evaluation tooling for direct ontology labeling of atomic educational tasks with vision-language models.
 
+The next training design uses **dataset v0.37.0-02 / ontology 0.37.0** and a
+**single-pass masked multilabel head**. Released lens membership determines which
+labels receive training and evaluation feedback; inference still returns the
+same `areas`, `scopes`, and `abilities` JSON, with no lens parameter. See
+[optional-lens supervision](docs/OPTIONAL-LABEL-LENSES.md) for the objective,
+recipe, local inference path and validation limits. This is a new, untrained
+architecture; the deployed generative classifier described below is unchanged.
+
 The selected training checkpoint used **Qwen3.8-27B NF4 QLoRA on Runpod Secure**, with **W&B** tracking and **GCS** checkpoints, dataset **v0.30.0-03**, and ontology **v0.30.0**. Only language adapters trained; vision and the multimodal bridge stayed frozen. Its compact v3 system prompt omits ontology vocabulary; a separate closed-vocabulary decoding schema and offline validation enforce the output contract. Generated predictions determined checkpoint selection and final validation. The completed two-epoch Secure A40 run achieved **72.4% exact-set match (181/250)** and **96.44% label F1** on the separate final assessment cohort, with zero invalid outputs. Results and recovery artifacts were independently verified. Production Imagine serves the **derived Q4_K_M GGUF** through the default 27B backend and predictor routes; the NF4 checkpoint is the training source, not the serving format.
 
 See [Runpod training](docs/RUNPOD-TRAINING.md) for the supported training workflow, secrets, launch boundaries and recovery. The [full-run record](docs/RUNPOD-FULL-A40-20261002.md) preserves the exact configuration and results; [training costs](docs/TRAINING-COSTS.md) preserves the dated provider comparison. The [refinement plan](docs/REFINEMENT-PLAN.md) prioritizes label conventions, controlled contrasts and fresh evaluation; its [first audit](docs/LABEL-CONVENTION-AUDIT-20261003.md) separates model errors from unresolved annotation choices. [Project design](docs/PROJECT-KICKOFF.md) retains accepted architecture and historical decisions. This repository owns classifier conversion, prompts, orchestration, inference, evaluation, and experiment records; upstream projects own images/splits and ontology semantics.

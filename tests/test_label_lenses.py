@@ -282,4 +282,3 @@ def test_published_release_catalog_validates_against_its_real_ontology():
     assert catalog.active_lenses(ontology.labels(["Addition", "ThreeOperands", "TwoDigitLargestOperand"])) == ("largestOperandDigits", "operandCount")
     assert "LargestOperandDigitCount" not in catalog.members
     assert catalog.supervision_mask(["ThreeOperands"], ["TwoOperands", "ThreeOperands", "SingleDigitDivisor", "Addition"]) == (True, True, False, True)
-

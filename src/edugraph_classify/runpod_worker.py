@@ -15,6 +15,7 @@ from .providers.runpod import RunpodPodClient, RunpodError, public_status, requi
 from .runpod_config import validate_runpod_recipe
 from .self_hosted_run import execute_self_hosted
 from .training_tracking import WandbTracker
+from .multilabel import uses_multilabel
 
 
 def run_worker(root=Path("/workspace"), *, store_factory=GcsBundles.from_environment,
@@ -60,7 +61,12 @@ def run_worker(root=Path("/workspace"), *, store_factory=GcsBundles.from_environ
             unpack_verified(archive, reference["sha256"], resume)
             archive.unlink()
         from .self_hosted_training import load_qlora
-        result = execute(run / "manifest.json", commit, root / "training", load_qlora, WandbTracker,
+        if uses_multilabel(config):
+            from .multilabel_training import load_multilabel
+            engine_factory = load_multilabel
+        else:
+            engine_factory = load_qlora
+        result = execute(run / "manifest.json", commit, root / "training", engine_factory, WandbTracker,
                          store, resume=resume, stop_requested=stop.is_set, runtime_details=runtime)
         completed = result["status"] == "completed"
         action = config["execution"]["completion_action"]

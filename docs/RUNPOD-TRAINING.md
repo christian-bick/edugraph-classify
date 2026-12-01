@@ -1,5 +1,13 @@
 # Runpod Secure training with W&B
 
+For new optional-lens work, use the
+[masked multilabel recipe](../experiments/edugraph-20261202-qwen38-27b-multilabel-v1.json)
+and [its design and validation notes](OPTIONAL-LABEL-LENSES.md). It adopts dataset
+v0.37.0-02 / ontology 0.37.0, trains a label head alongside language adapters,
+and emits all label scores in one forward pass. It does not generate assistant
+tokens. The historical generative runs and recipes below remain unchanged.
+No paid run or production replacement is implied by implementing the new path.
+
 Implemented 2026-10-02; full-run results verified 2026-10-03. This is the supported training workflow in the current checkout. The [full two-epoch Secure A40 run](RUNPOD-FULL-A40-20261002.md) completed 828 optimizer steps over 1,654 training images. Its selected epoch-2 adapter achieved **72.4% exact-set match (181/250)** and **96.44% label F1**, with zero invalid outputs on the separate final assessment cohort. It took **5 hours 19 minutes / approximately $2.73**. Raw predictions reproduced all metrics locally; model and continuation bundles passed independent verification. Runtime and tensor audits confirmed language-only adapters and zero trainable vision/bridge parameters. The Pod terminated automatically with zero ongoing Runpod spend. See the earlier [smoke record](RUNPOD-SMOKE-20261002.md) for initial learning evidence. The NF4 training checkpoint is not deployed directly; its derived Q4_K_M GGUF now serves the [classification-only Imagine demo](MODEL-TO-PRODUCTION.md) on GCP. The [Fireworks record](FIREWORKS-TRAINING-API.md) remains archival comparison evidence.
 
 ## Pinned training policy

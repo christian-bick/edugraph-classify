@@ -12,6 +12,7 @@ from importlib.metadata import version
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path, PurePosixPath
+from dataclasses import replace
 
 from PIL import Image
 
@@ -20,6 +21,8 @@ from .ontology import OntologyCatalog
 from .output_contract import closed_vocabulary_schema
 from .qwen_training_policy import audit_qwen_language_targets
 from .qwen_rendering import QwenVisionRenderer
+from .label_lenses import LensCatalog, lens_catalog_pins, load_prepared_lenses
+from .multilabel import OutputPolicy, uses_multilabel, validate_supervision
 
 RUNTIME_PACKAGES = ("torch", "torchvision", "transformers", "accelerate", "peft", "bitsandbytes",
                     "wandb", "lm-format-enforcer", "edugraph-py", "pillow")
@@ -51,7 +54,7 @@ def load_recipe(path: Path, *, extra_fields: frozenset[str] = frozenset()) -> di
         raise ValueError("dataset labels contract and ontology must match")
     for section, names in (("selection", ("train", "validation", "train_diagnostic")),
                            ("training", ("epochs", "batch_size", "rank", "alpha", "max_context_tokens")),
-                           ("evaluation", ("max_tokens",))):
+                           ("evaluation", () if uses_multilabel(config) else ("max_tokens",))):
         for name in names:
             value = config[section][name]
             if type(value) is not int or value <= 0:
@@ -70,8 +73,10 @@ def load_recipe(path: Path, *, extra_fields: frozenset[str] = frozenset()) -> di
             raise ValueError("learning rate, prices, and cost limit must be positive finite numbers")
     if config["evaluation"]["temperature"] != 0:
         raise ValueError("paired learning evaluation requires greedy sampling")
-    if config["evaluation"].get("output_mode") != "json_schema":
-        raise ValueError("Runpod evaluation requires json_schema output")
+    validate_supervision(config)
+    expected_mode = "multilabel" if uses_multilabel(config) else "json_schema"
+    if config["evaluation"].get("output_mode") != expected_mode:
+        raise ValueError(f"evaluation requires {expected_mode} output")
     if config["evaluation"].get("every_epoch") is not True:
         raise ValueError("Runpod evaluation must generate predictions every epoch")
     patience = config["training"].get("early_stop_patience")
@@ -116,25 +121,53 @@ def select_cohort(rows: list[dict], count: int, seed: int) -> list[dict]:
     return sorted(selected, key=lambda row: row["file_name"])
 
 
-def conflicting_duplicate_images(examples: list[dict]) -> list[dict]:
+def conflicting_duplicate_images(examples: list[dict], lenses=None) -> list[dict]:
     """Flag identical train images with distinct explicit gold sets without changing either row."""
     groups = {}
     for row in examples:
         if row["split"] == "train":
             groups.setdefault(row["image_sha256"], []).append(row)
+    def disagree(left, right):
+        if lenses is None:
+            return left["target"] != right["target"]
+        a = {name for labels in left["gold"].values() for name in labels}
+        b = {name for labels in right["gold"].values() for name in labels}
+        if a - lenses.members != b - lenses.members:
+            return True
+        return any(a & lens.members != b & lens.members for lens in lenses.lenses.values()
+                   if a & lens.members and b & lens.members)
     return [{"image_sha256": digest,
              "examples": [{"id": row["id"], "gold": row["gold"]} for row in sorted(rows, key=lambda item: item["id"])]}
             for digest, rows in sorted(groups.items())
-            if len({row["target"] for row in rows}) > 1]
+            if any(disagree(left, right) for i, left in enumerate(rows) for right in rows[i + 1:])]
+
+
+def render_multilabel(renderer, image, gold, config, policy, lenses):
+    """Gold determines supervision vectors only; the encoder sees the image prompt."""
+    targets, mask = policy.supervision(gold, lenses)
+    example = renderer.render(image, None, max_tokens=config["training"]["max_context_tokens"], max_output=0)
+    return replace(example, label_targets=targets, label_mask=mask)
 
 
 def prepare_learning(config: dict, root: Path, run: Path, processor: Path, code_commit: str,
                      fetch, capabilities: dict, renderer_factory=QwenVisionRenderer.load,
                      runtime_packages=RUNTIME_PACKAGES) -> dict:
     """Fetch public sources and prepare locally; never upload or start compute."""
+    validate_supervision(config)
     catalog = OntologyCatalog.load(config["ontology_version"])
     run.mkdir(parents=True, exist_ok=False)
     write_json(run / "recipe.json", config)
+    dataset = config["dataset"]
+    base = f"https://huggingface.co/datasets/{dataset['repository']}/resolve/{dataset['revision']}"
+    lenses, policy = None, None
+    pins = lens_catalog_pins(dataset)
+    if pins:
+        content = fetch(f"{base}/{pins['path']}")
+        lenses = LensCatalog.from_bytes(content, catalog, dataset)
+        (run / pins["path"]).parent.mkdir(parents=True, exist_ok=True)
+        (run / pins["path"]).write_bytes(content)
+        policy = OutputPolicy.from_catalog(catalog, lenses, config["evaluation"]["threshold"])
+        write_json(run / "multilabel.json", policy.to_mapping())
     schema = json.loads((root / config["schema_path"]).read_text(encoding="utf-8"))
     write_json(run / "schema.json", schema)
     write_json(run / "closed_schema.json", closed_vocabulary_schema(schema, catalog))
@@ -151,9 +184,7 @@ def prepare_learning(config: dict, root: Path, run: Path, processor: Path, code_
     renderer = renderer_factory(run / "processor", prompt)
     (run / "chat_template.jinja").write_text(renderer.export_template(), encoding="utf-8")
     (run / "images").mkdir()
-    dataset = config["dataset"]
     final_validation = config["selection"].get("final_validation", 0)
-    base = f"https://huggingface.co/datasets/{dataset['repository']}/resolve/{dataset['revision']}"
     counts, selected = {}, []
     for split in ("train", "validation"):
         content = fetch(f"{base}/{split}/metadata.jsonl")
@@ -181,12 +212,16 @@ def prepare_learning(config: dict, root: Path, run: Path, processor: Path, code_
         image_path = f"images/{hashlib.sha256(source.encode()).hexdigest()}.png"
         (run / image_path).write_bytes(data)
         gold = catalog.labels(row["labels"])
-        rendered = renderer.render(data, gold.to_json(), max_tokens=config["training"]["max_context_tokens"], max_output=config["evaluation"]["max_tokens"])
-        return {"id": source, "file_name": row["file_name"], "split": row["split"], "solution": row["solution"],
+        rendered = (render_multilabel(renderer, data, gold, config, policy, lenses) if policy else
+                    renderer.render(data, gold.to_json(), max_tokens=config["training"]["max_context_tokens"], max_output=config["evaluation"]["max_tokens"]))
+        result = {"id": source, "file_name": row["file_name"], "split": row["split"], "solution": row["solution"],
                 "image_path": image_path, "image_sha256": digest, "image_size": size,
                 "gold": gold.to_mapping(), "target": gold.to_json(), "render_sha256": rendered.fingerprint(),
                 "training_tokens": rendered.training_tokens, "prompt_tokens": rendered.prompt_tokens,
                 "image_tokens": rendered.image_tokens, "supervised_tokens": len(rendered.completion)}
+        if policy:
+            result.update(active_lenses=list(lenses.active_lenses(gold)), supervised_labels=sum(rendered.label_mask))
+        return result
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         examples = list(pool.map(convert, selected))
@@ -220,7 +255,7 @@ def prepare_learning(config: dict, root: Path, run: Path, processor: Path, code_
         "ontology_snapshot_sha256": catalog.snapshot_sha256, "capabilities_at_preparation": capabilities,
         "metadata_rows_validated": counts, "selected_images_validated": len(examples),
         "duplicate_image_counts": {split: sum(n - 1 for n in Counter(r["image_sha256"] for r in examples if r["split"] == split).values()) for split in ("train", "validation", "final_validation")},
-        "training_data_conflicts": conflicting_duplicate_images(examples),
+        "training_data_conflicts": conflicting_duplicate_images(examples, lenses),
         "split_policy": "Official train/validation split preserved; byte overlap checked on selected images. Public metadata has no task-group identity; semantic independence is not established.",
         "selection_policy": "SHA256(seed:opaque_filename) within equally weighted question/solution strata; optional final_validation comes only from the official-validation complement and is excluded from checkpoint selection.",
         "cohort_counts": {split: sum(r["split"] == split for r in examples) for split in ("train", "validation", "final_validation")},
@@ -232,12 +267,22 @@ def prepare_learning(config: dict, root: Path, run: Path, processor: Path, code_
         "template_export": "Portable Jinja template with the fixed classifier system message. Verify serving-runtime template support separately.",
         "files_sha256": {p.relative_to(run).as_posix(): file_sha256(p) for p in sorted(run.rglob("*")) if p.is_file()},
     }
+    if policy:
+        manifest.update(lens_catalog=lenses.identity, multilabel_policy=policy.to_mapping(),
+                        supervision_policy="Gold-present lenses are complete; absent lenses have zero loss. Unlensed labels are fully supervised.",
+                        train_lens_counts={name: sum(name in row["active_lenses"] for row in train)
+                                           for name in lenses.lenses})
+        manifest["template_export"] = "Encoder prompt provenance only; this checkpoint requires its multilabel head and cannot use a text-generation server."
     write_json(run / "manifest.json", manifest)
     return manifest
 
 
 def verify_prepared(path: Path, code_commit: str) -> tuple[dict, list[dict]]:
     manifest = json.loads(path.read_text(encoding="utf-8"))
+    validate_supervision(manifest["recipe"])
+    if (any(key in manifest for key in ("multilabel_policy", "lens_catalog")) or
+            "multilabel.json" in manifest.get("files_sha256", {})) and not uses_multilabel(manifest["recipe"]):
+        raise ValueError("a multilabel manifest cannot be downgraded to text generation")
     if manifest["code_commit"] != code_commit:
         raise ValueError("launch requires the same clean code commit as preparation")
     for name, digest in manifest["files_sha256"].items():
@@ -246,4 +291,15 @@ def verify_prepared(path: Path, code_commit: str) -> tuple[dict, list[dict]]:
             raise ValueError("prepared artifact hash changed or path escaped run directory")
     if manifest["recipe"] != json.loads((path.parent / "recipe.json").read_text(encoding="utf-8")):
         raise ValueError("manifest recipe differs from its hashed prepared copy")
+    if uses_multilabel(manifest["recipe"]):
+        ontology = OntologyCatalog.load(manifest["recipe"]["ontology_version"])
+        lenses = load_prepared_lenses(path.parent, manifest, ontology)
+        policy_path = path.parent / "multilabel.json"
+        if "multilabel.json" not in manifest["files_sha256"]:
+            raise ValueError("prepared multilabel output policy is not hashed")
+        policy = OutputPolicy.from_mapping(json.loads(policy_path.read_text(encoding="utf-8")), ontology)
+        if (policy.to_mapping() != manifest.get("multilabel_policy") or lenses is None or
+                policy.lens_catalog_sha256 != lenses.sha256 or
+                policy.threshold != manifest["recipe"]["evaluation"]["threshold"]):
+            raise ValueError("prepared multilabel policy differs from its pinned inputs")
     return manifest, json.loads((path.parent / "examples.json").read_text(encoding="utf-8"))

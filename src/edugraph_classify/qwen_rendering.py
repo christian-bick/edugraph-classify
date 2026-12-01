@@ -26,6 +26,8 @@ class VisionExample:
     image: bytes
     image_tokens: int
     image_marker_id: int
+    label_targets: tuple[float, ...] = ()
+    label_mask: tuple[bool, ...] = ()
 
     @property
     def prompt_tokens(self) -> int:
@@ -33,7 +35,7 @@ class VisionExample:
 
     @property
     def training_tokens(self) -> int:
-        return self.prompt_tokens + len(self.completion) - 1
+        return self.prompt_tokens + len(self.completion) - 1 if self.completion else self.prompt_tokens
 
     def targets_and_weights(self) -> tuple[list[int], list[float]]:
         expanded = [*self.before_image, *([0] * self.image_tokens), *self.after_image, *self.completion]
@@ -46,6 +48,8 @@ class VisionExample:
     def fingerprint(self) -> str:
         payload = [self.before_image, self.after_image, self.completion,
                    self.image_tokens, self.image_marker_id, hashlib.sha256(self.image).hexdigest()]
+        if self.label_targets or self.label_mask:
+            payload.extend([self.label_targets, self.label_mask])
         return hashlib.sha256(json.dumps(payload, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -97,17 +101,17 @@ class QwenVisionRenderer:
             ]},
         ]
 
-    def render(self, image_data: bytes, target: str, *, max_tokens: int, max_output: int) -> VisionExample:
+    def render(self, image_data: bytes, target: str | None, *, max_tokens: int, max_output: int) -> VisionExample:
         messages = self.messages()
         kwargs = {"tokenize": False, "enable_thinking": False}
         prefix = self.tokenizer.apply_chat_template(messages, add_generation_prompt=True, **kwargs)
-        full = self.tokenizer.apply_chat_template(
+        full = prefix if target is None else self.tokenizer.apply_chat_template(
             [*messages, {"role": "assistant", "content": target}],
             add_generation_prompt=False, **kwargs,
         )
         prompt = self.tokenizer.encode(prefix, add_special_tokens=False)
         tokens = self.tokenizer.encode(full, add_special_tokens=False)
-        if tokens[:len(prompt)] != prompt or len(tokens) <= len(prompt):
+        if tokens[:len(prompt)] != prompt or (target is not None and len(tokens) <= len(prompt)):
             raise ValueError("training and generation prefixes differ")
         if prompt.count(self.image_marker_id) != 1 or self.image_marker_id in tokens[len(prompt):]:
             raise ValueError("one independent task image is required")

@@ -21,6 +21,7 @@ from .inference_benchmark_config import (
 from .learning_data import safe_relative, verify_prepared, write_json
 from .providers.runpod import RunpodClient, public_status
 from .runpod_cli import launch_pod
+from .multilabel import require_generative
 
 
 def add_inference_benchmark_parser(commands):
@@ -65,6 +66,7 @@ def prepare_inference_benchmark(config: dict, training_manifest_path: Path, mode
     if file_sha256(model_bundle) != source_model["sha256"] or model_bundle.stat().st_size != source_model["bytes"]:
         raise ValueError("local model bundle differs from the pinned source model")
     original = json.loads(training_manifest_path.read_text(encoding="utf-8"))
+    require_generative(original["recipe"])
     training_manifest, source_examples = verify_prepared(training_manifest_path, original["code_commit"])
     source_run_id = training_manifest["run_id"]
     if not source_model["uri"].endswith(f"/models/{source_run_id}/{source_model['sha256']}.tar"):

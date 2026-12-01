@@ -268,4 +268,3 @@ def load_prepared_lenses(run: Path, manifest: Mapping, ontology: OntologyCatalog
     if manifest.get("lens_catalog") != catalog.identity:
         raise LensCatalogError("prepared lens catalog identity is missing or inconsistent")
     return catalog
-

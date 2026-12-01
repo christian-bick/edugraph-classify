@@ -22,7 +22,10 @@ from test_gcs_artifacts import FakeClient
 
 
 def recipe():
-    return runpod_config.load_runpod_recipe(ROOT / runpod_cli.DEFAULT_RECIPE)
+    config = runpod_config.load_runpod_recipe(ROOT / runpod_cli.DEFAULT_RECIPE)
+    config["ontology_version"] = "0.37.0"
+    config["dataset"]["source_ontology_version"] = "0.37.0"
+    return config
 
 
 @pytest.fixture

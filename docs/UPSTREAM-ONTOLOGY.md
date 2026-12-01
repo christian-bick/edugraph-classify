@@ -2,6 +2,11 @@
 
 This document explains the stable classifier-facing concepts of [`edugraph-ontology`](https://github.com/christian-bick/edugraph-ontology).
 
+The installed runtime now pins **v0.37.0**, aligned with dataset **v0.37.0-02**
+for the [masked multilabel design](OPTIONAL-LABEL-LENSES.md). Historical trained
+models below retain their original code, package and dataset pins. Lens family
+membership comes from the dataset release, not inferred ontology ancestry.
+
 Current runtime (2026-10-03): **v0.30.0**, aligned with dataset v0.30.0-03 for the [completed Secure A40 baseline](RUNPOD-FULL-A40-20261002.md). The earlier Fireworks learning smoke remains pinned to dataset v0.30.0-02 and the same ontology version. The public eligibility/relations APIs remain compatible. Unlike the earlier v0.27 client-only migration, subsequent releases contain semantic changes; historical experiments require their pinned environment. The prior review below records the older migration context; the [refinement plan](REFINEMENT-PLAN.md) records new classifier-side evidence questions without redefining upstream semantics.
 
 Reviewed against release **v0.27.0** on 2026-09-13. Its authored ontology is unchanged from v0.26.0. See [the v0.27.0 adoption notes](ONTOLOGY-UPGRADE-0.27.md), [the v0.26.0 semantic migration](ONTOLOGY-UPGRADE-0.26.md), and [the dataset upgrade](DATASET-UPGRADE-0.26.0-01.md).

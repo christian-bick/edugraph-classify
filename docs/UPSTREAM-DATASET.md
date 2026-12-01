@@ -4,6 +4,15 @@ This document transports the stable consumer-facing contract of [`edugraph-datas
 
 The pinned upstream release remains authoritative. If this summary and a released artifact disagree, the released artifact and its documentation win.
 
+**Current implementation input:** dataset **v0.37.0-02**, ontology **0.37.0**,
+and the released lens catalog are adopted for the new masked multilabel recipe.
+See [optional-lens supervision](OPTIONAL-LABEL-LENSES.md) for immutable pins and
+the complete-when-present contract. For that release, a wholly absent lens is
+unobserved, not a set of negative labels. Any label from a lens establishes
+complete, precise supervision within that family. Labels outside the catalog
+remain fully supervised. The earlier baseline and migration notes below are
+historical; they do not override the new release's partial-supervision contract.
+
 **Pending upstream migration:** the accepted goal is complete coverage of legitimate, observable facts and consistent realized-task range annotations. The [annotation handoff](UPSTREAM-ANNOTATION-HANDOFF-20261003.md) separates that future contract from the released constraint-driven behavior described below. Minimal serialization may omit guaranteed derived redundancy, but must not justify omitting an independent supported facet. No corrected release is adopted by this note.
 
 **Current completed baseline, 2026-10-03:** v0.30.0-03 at `9b509867e898490615be3f59bc2f31fac429389c`, aligned with ontology v0.30.0. Its 1,654 train and 314 validation metadata rows are byte-identical to v0.30.0-02 and still use `labels`; two formerly identical training images with conflicting gold sets now have distinct bytes. The [full Secure A40 run](RUNPOD-FULL-A40-20261002.md) used all released images, splitting official validation into 64 selection and 250 final-assessment images. The earlier Fireworks 160-image learning smoke remains pinned to v0.30.0-02 at `c1a474c2ed2c8b8b959d3205483ec32a3108c52d`; its preparation checked 224 selected images, not full-release image integrity. The [refinement plan](REFINEMENT-PLAN.md) records subsequent error analysis and open evidence questions. The older full-release audit below remains specific to v0.26.0-01.
@@ -59,7 +68,7 @@ Each nonblank JSONL line has the compact training-facing shape:
 | Field | Stable meaning | Consumer rule |
 |---|---|---|
 | `file_name` | Image path relative to the containing split root | Resolve it as a relative path and treat the name itself as opaque |
-| `labels` (`tags` in historical releases) | Complete explicit ontology-label set asserted for the image | Pin the field name in the experiment; treat its value as a mathematical set, regardless of serialized order |
+| `labels` (`tags` in historical releases) | Explicit ontology-label set asserted for the image; annotated lenses are complete, absent lenses are unobserved in v0.37.0-02 | Pin the field name and lens catalog; treat labels as a mathematical set, regardless of serialized order |
 | `solution` | Whether the image presents a solution rather than an unsolved task | Preserve it in manifests and evaluation slices |
 
 The public contract does not expose curriculum provenance or an identity that links related rows. Do not extract semantics from filename components. Filenames are locators, not a supported metadata API.

@@ -40,12 +40,23 @@ def build_parser() -> argparse.ArgumentParser:
     add_runpod_parser(commands)
     add_inference_benchmark_parser(commands)
     add_hf_gguf_release_parser(commands)
+    multilabel = commands.add_parser("multilabel", help="local single-pass classifier inference")
+    actions = multilabel.add_subparsers(dest="action", required=True)
+    predict = actions.add_parser("predict", help="classify one image with a verified selected model")
+    predict.add_argument("--model-directory", required=True)
+    predict.add_argument("--image", required=True)
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        if args.command == "multilabel":
+            from .multilabel_inference import load_predictor
+            image = Path(args.image).read_bytes()
+            payload = load_predictor(Path(args.model_directory)).predict(image)
+            print(json.dumps(payload, indent=2))
+            return 0
         if args.command == "hf-gguf-release":
             exit_code, payload = run_hf_gguf_release_command(args)
             print(json.dumps(payload, indent=2))

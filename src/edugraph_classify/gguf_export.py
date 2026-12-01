@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from .multilabel import require_generative
 
 
 SOURCE_FILES = ("manifest.json", "prompt.json", "closed_schema.json", "chat_template.jinja")
@@ -44,6 +45,7 @@ def check_source(source_model_dir: Path, model_repo: str, model_revision: str) -
         if not (source_model_dir / name).is_dir():
             raise ValueError(f"selected model bundle lacks {name}/")
     manifest = json.loads((source_model_dir / "manifest.json").read_text(encoding="utf-8"))
+    require_generative(manifest["recipe"])
     source_model = manifest["recipe"]["model"]
     if (source_model.get("hf_repository"), source_model.get("hf_revision")) != (model_repo, model_revision):
         raise ValueError("selected adapter and pinned base model disagree")
