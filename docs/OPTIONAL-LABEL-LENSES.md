@@ -150,3 +150,37 @@ Retain the export bundle checksum to verify trained weight bytes; the original
 preparation manifest pins inputs, not weights learned later. This command uses
 the existing quantized CUDA backbone loading requirements. It does not create
 cloud resources or deploy a service.
+
+## Implementation acceptance
+
+Implementation commit `f2efb4eb122daebecc934c9e4c20849b22ee9fc9` passes
+**573 tests with 95.99% statement/branch coverage** and `uv build`. Tests include
+a small real Qwen backbone with PEFT and gradient checkpointing, masked-logit
+gradients, one-pass inference, exact head/adapter/optimizer recovery, masked
+checkpoint selection, historical report compatibility, and every recipe and
+artifact validation boundary. The 27B CUDA/NF4 integration has not been run.
+
+Full local preparation on that clean commit also passes with the real pinned
+Qwen tokenizer and image processor. All **4,887 consumed inputs** (4,884 images,
+two metadata files and the catalog) match Git blob or LFS content hashes from
+the immutable Hugging Face revision. Locally cached images were accepted only
+after matching those public hashes. The preparation consumes 163,590,170 source
+bytes and preserves all official rows.
+
+The resulting cohorts are 3,982 train, 128 selection and 774 final assessment.
+No image bytes cross those cohorts. Three duplicate training-image references
+are retained without conflicting supervised annotations. The longest encoded
+image prompt is **2,691 tokens**, below the 4,096 limit; no completion tokens or
+truncation are involved. Each image supervises 1,210–1,299 of the 1,311 columns.
+
+Local evidence is stored under ignored `temp/multilabel-final-tests.log`,
+`temp/multilabel-real-preparation.json`, `temp/multilabel-real-input-hashes.json`,
+and `runs/edugraph-20261202-qwen38-27b-multilabel-v1/`. These are verification
+artifacts for the implementation commit, not trained weights. Later commits,
+including documentation updates, require fresh preparation before launching
+because the existing launch contract binds the exact clean code commit.
+
+No provider upload, paid training, model publication or deployment was performed.
+The next empirical check is an explicitly authorized CUDA smoke run covering
+memory fit, learning, saved-head reload and validation scores. Threshold tuning
+must use selection data and remain separate from final assessment.
