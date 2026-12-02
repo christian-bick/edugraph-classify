@@ -1,7 +1,7 @@
 # Third masked multilabel epoch: A40 continuation
 
 The user authorized a third epoch using the previous, more cost-efficient GPU
-setup on December 2, 2026. The Secure A40 Pod was allocated at 16:24:57 UTC / 17:24:57 Madrid; startup is being monitored.
+setup on December 2, 2026. The Secure A40 Pod was allocated at 16:24:57 UTC / 17:24:57 Madrid; training resumed successfully from step 1992.
 This continues the [verified second epoch](RUNPOD-MULTILABEL-EPOCH2-20261202.md)
 on one Runpod Secure **A40 48GB**, retaining the existing training objective.
 
@@ -66,8 +66,19 @@ The worker has its six-hour watchdog; an independent backup guard is restricted
 to this exact Pod and image and may only stop compute at **22:39:57 UTC /
 23:39:57 Madrid** (six hours plus fifteen minutes from allocation). It cannot
 create, restart or terminate Pods. Successful completion should terminate the
-Pod before either deadline. Provider acceptance does not establish resumed
-training or successful completion.
+Pod before either deadline. Model loading completed at 16:34:31 UTC, and optimizer steps resumed at 1993.
+The worker reported 65,077,535 trainable parameters and zero trainable vision
+or bridge parameters. The first durable third-epoch checkpoint was published
+at step 2000, at 16:37:25 UTC. Completion verification remains pending.
+Automatic local collection waits for the durable completion marker, downloads
+and verifies the model and continuation archives, then reproduces metrics and
+compares actual epoch-three predictions with both earlier epochs. Its offline
+fixtures passed, including retention of epoch two if epoch three is worse.
+The collector also checks automatic Pod removal and records observed timing and
+cost. It creates no further Pods, performs no inference and accesses no reserved
+final-assessment images. Local monitor/collection processes require this
+workstation to remain running; the cloud worker's completion action and timer
+operate independently.
 ## Readout
 
 Use [lens diagnostics](LENS-DIAGNOSTICS.md) on the actual third-epoch outputs,
@@ -78,4 +89,3 @@ missing-value cases, rare labels, per-lens regressions and unscored emissions.
 Unscored emissions remain unassessed. Record A40 runtime and actual allocation
 cost, verify artifact hashes/tensors/metrics and confirm Pod removal. This run
 does not authorize deployment or final-assessment evaluation.
-
