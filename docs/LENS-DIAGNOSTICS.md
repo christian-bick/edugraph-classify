@@ -89,6 +89,8 @@ The generated baseline is under ignored
 Its source prediction hash is
 `912b63c9f323c663325c44efc2ef944fe5d42178cafe642aefeb8b15f58fc47d`.
 The [run record](RUNPOD-MULTILABEL-EPOCH1-20261202.md) pins the remaining artifacts.
+The [prepared second-epoch plan](MULTILABEL-EPOCH2-PLAN-20261202.md) uses these
+statistics for the next comparison while keeping training controls fixed.
 
 Validation: **705 tests passed, 96.30% coverage**. New diagnostic core and file
 boundary modules have complete statement/branch coverage. Real saved outputs
