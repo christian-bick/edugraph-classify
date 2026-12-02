@@ -3,7 +3,7 @@
 The user authorized one further epoch on the A40 with identical settings,
 followed by comparison against epoch three, especially remaining scope errors
 and regressions. The run launched at 22:53:52 UTC / 23:53:52 Madrid on December 2, 2026;
-training and comparison are pending.
+training resumed successfully; the final comparison is pending.
 
 ## Experiment and budget
 
@@ -103,3 +103,11 @@ The collector validates durable completion, downloads and verifies artifacts,
 compares actual epoch-four scores and residual scope errors, records automatic
 Pod removal and timing, and performs no additional inference. Predictions and
 gold remain unchanged; results will be recorded after completion.
+
+The model became ready at **23:02:26 UTC / 00:02:26 Madrid on December 3**
+(UTC date December 2). The first resumed optimizer update was step **2989** at
+23:02:45 UTC, taking 16.05 seconds. The worker reported 65,077,535 trainable
+parameters and zero trainable vision or bridge parameters, matching epoch three.
+The tested collector is running locally and waiting for durable completion.
+All 19 artifact/comparison check groups also passed, including full scope and
+saved-probability report writing. These are preparation checks, not run results.
