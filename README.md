@@ -15,6 +15,8 @@ are absent. The 774-image final-assessment cohort
 was not evaluated. This model has not been deployed; production still uses the
 generative classifier described below.
 
+A [third epoch on Secure A40](docs/MULTILABEL-EPOCH3-PLAN-20261202.md) has been launched with the same training settings and a six-hour worker limit; results are pending.
+
 [Lens diagnostics](docs/LENS-DIAGNOSTICS.md) analyze saved predictions by lens,
 question/solution view, range bound and training frequency, and compare
 per-example improvements and regressions across epochs without new inference.
@@ -76,3 +78,4 @@ The following records describe retired training paths. Their executors, recipes,
 ## License
 
 This project's code is licensed under the [Apache License 2.0](LICENSE). New EduGraph model-weight releases target Apache-2.0 after verifying the exact upstream checkpoint's redistribution terms; see the [GGUF release workflow](docs/HUGGINGFACE-GGUF-RELEASE.md). Upstream datasets, ontology content, and bundled dependencies retain their own licenses.
+

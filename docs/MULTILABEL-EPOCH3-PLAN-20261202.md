@@ -1,7 +1,7 @@
 # Third masked multilabel epoch: A40 continuation
 
 The user authorized a third epoch using the previous, more cost-efficient GPU
-setup on December 2, 2026. Preparation is complete; paid allocation is pending.
+setup on December 2, 2026. The Secure A40 Pod was allocated at 16:24:57 UTC / 17:24:57 Madrid; startup is being monitored.
 This continues the [verified second epoch](RUNPOD-MULTILABEL-EPOCH2-20261202.md)
 on one Runpod Secure **A40 48GB**, retaining the existing training objective.
 
@@ -52,6 +52,22 @@ different file hash due to serialization. No checkpoint migration is involved.
 Operational helpers and sanitized receipts are under ignored
 `temp/multilabel-epoch3/`; prepared inputs are under `runs/<run-id>/`.
 
+## Launch record
+
+Pod `ygdy5u3d7a7lai` was created at **16:24:57 UTC / 17:24:57 Madrid** on
+December 2, 2026, at **$0.59/GPU-hour**, with 50GB host RAM and nine vCPUs.
+The request uses the exact prepared manifest and continuation reference above.
+Normal staging, resume verification and launch ran from the original clean
+training source; `codex/optional-label-lenses` was restored afterward.
+The launch journal is `runs/<run-id>/pod-launch.json`.
+
+A read-only monitor records startup, optimizer events, checkpoints and completion.
+The worker has its six-hour watchdog; an independent backup guard is restricted
+to this exact Pod and image and may only stop compute at **22:39:57 UTC /
+23:39:57 Madrid** (six hours plus fifteen minutes from allocation). It cannot
+create, restart or terminate Pods. Successful completion should terminate the
+Pod before either deadline. Provider acceptance does not establish resumed
+training or successful completion.
 ## Readout
 
 Use [lens diagnostics](LENS-DIAGNOSTICS.md) on the actual third-epoch outputs,
@@ -62,3 +78,4 @@ missing-value cases, rare labels, per-lens regressions and unscored emissions.
 Unscored emissions remain unassessed. Record A40 runtime and actual allocation
 cost, verify artifact hashes/tensors/metrics and confirm Pod removal. This run
 does not authorize deployment or final-assessment evaluation.
+
