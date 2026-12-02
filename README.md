@@ -17,6 +17,10 @@ artifacts were verified and the Pod is absent. The 774-image final assessment
 was not evaluated. This model has not been deployed; production still uses the
 generative classifier described below.
 
+The [fourth-epoch A40 continuation](docs/MULTILABEL-EPOCH4-PLAN-20261202.md)
+is running with identical settings, focusing on remaining scope errors and
+paired regressions against epoch three.
+
 [Lens diagnostics](docs/LENS-DIAGNOSTICS.md) analyze saved predictions by lens,
 question/solution view, range bound and training frequency, and compare
 per-example improvements and regressions across epochs without new inference.

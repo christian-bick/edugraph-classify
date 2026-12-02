@@ -2,7 +2,8 @@
 
 The user authorized one further epoch on the A40 with identical settings,
 followed by comparison against epoch three, especially remaining scope errors
-and regressions. Preparation is complete; launch is pending.
+and regressions. The run launched at 22:53:52 UTC / 23:53:52 Madrid on December 2, 2026;
+training and comparison are pending.
 
 ## Experiment and budget
 
@@ -79,3 +80,26 @@ retry completion reads for a bounded interval. Observe Pod absence independently
 of artifact verification success, retain original errors, record first-absence
 cost bounds and cancel the local backup guard after verified absence.
 This run authorizes neither further epochs, deployment nor final assessment.
+
+## Launch record
+
+Pod `vojogbrp6hlm38` was allocated at 22:53:52.779 UTC / 23:53:52.779 Madrid
+on December 2, 2026, on Secure A40 at $0.59/GPU-hour, with 50GB host RAM and
+nine vCPUs. Normal stage, render, resume verification and launch ran from the
+original clean training source, then restored `codex/optional-label-lenses`.
+The successful receipt is `runs/<run-id>/pod-launch.json`; the allocation and
+operational records are in `temp/multilabel-epoch4/`.
+
+The local read-only monitor started at 22:54:42 UTC. The independent backup stop
+guard is armed for **December 3, 05:08:52.779 UTC / 06:08:52.779 Madrid**, exactly
+6h15m after allocation. It validates this exact Pod, run name and trainer image,
+and cannot create, restart or terminate Pods. The worker independently retains
+its six-hour watchdog and automatic termination after publishing successful
+completion. Local monitoring requires this workstation to remain running.
+
+Independent offline reviews passed: 20 timing checks, 32 collector checks and
+prelaunch verification of settings, archive, source and all prepared input hashes.
+The collector validates durable completion, downloads and verifies artifacts,
+compares actual epoch-four scores and residual scope errors, records automatic
+Pod removal and timing, and performs no additional inference. Predictions and
+gold remain unchanged; results will be recorded after completion.
