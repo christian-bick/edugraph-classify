@@ -3,8 +3,9 @@
 **Launched on December 2, 2026 at 12:23 UTC / 13:23 Madrid time.** The user
 authorized one additional epoch on **one Secure H100 NVL, 94GB**, with the
 three-hour worker limit, followed by comparison against epoch one using the new
-statistics. Runpod accepted the allocation at **$3.19/GPU-hour**. Worker startup,
-training completion and results remain to be verified.
+statistics. Runpod accepted the allocation at **$3.19/GPU-hour**. Training is
+underway; completion and results remain to be verified. The user subsequently
+authorized extending the deadline to finish this epoch and its evaluation.
 
 The purpose is to test whether another epoch improves learning before changing
 the objective, weighting, adaptation rank or reasoning design. Dataset
@@ -47,8 +48,9 @@ uses a **three-hour planning allowance**, not a measured runtime forecast.
 At $3.19 GPU plus $0.024 running disk per hour, two hours cost **$6.428** and
 three hours **$9.642**. The GPU-rate ceiling is **$3.25/hour**; three hours at
 that ceiling plus disk would cost **$9.822**. The preparation estimate guard is
-$10. No H100 runtime has been measured, so completion within three hours is
-unverified.
+$10. At preparation time, H100 runtime was unmeasured and completion within
+three hours was unverified. The observed run now needs the bounded recovery
+allowance described below.
 
 The existing three-hour worker watchdog directly stops the Pod; it does not
 guarantee a graceful final checkpoint. Checkpoints published every 50 updates
@@ -119,8 +121,31 @@ container disk, with no public ports or public IP. It carries the approved
 three-hour worker limit and $3.25/GPU-hour ceiling. GPU capacity, BF16, rate
 guards and checkpoint compatibility checks remain active. The fresh-run
 longest-input preflight is not repeated on resume. Provider acceptance alone
-does not establish worker startup, successful restoration or completed training;
-monitoring and result verification remain required.
+does not establish completed training; monitoring and result verification remain
+required.
+
+## Authorized deadline extension
+
+During training, the user authorized: “In case you can extend the deadline, feel
+free to do so.” The current forecast places completion about nine minutes beyond
+the original three-hour limit. The worker's timer is fixed at startup and has no
+supported live extension. Its existing stop remains expected around **15:25 UTC
+/ 16:25 Madrid time**.
+
+The recovery plan is to reconcile that stop, verify the latest durable checkpoint,
+and resume the same run in a fresh **`tail30`** attempt with a separately prepared
+**0.5-hour worker limit**. Preserve the original prepared manifest as evidence;
+record the recovery preparation and launch separately. The source, model,
+training settings, masks, evaluation cohorts and total target of **epoch 2 /
+step 1992** remain unchanged. The durable checkpoint available at cutoff is not
+yet known. No recovery attempt has been launched.
+
+The additional half-hour worker interval is estimated at **$1.607** using the
+$3.19 GPU plus $0.024 running-disk hourly rates, or **$1.637** at the existing
+$3.25 GPU-rate ceiling. Provisioning/startup, stopped storage, GCS and taxes remain
+additional; these are estimates, not an invoice or a hard total billing cap.
+This extension covers finishing the current epoch and its evaluation, without
+additional epochs, deployment or final-assessment evaluation.
 
 ## Readout and subsequent optimization
 
