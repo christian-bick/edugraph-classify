@@ -13,6 +13,10 @@ selection validation under the agreed lens mask. The 774-image final-assessment
 cohort was not evaluated. This model has not been deployed; production still
 uses the generative classifier described below.
 
+[Lens diagnostics](docs/LENS-DIAGNOSTICS.md) analyze saved predictions by lens,
+question/solution view, range bound and training frequency, and compare
+per-example improvements and regressions across epochs without new inference.
+
 The selected training checkpoint used **Qwen3.8-27B NF4 QLoRA on Runpod Secure**, with **W&B** tracking and **GCS** checkpoints, dataset **v0.30.0-03**, and ontology **v0.30.0**. Only language adapters trained; vision and the multimodal bridge stayed frozen. Its compact v3 system prompt omits ontology vocabulary; a separate closed-vocabulary decoding schema and offline validation enforce the output contract. Generated predictions determined checkpoint selection and final validation. The completed two-epoch Secure A40 run achieved **72.4% exact-set match (181/250)** and **96.44% label F1** on the separate final assessment cohort, with zero invalid outputs. Results and recovery artifacts were independently verified. Production Imagine serves the **derived Q4_K_M GGUF** through the default 27B backend and predictor routes; the NF4 checkpoint is the training source, not the serving format.
 
 See [Runpod training](docs/RUNPOD-TRAINING.md) for the supported training workflow, secrets, launch boundaries and recovery. The [full-run record](docs/RUNPOD-FULL-A40-20261002.md) preserves the exact configuration and results; [training costs](docs/TRAINING-COSTS.md) preserves the dated provider comparison. The [refinement plan](docs/REFINEMENT-PLAN.md) prioritizes label conventions, controlled contrasts and fresh evaluation; its [first audit](docs/LABEL-CONVENTION-AUDIT-20261003.md) separates model errors from unresolved annotation choices. [Project design](docs/PROJECT-KICKOFF.md) retains accepted architecture and historical decisions. This repository owns classifier conversion, prompts, orchestration, inference, evaluation, and experiment records; upstream projects own images/splits and ontology semantics.

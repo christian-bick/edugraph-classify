@@ -201,7 +201,11 @@ bundle was not executed.
 
 The selection cohort also contains 687 emitted labels in unannotated lenses.
 Their correctness is unassessed; they are neither successes nor errors under
-this policy. The next diagnostic is a task-level review of range, operand-width
-and number-kind discrepancies, followed by explicit annotation of any desired
-transfer/applicability examples. Threshold tuning must use selection data and
-remain separate from final assessment.
+this policy. The [example review](MULTILABEL-EPOCH1-EXAMPLE-REVIEW-20261202.md)
+supports the gold on all 25 range-only failures and documents representative
+unscored outputs. [Offline lens diagnostics](LENS-DIAGNOSTICS.md) now track
+per-lens/view/bound/frequency statistics, supervision support and same-image
+checkpoint regressions without changing training or official evaluation.
+Other operand-width and number-kind discrepancies remain targeted review
+candidates. Threshold tuning must use selection data and remain separate from
+final assessment.
