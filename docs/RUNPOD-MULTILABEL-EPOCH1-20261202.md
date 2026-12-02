@@ -155,7 +155,12 @@ at `attempts/<run-id>/k8fg60isalzrrf/verified-result.json`. Downloaded archives,
 extracted models and verification reports are also under ignored local
 `reports/<run-id>/verified/`; launch/input records are under `runs/<run-id>/`.
 
-The next review should inspect representative range, operand-width and
-fraction-kind discrepancies, especially the 25 range-only failures and sparse
-labels. Saved continuation permits a later epoch without losing optimizer state;
-this run alone does not choose that next step.
+The [completed image-level review](MULTILABEL-EPOCH1-EXAMPLE-REVIEW-20261202.md)
+supports the released gold on all 25 range-only failures. Twelve representative
+images also show a mixture of correct, incorrect and inapplicable unscored
+division-role predictions, with two reference-frame judgments unresolved.
+Training-support counts expose missing applicability feedback and a single-frame
+label with 174 positives and no supervised negatives. These qualitative findings
+do not change the official metrics or gold. Other operand-width and fraction-kind
+discrepancies remain review targets. Saved continuation permits a later epoch
+without losing optimizer state; this review does not authorize or launch it.
