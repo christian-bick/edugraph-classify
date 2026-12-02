@@ -2,13 +2,16 @@
 
 Training and evaluation tooling for direct ontology labeling of atomic educational tasks with vision-language models.
 
-The next training design uses **dataset v0.37.0-02 / ontology 0.37.0** and a
+The experimental classifier uses **dataset v0.37.0-02 / ontology 0.37.0** and a
 **single-pass masked multilabel head**. Released lens membership determines which
 labels receive training and evaluation feedback; inference still returns the
 same `areas`, `scopes`, and `abilities` JSON, with no lens parameter. See
 [optional-lens supervision](docs/OPTIONAL-LABEL-LENSES.md) for the objective,
-recipe, local inference path and validation limits. This is a new, untrained
-architecture; the deployed generative classifier described below is unchanged.
+recipe, local inference path and validation limits. Its [first one-epoch run](docs/RUNPOD-MULTILABEL-EPOCH1-20261202.md)
+completed with **37.5% exact-set match (48/128)** and **94.67% label F1** on
+selection validation under the agreed lens mask. The 774-image final-assessment
+cohort was not evaluated. This model has not been deployed; production still
+uses the generative classifier described below.
 
 The selected training checkpoint used **Qwen3.8-27B NF4 QLoRA on Runpod Secure**, with **W&B** tracking and **GCS** checkpoints, dataset **v0.30.0-03**, and ontology **v0.30.0**. Only language adapters trained; vision and the multimodal bridge stayed frozen. Its compact v3 system prompt omits ontology vocabulary; a separate closed-vocabulary decoding schema and offline validation enforce the output contract. Generated predictions determined checkpoint selection and final validation. The completed two-epoch Secure A40 run achieved **72.4% exact-set match (181/250)** and **96.44% label F1** on the separate final assessment cohort, with zero invalid outputs. Results and recovery artifacts were independently verified. Production Imagine serves the **derived Q4_K_M GGUF** through the default 27B backend and predictor routes; the NF4 checkpoint is the training source, not the serving format.
 

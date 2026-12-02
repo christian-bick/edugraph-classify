@@ -118,8 +118,10 @@ lens. It therefore cannot teach that an entire lens is inapplicable. Scores for
 unobserved families need their own evaluation evidence; they cannot be called
 correct merely because masked metrics ignore them. The dataset also retains
 documented range advisories and uncertain VQA judgments. Local correctness tests
-do not establish model accuracy, GPU fit, throughput, or serving parity. Those
-require a separately authorized training and deployment exercise.
+do not establish model accuracy, GPU fit, throughput, or serving parity. The
+[authorized first-epoch run](RUNPOD-MULTILABEL-EPOCH1-20261202.md) now records
+measured GPU fit, learning, selection-validation scores and artifact recovery
+checks. Serving parity and correctness on unannotated lenses remain unverified.
 
 ## Local workflow
 
@@ -158,7 +160,8 @@ Implementation commit `f2efb4eb122daebecc934c9e4c20849b22ee9fc9` passes
 a small real Qwen backbone with PEFT and gradient checkpointing, masked-logit
 gradients, one-pass inference, exact head/adapter/optimizer recovery, masked
 checkpoint selection, historical report compatibility, and every recipe and
-artifact validation boundary. The 27B CUDA/NF4 integration has not been run.
+artifact validation boundary. This was the local acceptance boundary; the later
+27B CUDA/NF4 run is recorded separately below.
 
 Full local preparation on that clean commit also passes with the real pinned
 Qwen tokenizer and image processor. All **4,887 consumed inputs** (4,884 images,
@@ -180,7 +183,25 @@ artifacts for the implementation commit, not trained weights. Later commits,
 including documentation updates, require fresh preparation before launching
 because the existing launch contract binds the exact clean code commit.
 
-No provider upload, paid training, model publication or deployment was performed.
-The next empirical check is an explicitly authorized CUDA smoke run covering
-memory fit, learning, saved-head reload and validation scores. Threshold tuning
-must use selection data and remain separate from final assessment.
+That local acceptance phase performed no provider upload or paid training.
+Subsequently, the user authorized one full training epoch. Commit
+`191a1b2abf1f5d96f16a42bd92ce16d0ef497104` adds the Runpod REST v2 adapter,
+longest-input forward/backward preflight and focused one-epoch recipe, and passes
+**654 tests with 96.12% statement/branch coverage**. Fresh preparation and an
+offline replay inside the published Linux image verify all 4,110 selected images.
+
+The [completed run](RUNPOD-MULTILABEL-EPOCH1-20261202.md) trained all 3,982 images
+for 996 updates. Selection validation achieved **48/128 exact sets (37.5%)** and
+**94.67% micro F1** with threshold 0.5. The 774 final-assessment images were not
+evaluated. Both selected weights and continuation state passed independent
+verification, and the Pod terminated automatically. No model promotion or
+deployment occurred. The selected adapter and head were reloaded before export;
+their exported bytes were verified locally. A live CUDA resume from the completed
+bundle was not executed.
+
+The selection cohort also contains 687 emitted labels in unannotated lenses.
+Their correctness is unassessed; they are neither successes nor errors under
+this policy. The next diagnostic is a task-level review of range, operand-width
+and number-kind discrepancies, followed by explicit annotation of any desired
+transfer/applicability examples. Threshold tuning must use selection data and
+remain separate from final assessment.
