@@ -1,0 +1,108 @@
+{
+  "artifacts": {
+    "credentials_secret": "edugraph-gcs",
+    "root_uri": "gs://edugraph-classify/runpod"
+  },
+  "dataset": {
+    "label_field": "labels",
+    "lens_catalog": {
+      "lens_policy_hash": "c0365efc1ac19049892b9b11cd327cd350b694c1b0fb509575c3d8b72f648913",
+      "path": "label-lenses.json",
+      "sha256": "a464d009cc98accbc8a55daf0512b3a888f98c224b99fe7955ee5afe2ecdb439",
+      "source_sha": "81625da4c9df9909a1e213c917597fa833466823"
+    },
+    "release": "v0.37.0-02",
+    "repository": "christian-bick/edugraph-exercises",
+    "revision": "79de01d322c3d4090c0bfb901003bb6311418447",
+    "source_ontology_version": "0.37.0"
+  },
+  "estimated_cost_limit_usd": 1.65,
+  "evaluation": {
+    "every_epoch": true,
+    "max_tokens": 0,
+    "output_mode": "multilabel",
+    "seed": 42,
+    "temperature": 0.0,
+    "threshold": 0.5
+  },
+  "execution": {
+    "checkpoint_steps": 50,
+    "cloud_type": "SECURE",
+    "completion_action": "terminate",
+    "container_disk_gb": 30,
+    "gpu_count": 1,
+    "gpu_type": "NVIDIA H100 NVL",
+    "max_compute_hour_usd": 3.25,
+    "max_hours": 0.5,
+    "minimum_ram_gib": 64,
+    "minimum_vcpus": 12,
+    "minimum_vram_gib": 90,
+    "volume_gb": 140
+  },
+  "model": {
+    "execution_mode": "self_hosted",
+    "hf_repository": "Qwen/Qwen3.8-27B",
+    "hf_revision": "1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0",
+    "id": "Qwen/Qwen3.8-27B",
+    "provider": "runpod"
+  },
+  "ontology_version": "0.37.0",
+  "pricing": {
+    "compute_hour_usd": 3.19,
+    "disk_hour_usd": 0.024,
+    "estimated_hours": 0.5
+  },
+  "prompt_path": "prompts/multilabel-v1.json",
+  "run_id": "edugraph-20261202-qwen38-27b-multilabel-epoch2-v1",
+  "schema_path": "schemas/dimension-labels-v1.json",
+  "selection": {
+    "final_validation": 0,
+    "seed": 42,
+    "train": 3982,
+    "train_diagnostic": 16,
+    "validation": 128
+  },
+  "tracking": {
+    "api_key_secret": "WANDB_API_KEY",
+    "entity": "edugraph-io",
+    "project": "edugraph-classify"
+  },
+  "training": {
+    "alpha": 16,
+    "batch_size": 4,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "early_stop_patience": 1,
+    "epochs": 2,
+    "eps": 1e-08,
+    "expected_target_modules": [
+      "down_proj",
+      "gate_proj",
+      "in_proj_a",
+      "in_proj_b",
+      "in_proj_qkv",
+      "in_proj_z",
+      "k_proj",
+      "o_proj",
+      "out_proj",
+      "q_proj",
+      "up_proj",
+      "v_proj"
+    ],
+    "gradient_checkpointing": true,
+    "learning_rate": 0.0001,
+    "lora_dropout": 0.0,
+    "lr_schedule": "constant",
+    "max_context_tokens": 4096,
+    "max_grad_norm": 1.0,
+    "method": "nf4_qlora_bf16",
+    "micro_batch_size": 1,
+    "objective": "masked_multilabel_v1",
+    "rank": 8,
+    "seed": 42,
+    "train_attn": true,
+    "train_mlp": true,
+    "train_unembed": false,
+    "weight_decay": 0.0
+  }
+}

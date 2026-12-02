@@ -7,11 +7,13 @@ The experimental classifier uses **dataset v0.37.0-02 / ontology 0.37.0** and a
 labels receive training and evaluation feedback; inference still returns the
 same `areas`, `scopes`, and `abilities` JSON, with no lens parameter. See
 [optional-lens supervision](docs/OPTIONAL-LABEL-LENSES.md) for the objective,
-recipe, local inference path and validation limits. Its [first one-epoch run](docs/RUNPOD-MULTILABEL-EPOCH1-20261202.md)
-completed with **37.5% exact-set match (48/128)** and **94.67% label F1** on
-selection validation under the agreed lens mask. The 774-image final-assessment
-cohort was not evaluated. This model has not been deployed; production still
-uses the generative classifier described below.
+recipe, local inference path and validation limits. The [second epoch](docs/RUNPOD-MULTILABEL-EPOCH2-20261202.md)
+improved masked selection exact-set match from **48/128 to 83/128 (64.84%)**
+and label F1 from **94.67% to 97.63%**. Range exactness improved from 70/111 to
+91/111, with question and solution views reported separately. Artifacts were verified and both H100 Pods
+are absent. The 774-image final-assessment cohort
+was not evaluated. This model has not been deployed; production still uses the
+generative classifier described below.
 
 [Lens diagnostics](docs/LENS-DIAGNOSTICS.md) analyze saved predictions by lens,
 question/solution view, range bound and training frequency, and compare

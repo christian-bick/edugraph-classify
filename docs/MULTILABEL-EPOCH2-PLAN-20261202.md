@@ -3,9 +3,10 @@
 **Launched on December 2, 2026 at 12:23 UTC / 13:23 Madrid time.** The user
 authorized one additional epoch on **one Secure H100 NVL, 94GB**, with the
 three-hour worker limit, followed by comparison against epoch one using the new
-statistics. Runpod accepted the allocation at **$3.19/GPU-hour**. Training is
-underway; completion and results remain to be verified. The user subsequently
-authorized extending the deadline to finish this epoch and its evaluation.
+statistics. Runpod accepted the allocation at **$3.19/GPU-hour**. The user
+subsequently authorized a bounded extension. **Completed at 15:44 UTC / 16:44 Madrid time and subsequently verified**; epoch 2 achieved **83/128 exact sets and 97.63% F1**.
+Both Pods are absent. See the [completed comparison](RUNPOD-MULTILABEL-EPOCH2-20261202.md)
+for results, recovery provenance, measured hardware performance and costs.
 
 The purpose is to test whether another epoch improves learning before changing
 the objective, weighting, adaptation rank or reasoning design. Dataset
@@ -49,7 +50,7 @@ At $3.19 GPU plus $0.024 running disk per hour, two hours cost **$6.428** and
 three hours **$9.642**. The GPU-rate ceiling is **$3.25/hour**; three hours at
 that ceiling plus disk would cost **$9.822**. The preparation estimate guard is
 $10. At preparation time, H100 runtime was unmeasured and completion within
-three hours was unverified. The observed run now needs the bounded recovery
+three hours was unverified. The observed run required the bounded recovery
 allowance described below.
 
 The existing three-hour worker watchdog directly stops the Pod; it does not
@@ -127,18 +128,20 @@ required.
 ## Authorized deadline extension
 
 During training, the user authorized: “In case you can extend the deadline, feel
-free to do so.” The current forecast places completion about nine minutes beyond
-the original three-hour limit. The worker's timer is fixed at startup and has no
-supported live extension. Its existing stop remains expected around **15:25 UTC
-/ 16:25 Madrid time**.
+free to do so.” The observed pace projected completion about nine minutes beyond
+the original limit. The worker's timer was fixed at startup; its stop was
+confirmed at **15:25:56 UTC / 16:25:56 Madrid time**.
 
-The recovery plan is to reconcile that stop, verify the latest durable checkpoint,
-and resume the same run in a fresh **`tail30`** attempt with a separately prepared
-**0.5-hour worker limit**. Preserve the original prepared manifest as evidence;
-record the recovery preparation and launch separately. The source, model,
-training settings, masks, evaluation cohorts and total target of **epoch 2 /
-step 1992** remain unchanged. The durable checkpoint available at cutoff is not
-yet known. No recovery attempt has been launched.
+The latest durable checkpoint was **step 1950**, verified against the complete
+run-specific GCS object listing and downloaded tensors. The same run resumed in
+a fresh **`tail30`** attempt with a separately prepared **0.5-hour worker limit**.
+Pod `68qx1hc8ykkehf` launched at 15:31:33 UTC on an H100 NVL at $3.19/hour,
+completed at 15:44:15 UTC and terminated automatically. Its 42 updates included
+12 known replays, followed by the same 128 selection and 16 diagnostic images.
+The original prepared manifest remains preserved. Source, model, training
+settings, masks and total target of **epoch 2 / step 1992** stayed unchanged.
+The [run record](RUNPOD-MULTILABEL-EPOCH2-20261202.md) pins the recovery recipe,
+manifest and final artifacts. Both Pods were independently confirmed absent.
 
 The additional half-hour worker interval is estimated at **$1.607** using the
 $3.19 GPU plus $0.024 running-disk hourly rates, or **$1.637** at the existing

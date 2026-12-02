@@ -89,8 +89,13 @@ The generated baseline is under ignored
 Its source prediction hash is
 `912b63c9f323c663325c44efc2ef944fe5d42178cafe642aefeb8b15f58fc47d`.
 The [run record](RUNPOD-MULTILABEL-EPOCH1-20261202.md) pins the remaining artifacts.
-The [prepared second-epoch plan](MULTILABEL-EPOCH2-PLAN-20261202.md) uses these
-statistics for the next comparison while keeping training controls fixed.
+The [completed second-epoch comparison](RUNPOD-MULTILABEL-EPOCH2-20261202.md)
+uses these statistics with unchanged training controls: 83/128 whole sets and
+91/111 range sets are exact. It includes 44 whole-set recoveries, nine
+regressions, question/solution bound splits and the reviewed-example follow-up.
+Supplied lower-bound recall (15/16 questions, 17/20 solutions) is reported
+separately from exact lower sets (14/16 and 16/20). Unscored emissions remain
+unassessed even though their count increased from 687 to 875.
 
 Validation: **705 tests passed, 96.30% coverage**. New diagnostic core and file
 boundary modules have complete statement/branch coverage. Real saved outputs
