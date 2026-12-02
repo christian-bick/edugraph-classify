@@ -1,9 +1,10 @@
-# Second masked multilabel epoch: prepared H100 proposal
+# Second masked multilabel epoch: H100 continuation
 
-**Locally prepared and verified; not uploaded or launched.** The next experiment
-continues the epoch-one checkpoint for one additional epoch on **one Secure H100
-NVL, 94GB**. The user accepted preparation of this faster hardware option for
-review. Paid execution remains a separate decision.
+**Launched on December 2, 2026 at 12:23 UTC / 13:23 Madrid time.** The user
+authorized one additional epoch on **one Secure H100 NVL, 94GB**, with the
+three-hour worker limit, followed by comparison against epoch one using the new
+statistics. Runpod accepted the allocation at **$3.19/GPU-hour**. Worker startup,
+training completion and results remain to be verified.
 
 The purpose is to test whether another epoch improves learning before changing
 the objective, weighting, adaptation rank or reasoning design. Dataset
@@ -17,8 +18,10 @@ change. Cross-GPU execution is not promised to be bitwise identical.
 Runpod's authenticated read-only inventory was checked on December 2, 2026 at
 **11:54 UTC / 12:54 Madrid time**, with one Secure GPU, at least 48GB host RAM,
 eight vCPUs and 170GB total disk. These are quotes and stock indications, not a
-reservation. The proposed H100 request raises host requirements to 64GB and
-12 vCPUs; its observed offer provides 215GB and 18 vCPUs.
+reservation. The launched H100 request raises host requirements to 64GB and
+12 vCPUs. The preparation-time offer provided 215GB and 18 vCPUs; the successful
+launch preflight later reported 141GB and 18 vCPUs at the same $3.19/hour rate.
+These offer values are not a measurement of the allocated worker's runtime.
 
 | GPU | Quoted GPU/hour | Stock indication | Interpretation |
 |---|---:|---|---|
@@ -89,16 +92,35 @@ No checkpoint migration or source-identity exception is needed.
 
 The manifest is under `runs/<new-run-id>/`. The ignored
 `temp/multilabel-epoch2/` directory contains the preparation helper, operational
-recipe, resume reference, `plan.json`, local archive and explicitly planned Pod
-request/bundle reference. These are not a `staged.json` receipt or evidence of
-provider allocation. A quoted resource can become unavailable before launch.
+recipe, resume reference, preparation-time `plan.json`, local archive and
+sanitized launch receipts. The staged archive and manifest hashes remain those
+listed above.
 
-After explicit launch authorization, recheck the quote and use the normal
-`runpod stage`, `render` and `launch --resume-reference` workflow from the
-original clean source, restoring the feature branch afterward. Keep the approved
-GPU/rate/deadline limits. Do not silently substitute hardware or relax checkpoint
-identity. GPU capacity, BF16, rate guards and checkpoint compatibility checks
-remain active. The fresh-run longest-input preflight is not repeated on resume.
+## Authorized launch record
+
+The normal `runpod stage`, `render` and `launch --resume-reference` workflow ran
+from the original clean source; the feature branch was restored afterward.
+`runs/<new-run-id>/staged.json` records the successful input upload. Runpod then
+accepted Pod **`qysgtx2zyh7j1l`**, named
+`edugraph-20261202-qwen38-27b-multilabel-epoch2-v1--capacity-1`, at
+**12:23:23 UTC**. The successful receipt is
+`runs/<new-run-id>/pod-launch-capacity-1.json`.
+
+Capacity changed between availability checks and creation. The first create
+request returned HTTP 400; subsequent read-only reconciliation found no Pod for
+this run. Its `create_pending` journal was preserved. A fresh availability and
+duplicate-run check preceded the successful retry. The retry reused the exact
+hash-verified local epoch-one checkpoint archive as a download cache, retaining
+the normal extraction and checkpoint-identity checks. It did not change the
+checkpoint, worker code or training controls.
+
+The launched request selects one Secure H100 NVL, a 140GB volume and 30GB
+container disk, with no public ports or public IP. It carries the approved
+three-hour worker limit and $3.25/GPU-hour ceiling. GPU capacity, BF16, rate
+guards and checkpoint compatibility checks remain active. The fresh-run
+longest-input preflight is not repeated on resume. Provider acceptance alone
+does not establish worker startup, successful restoration or completed training;
+monitoring and result verification remain required.
 
 ## Readout and subsequent optimization
 
@@ -123,5 +145,5 @@ labels remain dominant, review sampling/loss balance as a separate experiment.
 If missing-value-dependent errors persist, prioritize explicit numeric-quantity
 or solution supervision in a separately designed change. Reviewed-empty lenses
 remain a distinct dataset-contract task. Another controlled visibility test is
-not a prerequisite for this sequence. This proposal does not authorize further
-epochs, automatic promotion or final-assessment evaluation.
+not a prerequisite for this sequence. This launch authorization does not cover
+further epochs, automatic promotion or final-assessment evaluation.
