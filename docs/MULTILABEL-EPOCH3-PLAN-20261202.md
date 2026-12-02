@@ -1,7 +1,10 @@
 # Third masked multilabel epoch: A40 continuation
 
-The user authorized a third epoch using the previous, more cost-efficient GPU
-setup on December 2, 2026. The Secure A40 Pod was allocated at 16:24:57 UTC / 17:24:57 Madrid; training resumed successfully from step 1992.
+**Completed and verified; epoch 3 is selected.** The user authorized a third
+epoch using the previous, more cost-efficient GPU setup on December 2, 2026.
+It finished at 21:17:59 UTC / 22:17:59 Madrid, with 95/128 exact scored sets and
+98.16% F1. The Pod is absent; the observed GPU plus running-disk estimate is
+$3.01. See the [completed comparison](RUNPOD-MULTILABEL-EPOCH3-20261202.md).
 This continues the [verified second epoch](RUNPOD-MULTILABEL-EPOCH2-20261202.md)
 on one Runpod Secure **A40 48GB**, retaining the existing training objective.
 
@@ -31,7 +34,7 @@ from the latest durable checkpoint. It is not a hard total billing cap.
 ## Continuation provenance and verification
 
 Resume restores current adapters, classifier head, AdamW, RNG and data position
-from epoch 2, offset 0, step 1992. The inherited best epoch remains 2; selection
+from epoch 2, offset 0, step 1992. At resume, the inherited best epoch was 2; selection
 continues to use exact-set match, then F1. Epoch-three predictions must be
 compared even if epoch two remains selected.
 
@@ -69,8 +72,10 @@ create, restart or terminate Pods. Successful completion should terminate the
 Pod before either deadline. Model loading completed at 16:34:31 UTC, and optimizer steps resumed at 1993.
 The worker reported 65,077,535 trainable parameters and zero trainable vision
 or bridge parameters. The first durable third-epoch checkpoint was published
-at step 2000, at 16:37:25 UTC. Completion verification remains pending.
-Automatic local collection waits for the durable completion marker, downloads
+at step 2000, at 16:37:25 UTC. Training reached step 2988 and the final
+artifacts and metrics subsequently passed verification.
+
+The local collection workflow waits for the durable completion marker, downloads
 and verifies the model and continuation archives, then reproduces metrics and
 compares actual epoch-three predictions with both earlier epochs. Its offline
 fixtures passed, including retention of epoch two if epoch three is worse.
@@ -79,6 +84,15 @@ cost. It creates no further Pods, performs no inference and accesses no reserved
 final-assessment images. Local monitor/collection processes require this
 workstation to remain running; the cloud worker's completion action and timer
 operate independently.
+
+The first collection attempt started early because it treated a prediction
+counter as boolean completion. The downloader rejected the absent marker; the
+collector was corrected and rerun successfully after actual completion.
+Training and automatic termination were unaffected. The final model and
+continuation hashes, full diagnostics and lifecycle evidence are recorded in
+the [completed run report](RUNPOD-MULTILABEL-EPOCH3-20261202.md). The obsolete
+local backup stop guard was cancelled after verified Pod absence.
+
 ## Readout
 
 Use [lens diagnostics](LENS-DIAGNOSTICS.md) on the actual third-epoch outputs,

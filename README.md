@@ -7,15 +7,15 @@ The experimental classifier uses **dataset v0.37.0-02 / ontology 0.37.0** and a
 labels receive training and evaluation feedback; inference still returns the
 same `areas`, `scopes`, and `abilities` JSON, with no lens parameter. See
 [optional-lens supervision](docs/OPTIONAL-LABEL-LENSES.md) for the objective,
-recipe, local inference path and validation limits. The [second epoch](docs/RUNPOD-MULTILABEL-EPOCH2-20261202.md)
-improved masked selection exact-set match from **48/128 to 83/128 (64.84%)**
-and label F1 from **94.67% to 97.63%**. Range exactness improved from 70/111 to
-91/111, with question and solution views reported separately. Artifacts were verified and both H100 Pods
-are absent. The 774-image final-assessment cohort
+recipe, local inference path and validation limits. The verified
+[third epoch](docs/RUNPOD-MULTILABEL-EPOCH3-20261202.md) improved masked selection
+exact-set match from **83/128 to 95/128 (74.22%)** and label F1 from **97.63% to
+98.16%**. Range exactness improved from 91/111 to 94/111; question range accuracy
+rose to 84.21%, while solution range accuracy slipped to 85.19%. Epoch three is
+selected. The Secure A40 run cost approximately **$3.01** in GPU and running disk;
+artifacts were verified and the Pod is absent. The 774-image final assessment
 was not evaluated. This model has not been deployed; production still uses the
 generative classifier described below.
-
-A [third epoch on Secure A40](docs/MULTILABEL-EPOCH3-PLAN-20261202.md) has been launched with the same training settings and a six-hour worker limit; results are pending.
 
 [Lens diagnostics](docs/LENS-DIAGNOSTICS.md) analyze saved predictions by lens,
 question/solution view, range bound and training frequency, and compare
