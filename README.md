@@ -8,18 +8,15 @@ labels receive training and evaluation feedback; inference still returns the
 same `areas`, `scopes`, and `abilities` JSON, with no lens parameter. See
 [optional-lens supervision](docs/OPTIONAL-LABEL-LENSES.md) for the objective,
 recipe, local inference path and validation limits. The verified
-[third epoch](docs/RUNPOD-MULTILABEL-EPOCH3-20261202.md) improved masked selection
-exact-set match from **83/128 to 95/128 (74.22%)** and label F1 from **97.63% to
-98.16%**. Range exactness improved from 91/111 to 94/111; question range accuracy
-rose to 84.21%, while solution range accuracy slipped to 85.19%. Epoch three is
-selected. The Secure A40 run cost approximately **$3.01** in GPU and running disk;
-artifacts were verified and the Pod is absent. The 774-image final assessment
-was not evaluated. This model has not been deployed; production still uses the
-generative classifier described below.
-
-The [fourth-epoch A40 continuation](docs/MULTILABEL-EPOCH4-PLAN-20261202.md)
-is running with identical settings, focusing on remaining scope errors and
-paired regressions against epoch three.
+[fourth epoch](docs/RUNPOD-MULTILABEL-EPOCH4-20261202.md) improved masked selection
+exactness from **95/128 to 99/128 (77.34%)** and F1 from **98.16% to 98.29%**.
+Scope discrepancies fell from 46 to 41; range exactness rose from 94/111 to
+97/111. Eleven images recovered and seven regressed, all seven regressions on
+question views. Positive-label omissions and fraction regressions remain despite
+better aggregate scores. Epoch four is selected. The Secure A40 run cost about
+**$2.90** in GPU and running disk; artifacts are verified and the Pod is absent.
+The 774-image final assessment remains untouched. This model has not been
+deployed; production still uses the generative classifier described below.
 
 [Lens diagnostics](docs/LENS-DIAGNOSTICS.md) analyze saved predictions by lens,
 question/solution view, range bound and training frequency, and compare
@@ -29,7 +26,7 @@ The selected training checkpoint used **Qwen3.8-27B NF4 QLoRA on Runpod Secure**
 
 See [Runpod training](docs/RUNPOD-TRAINING.md) for the supported training workflow, secrets, launch boundaries and recovery. The [full-run record](docs/RUNPOD-FULL-A40-20261002.md) preserves the exact configuration and results; [training costs](docs/TRAINING-COSTS.md) preserves the dated provider comparison. The [refinement plan](docs/REFINEMENT-PLAN.md) prioritizes label conventions, controlled contrasts and fresh evaluation; its [first audit](docs/LABEL-CONVENTION-AUDIT-20261003.md) separates model errors from unresolved annotation choices. [Project design](docs/PROJECT-KICKOFF.md) retains accepted architecture and historical decisions. This repository owns classifier conversion, prompts, orchestration, inference, evaluation, and experiment records; upstream projects own images/splits and ontology semantics.
 
-The next dataset priorities are **consistent realized-task ranges** and **complete coverage of legitimate, observable labels**. The [upstream annotation handoff](docs/UPSTREAM-ANNOTATION-HANDOFF-20261003.md) traces generator/view causes and specifies implementation boundaries, examples and acceptance checks for both changes.
+The [historical upstream annotation handoff](docs/UPSTREAM-ANNOTATION-HANDOFF-20261003.md) records the earlier work on consistent realized-task ranges and complete coverage of observable labels, including generator/view causes, examples and acceptance checks. Current masked-lens training uses the newer dataset release and comparison reports above.
 
 The optional [Runpod inference benchmark](docs/RUNPOD-INFERENCE-BENCHMARK.md) measures the merged-BF16 checkpoint and the Q4_K_M GGUF route for llama.cpp on the original validation cohort. The [BF16 run record](docs/RUNPOD-BF16-BENCHMARK-20261005.md) reports 40/64 exact in both A100 repeats after an initial failed warmup attempt. The [L40S GGUF record](docs/RUNPOD-GGUF-BENCHMARK-20261004.md) reports 37/64 after correcting JSON property order, versus 43/64 for the selected NF4 training model on the same 64 cases. The classification-only web release passed hosted preview and live uploads. On 2026-10-22, the default backend was replaced by a cleaned 27B-only revision that calls the untagged private 27B predictor; both the built-in and shared validation image passed at its tag and default route. The new web bundle now calls the untagged public API. The exact tested Firebase preview version was released to live, and hosted Chrome uploads of both images passed without browser errors. Guarded cleanup and an independent readback verified removal of 36 4B-client backend revisions and 96 associated OCI manifests, five 4B predictor revisions and 20 package manifests, the old model-storage prefixes' 179 live objects, and 15 obsolete Hosting versions. Gemini-era backend history and the 27B release are retained. See the [cleanup record](docs/GCP-CLEANUP.md) for the evidence boundary, GCS soft-deletion period, and storage-accounting caveat.
 

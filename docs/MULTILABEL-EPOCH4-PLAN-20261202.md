@@ -2,8 +2,13 @@
 
 The user authorized one further epoch on the A40 with identical settings,
 followed by comparison against epoch three, especially remaining scope errors
-and regressions. The run launched at 22:53:52 UTC / 23:53:52 Madrid on December 2, 2026;
-training resumed successfully; the final comparison is pending.
+and regressions.
+
+**Completed and verified; epoch 4 is selected.** The run launched on December 2
+and completed at 03:36:55 UTC / 04:36:55 Madrid on December 3. Exactness improved
+95/128 to 99/128; Scope discrepancies fell 46 to 41. The Pod is absent and the
+estimated GPU plus running-disk cost is $2.90. See the
+[completed comparison](RUNPOD-MULTILABEL-EPOCH4-20261202.md).
 
 ## Experiment and budget
 
@@ -91,7 +96,7 @@ The successful receipt is `runs/<run-id>/pod-launch.json`; the allocation and
 operational records are in `temp/multilabel-epoch4/`.
 
 The local read-only monitor started at 22:54:42 UTC. The independent backup stop
-guard is armed for **December 3, 05:08:52.779 UTC / 06:08:52.779 Madrid**, exactly
+guard was armed for **December 3, 05:08:52.779 UTC / 06:08:52.779 Madrid**, exactly
 6h15m after allocation. It validates this exact Pod, run name and trainer image,
 and cannot create, restart or terminate Pods. The worker independently retains
 its six-hour watchdog and automatic termination after publishing successful
@@ -102,12 +107,16 @@ prelaunch verification of settings, archive, source and all prepared input hashe
 The collector validates durable completion, downloads and verifies artifacts,
 compares actual epoch-four scores and residual scope errors, records automatic
 Pod removal and timing, and performs no additional inference. Predictions and
-gold remain unchanged; results will be recorded after completion.
+gold remained unchanged; verified results are in the completed comparison.
 
 The model became ready at **23:02:26 UTC / 00:02:26 Madrid on December 3**
 (UTC date December 2). The first resumed optimizer update was step **2989** at
 23:02:45 UTC, taking 16.05 seconds. The worker reported 65,077,535 trainable
 parameters and zero trainable vision or bridge parameters, matching epoch three.
-The tested collector is running locally and waiting for durable completion.
+The tested collector completed artifact verification and paired comparisons successfully.
 All 19 artifact/comparison check groups also passed, including full scope and
 saved-probability report writing. These are preparation checks, not run results.
+
+Final collection confirmed REST404 and GraphQL Pod absence. The local backup
+guard was cancelled at 03:42:23 UTC on December 3; monitor and collector exited.
+No reserved final-assessment images or deployment were accessed.
