@@ -199,8 +199,11 @@ Any further training requires a separate decision.
   or **4h30m31s**, about 8m50s shorter than epoch three. Start is inferred from
   the first resumed step timestamp and its duration; the final step is observed.
 - Completion published: **December 3, 03:36:55.527 UTC / 04:36:55.527 Madrid**.
-- First observed absent: **03:37:29.331 UTC / 04:37:29.331 Madrid**.
-  The allocation bound is **4h43m36.552s**; later verification does not extend it.
+- First poll returning absence started at **03:37:29.331 UTC / 04:37:29.331 Madrid**.
+  The estimated allocation interval is **4h43m36.552s**, approximately 4h44m.
+  The timestamp precedes the API response, so request latency limits its precision;
+  it is not an exact deletion time or a strict upper bound. Later artifact
+  verification does not extend the allocation estimate.
 - Estimated GPU cost **$2.78882** plus running disk **$0.11344**, total
   **$2.90227**, about $0.103 less than epoch three. This is an estimate, excluding
   GCS, taxes and any stopped-storage charges, not an invoice.
