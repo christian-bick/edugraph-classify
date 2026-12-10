@@ -48,7 +48,7 @@ def prepared_fixture(tmp_path: Path):
     source = tmp_path / "source"
     source.mkdir()
     source_recipe = {"model": {"hf_repository": "Qwen/Qwen3.8-27B", "hf_revision": SOURCE_COMMIT},
-                     "ontology_version": "0.30.0", "training": {"max_context_tokens": 2048}}
+                     "ontology_version": "0.37.0", "training": {"max_context_tokens": 2048}}
     write_json(source / "manifest.json", {"run_id": "source-run", "recipe": source_recipe})
     write_json(source / "result.json", {"status": "completed", "selected_epoch": 2})
     archive = tmp_path / "source.tar"
@@ -74,7 +74,7 @@ def prepared_fixture(tmp_path: Path):
                 "recipe": recipe, "source_model": source_ref,
                 "source_training": {"run_id": "source-run", "manifest_sha256": file_sha256(source / "manifest.json"),
                                     "code_commit": SOURCE_COMMIT, "uv_lock_sha256": "e" * 64,
-                                    "ontology_snapshot_sha256": OntologyCatalog.load("0.30.0").snapshot_sha256,
+                                    "ontology_snapshot_sha256": OntologyCatalog.load("0.37.0").snapshot_sha256,
                                     "recipe": source_recipe, "selected_epoch": 2},
                 "cohort": "validation", "cohort_count": 1, "training_reference_count": 1,
                 "files_sha256": {path.relative_to(prepared).as_posix(): file_sha256(path)

@@ -1,8 +1,14 @@
 # Runpod Secure training with W&B
 
-Implemented 2026-10-02; full-run results verified 2026-10-03. This is the supported training workflow in the current checkout. The [full two-epoch Secure A40 run](history/artifacts/2026-10-03-runpod-a40-training.md) completed 828 optimizer steps over 1,654 training images. Its selected epoch-2 adapter achieved **72.4% exact-set match (181/250)** and **96.44% label F1**, with zero invalid outputs on the separate final assessment cohort. It took **5 hours 19 minutes / approximately $2.73**. Raw predictions reproduced all metrics locally; model and continuation bundles passed independent verification. Runtime and tensor audits confirmed language-only adapters and zero trainable vision/bridge parameters. The Pod terminated automatically with zero ongoing Runpod spend. See the earlier [smoke record](history/artifacts/2026-10-02-runpod-a40-smoke.md) for initial learning evidence. The NF4 training checkpoint is not deployed directly; its derived Q4_K_M GGUF now serves the [classification-only Imagine demo](model-to-production.md) on GCP.
+For K–12 work, start from the December 5 lens-aware recipe. The worker prepares an adapter and a classification head that must be loaded together. The original October text-generation workflow remains available for its historical recipes. [December checkpoint](history/artifacts/2026-12-05-lens-aware-checkpoint.md) · [K–12 adoption pipeline](plan/ccss-k12-dataset.md)
 
 ## Pinned training policy
+
+The baseline recipe specifies `masked_multilabel_v1`, the released label-lens catalog, the fixed image prompt, and a 0.5 sigmoid threshold. The trainer uses the last prompt-token representation of Qwen3.8-27B, language LoRA adapters and a trainable linear head. For each image, the complete family of any gold lens member receives feedback. Every unlensed label receives feedback. Binary cross-entropy is averaged over observed labels across the effective batch. Inactive label logits receive zero data-loss gradient. [December recipe](../experiments/edugraph-20261205-qwen38-27b-multilabel-fraction-epoch4-v1.json) · [Training implementation](../src/edugraph_classify/multilabel_training.py)
+
+Prepare records, train, select by lens-aware exact match then micro-F1, and restore the selected adapter and head for reserved assessment. Each image produces probabilities for the full ordered vocabulary. Gold determines supervision during training and scoring. At prediction time the threshold applies to every column. Use the dedicated predictor for this model format. [Evaluation contract](evaluation.md) · [Prediction and diagnostics](commands.md#multilabel-prediction-and-diagnostics)
+
+### Historical text-generation recipe
 
 | Setting | Full candidate |
 |---|---|
@@ -43,33 +49,37 @@ The W&B **key value**, rather than its displayed key ID, belongs in the secret. 
 
 The GCS secret `edugraph-gcs` is configured for `edugraph-runpod-training@edugraph-438718.iam.gserviceaccount.com`. It has conditional `roles/storage.objectViewer` and `roles/storage.objectCreator` bindings restricted to `gs://edugraph-classify/runpod/`. The existing bucket uses a hierarchical namespace, so the condition covers both `objects/runpod/` and `folders/runpod/`; the latter permits creating the training subfolders. It grants no object deletion, project administration, compute, or production-serving access. A live read/create probe passed and a read outside the prefix returned 403. The JSON key was transferred directly from Google to Runpod Secrets in memory, without writing its value to disk or logs. Failed setup keys were revoked. Do not copy personal ADC into a Pod. `GcsBundles` also supports standard ADC when the secret is absent, for example a separately configured workload identity mounted into the container; provisioning federation is outside this recipe.
 
-The workstation uses `RUNPOD_API_KEY` with REST v1 to create/read/stop Pods and local Google ADC to stage inputs. Keep that account key in ignored `.env` or the environment. **It is not injected into the Pod.** Runpod supplies a Pod-scoped `RUNPOD_API_KEY` and `RUNPOD_POD_ID`; the worker uses **GraphQL** to inspect, stop and terminate its own Pod. Live testing on 2026-10-02 found that the same Pod-scoped key receives 403 on REST v1 but works on GraphQL and REST v2. GraphQL get/stop/terminate were all verified on the first failed smoke Pod before its removal. Public model/data downloads and the public GHCR image require no Hugging Face or registry token. See [Runpod secrets](https://docs.runpod.io/pods/templates/secrets) and [Pod environment variables](https://docs.runpod.io/pods/templates/environment-variables).
+The workstation uses its account key with REST v2 to list, create, read and stop Pods. It uses local Google ADC to stage inputs. Keep the account key in ignored `.env` or the environment. The worker uses Runpod’s Pod-scoped key and Pod ID over GraphQL to inspect, stop and terminate its own Pod. [Provider adapter](../src/edugraph_classify/providers/runpod.py) · [Runpod secrets](https://docs.runpod.io/pods/templates/secrets)
 
 W&B receives pinned configuration, losses, gradient norms, generated-validation metrics, GPU memory, timings and session cost estimates. Adapter weights and optimizer states stay in **GCS**; each W&B artifact contains a small downloadable `gcs-reference.json` with its `gs://` URI, SHA-256, run ID and size. This file can be passed directly to `--resume-reference`. The pinned W&B SDK initializes Google ADC even for native GCS references with `checksum=False`; using reference JSON avoids a second Google credential path. A real-SDK offline test verifies that no ADC is requested. No `wandb.watch`, automatic code upload, console capture or duplicate tensor uploads are enabled. Session cost starts at the trainer and excludes earlier provisioning/input staging, stopped storage, GCS charges and unsaved work lost to an outage; it is not an invoice.
 
 ## Local preparation and explicit launch
 
+Copy the [December 5 recipe](../experiments/edugraph-20261205-qwen38-27b-multilabel-fraction-epoch4-v1.json), assign a fresh run ID and pin the release, ontology and supervision catalog. Choose the epoch budget and the selection and reserved validation counts for the new question. December 5 continued from epoch three with zero final images. A fresh run starts at epoch zero and trains to its own total epoch target. Commit the recipe and any code or lockfile changes together. From that clean checkout, validate the recipe and prepare its manifest.
+
 ```powershell
-uv sync --group training
-uv run --no-sync edugraph-classify runpod check-config
+$runId = '<new-run-id>'
+$recipe = "experiments/$runId.json"
+uv sync --locked --group training
+uv run --no-sync edugraph-classify runpod check-config --config $recipe
+New-Item -ItemType Directory -Force temp | Out-Null
 uv run --no-sync pytest --cov=edugraph_classify --cov-report=term-missing
+uv run --no-sync edugraph-classify runpod prepare --config $recipe
 ```
 
-Commit reviewed code and lockfile, then publish the image from that commit through the [GHCR workflow](container-images.md). Use its **digest**, not a mutable tag. The image embeds `EDUGRAPH_CODE_COMMIT`; the worker checks this and `/app/uv.lock` against preparation. Local builds with `CODE_COMMIT=uncommitted` are verification images and cannot launch pinned experiments.
-
-For a new experiment, copy and review the successful [full A40 recipe](../experiments/edugraph-20261002-qwen38-27b-runpod-full-a40-v1.json), assign a new run ID, and commit the new recipe. Preparation from a clean checkout downloads public inputs locally without creating provider resources:
+Preparation downloads public inputs and writes the completed run to `runs/<run-id>/`. Select the trainer image built from that same commit, or publish it through the [GHCR workflow](container-images.md) when authorized. Before staging or launching, compare the **full source SHA** in the image build summary with the prepared manifest, and take the **digest** from that same summary.
 
 ```powershell
-uv run --group training edugraph-classify runpod prepare `
-  --config 'experiments/<new-run-id>.json'
+$manifest = "runs/$runId/manifest.json"
+$preparedCommit = (Get-Content -Raw -LiteralPath $manifest | ConvertFrom-Json).code_commit
+$imageCommit = '<full source SHA from the image build>'
+if ($preparedCommit -ne $imageCommit) { throw 'Trainer image and manifest have different source commits' }
+$image = 'ghcr.io/christian-bick/edugraph-classify-trainer@sha256:<published-digest>'
 ```
 
 The following operations are separate and require explicit user authorization. `stage` uploads to GCS; `launch` creates a paid Pod. Both require exact run-ID confirmation. The completed A40 run and its reviewed request are recorded in [the full-run log](history/artifacts/2026-10-03-runpod-a40-training.md).
 
 ```powershell
-$runId = '<new-run-id>'
-$manifest = "runs/$runId/manifest.json"
-$image = 'ghcr.io/christian-bick/edugraph-classify-trainer@sha256:<published-digest>'
 uv run --no-sync edugraph-classify runpod stage --manifest $manifest --confirm-run-id $runId
 uv run --no-sync edugraph-classify runpod render --manifest $manifest --image $image
 uv run --no-sync edugraph-classify runpod launch --manifest $manifest --image $image --confirm-run-id $runId
@@ -78,13 +88,13 @@ uv run --no-sync edugraph-classify runpod status --launch-record "runs/$runId/po
 
 `pod-request.json` is reviewable and contains secret references only. An exclusive launch journal is written **before** calling Runpod. An ambiguous network error may mean a Pod exists; inspect Runpod before retrying. Do not remove the journal to work around uncertainty. No inference endpoint, public ports or SSH service is provisioned.
 
-The GPU ceiling is **$0.60/hour**, checked after creation and again by the worker before model loading. Numeric and string currency values are accepted; missing, nonfinite and excessive rates fail closed. The documented REST create request has no price-cap field, so a rejected allocation can incur brief rental time before stopping. The authorized full A40 recipe allows 8 hours from worker startup; the smoke allows 4 hours. A watchdog calls stop at the deadline. This is not a guaranteed billing cap: image-pull/startup failures precede the worker, and an outage can defeat its stop request. Monitor startup and verify shutdown. See the [REST contract](https://docs.runpod.io/api-reference/pods/POST/pods).
+The recipe specifies the hourly ceiling and worker deadline. December 5 used $0.60/hour and six hours. Both launcher and worker verify the allocated rate. The REST create request has no price-cap field, so a rejected allocation can incur brief rental time. The watchdog starts when the worker starts. Monitor startup and verify shutdown. [Runpod adapter](../src/edugraph_classify/providers/runpod.py)
 
 Success publishes the selected model and completion marker, flushes W&B, then **terminates the Pod**, removing its volume. Failure or a cooperative pause stops the Pod while preserving its billable volume. An immediate `runpod stop --launch-record ... --confirm-run-id ...` releases compute; recover from the last external checkpoint. Do not assume a Pod disk survives host loss or that a stopped Pod can reacquire its GPU.
 
 ## Recovery and one-epoch continuation
 
-The completed A40 baseline's checkpoints are pinned to its original code and lockfile. This cleanup changed both, so the current checkout cannot resume that baseline without a designed checkpoint migration. Its completion marker also blocks another same-run launch. The commands below apply to compatible checkpoints created by a new run on the current code revision.
+The October A40 baseline's checkpoints are pinned to its original code and lockfile. This cleanup changed both, so the current checkout cannot resume that baseline without a designed checkpoint migration. Its completion marker also blocks another same-run launch. The commands below apply to compatible checkpoints created by a new run on the current code revision.
 
 Checkpoints contain the current adapter, AdamW state, Python/Torch/CUDA RNG states, data position, global step, best adapter, selection history, reports and source manifest. The best adapter is separate from the current training adapter so optimizer state remains coherent. Constant LR needs no scheduler state. CPU tests compare uninterrupted and interrupted/resumed updates and image order; cross-GPU bitwise identity is not promised.
 

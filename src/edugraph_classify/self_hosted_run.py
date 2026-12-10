@@ -15,6 +15,8 @@ from .learning_data import verify_prepared, write_json
 from .prepared_rendering import render_prepared
 from .ontology import OntologyCatalog
 from .qwen_rendering import QwenVisionRenderer
+from .label_lenses import load_prepared_lenses
+from .multilabel import uses_multilabel
 
 
 def resume_identity(manifest):
@@ -48,6 +50,7 @@ def execute_self_hosted(manifest_path: Path, code_commit: str, work: Path, engin
     if any(version(name).split("+")[0] != pin for name, pin in manifest["runtime_versions"].items()):
         raise ValueError("installed packages differ from the prepared runtime")
     catalog = OntologyCatalog.load(config["ontology_version"])
+    lenses = load_prepared_lenses(run, manifest, catalog)
     if catalog.snapshot_sha256 != manifest["ontology_snapshot_sha256"]:
         raise ValueError("ontology changed since preparation")
     state = verify_resume(manifest, resume) if resume else {
@@ -107,7 +110,8 @@ def execute_self_hosted(manifest_path: Path, code_commit: str, work: Path, engin
                     print(json.dumps({"event": "prediction", "phase": phase, "cohort": name, "completed": index,
                                       "latency_seconds": predictions[-1].get("latency_seconds")}), flush=True)
                 ids = {r["id"] for r in cohort}
-                metrics[name] = evaluate(cohort, [p for p in predictions if p["id"] in ids], train, catalog)
+                metrics[name] = evaluate(cohort, [p for p in predictions if p["id"] in ids], train, catalog,
+                                         lens_catalog=lenses)
             write_json(reports / f"{phase}-metrics.json", metrics)
             log({"evaluation": metrics, "evaluation_epoch": epoch})
             print(json.dumps({"event": "evaluation_complete", "phase": phase,
@@ -133,6 +137,15 @@ def execute_self_hosted(manifest_path: Path, code_commit: str, work: Path, engin
             return reference
 
         if state["phase"] == "baseline":
+            if resume is None and uses_multilabel(config):
+                longest = max(train, key=lambda row: rendered[row["id"]].prompt_tokens)
+                print(json.dumps({"event": "gpu_preflight_start", "example_id": longest["id"],
+                                  "prompt_tokens": rendered[longest["id"]].prompt_tokens}), flush=True)
+                preflight = {"example_id": longest["id"], "selection": "longest_train_prompt",
+                             **engine.preflight(rendered[longest["id"]])}
+                write_json(reports / "gpu-preflight.json", preflight)
+                log({"gpu_preflight": preflight})
+                print(json.dumps({"event": "gpu_preflight_complete", **preflight}), flush=True)
             sample("baseline", selection)
             state["phase"] = "train"
             checkpoint()
@@ -180,6 +193,10 @@ def execute_self_hosted(manifest_path: Path, code_commit: str, work: Path, engin
         shutil.copytree(run / "processor", export / "processor")
         for name in ("prompt.json", "schema.json", "closed_schema.json", "chat_template.jinja", "manifest.json"):
             shutil.copyfile(run / name, export / name)
+        if uses_multilabel(config):
+            for name in (config["dataset"]["lens_catalog"]["path"], "multilabel.json"):
+                (export / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(run / name, export / name)
         result = {"status": "completed", "run_id": config["run_id"], "identity": state["identity"],
                   "selected_epoch": state["best"]["epoch"],
                   "epochs_completed": state["epoch"], "step": state["step"],

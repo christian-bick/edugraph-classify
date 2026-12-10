@@ -45,7 +45,7 @@ def trainable_audit(model):
             "parameter_names": sorted(name for name, _ in trainable)}
 
 
-def load_qlora(manifest, renderer):  # pragma: no cover - actual CUDA/bitsandbytes integration
+def load_language_qlora(manifest):  # pragma: no cover - actual CUDA/bitsandbytes integration
     from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
     from transformers import AutoModelForImageTextToText, BitsAndBytesConfig
 
@@ -78,7 +78,13 @@ def load_qlora(manifest, renderer):  # pragma: no cover - actual CUDA/bitsandbyt
     audit = trainable_audit(model)
     audit.update(gpu_name=gpu.name, gpu_vram_gib=gpu.total_memory / 2**30,
                  torch_version=torch.__version__, cuda_version=torch.version.cuda)
-    return TorchTrainer(model, renderer, config["training"], audit=audit)
+    return model, audit
+
+
+def load_qlora(manifest, renderer):
+    """Keep the historical autoregressive executor on the shared language loader."""
+    model, audit = load_language_qlora(manifest)
+    return TorchTrainer(model, renderer, manifest["recipe"]["training"], audit=audit)
 
 
 class TorchTrainer:

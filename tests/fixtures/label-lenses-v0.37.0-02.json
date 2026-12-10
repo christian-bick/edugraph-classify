@@ -1,0 +1,234 @@
+{
+  "schema_version": 1,
+  "dataset": {
+    "repository": "christian-bick/edugraph-exercises",
+    "revision": "v0.37.0-02"
+  },
+  "source": {
+    "sha": "81625da4c9df9909a1e213c917597fa833466823"
+  },
+  "ontology": {
+    "package": "edugraph-ts",
+    "version": "v0.37.0",
+    "dependency": "https://github.com/christian-bick/edugraph-ontology/releases/download/v0.37.0/edugraph-ts.tgz",
+    "resolved": "https://github.com/christian-bick/edugraph-ontology/releases/download/v0.37.0/edugraph-ts.tgz",
+    "integrity": "sha512-muqGt4LABEPQZ7mLuvbxmXL+RiXaURd6FW95J6Owx0ndRZEKymu3QkJ+FpJpQv4KU6cS3RgZJK/VV+uotoyKNg=="
+  },
+  "lens_policy_hash": "c0365efc1ac19049892b9b11cd327cd350b694c1b0fb509575c3d8b72f648913",
+  "catalog": {
+    "version": 1,
+    "lenses": [
+      {
+        "id": "base",
+        "root": "http://edugraph.io/edu/NumericBase",
+        "completeness": "owner-contract",
+        "members": [
+          "http://edugraph.io/edu/Base10",
+          "http://edugraph.io/edu/Base16",
+          "http://edugraph.io/edu/Base2",
+          "http://edugraph.io/edu/Base8",
+          "http://edugraph.io/edu/NumericBase"
+        ]
+      },
+      {
+        "id": "dividendDigits",
+        "root": "http://edugraph.io/edu/DividendDigitCount",
+        "completeness": "owner-contract",
+        "members": [
+          "http://edugraph.io/edu/FourDigitDividend",
+          "http://edugraph.io/edu/MultipleDigitDividend",
+          "http://edugraph.io/edu/SingleDigitDividend",
+          "http://edugraph.io/edu/ThreeDigitDividend",
+          "http://edugraph.io/edu/TwoDigitDividend"
+        ]
+      },
+      {
+        "id": "divisorDigits",
+        "root": "http://edugraph.io/edu/DivisorDigitCount",
+        "completeness": "owner-contract",
+        "members": [
+          "http://edugraph.io/edu/MultipleDigitDivisor",
+          "http://edugraph.io/edu/SingleDigitDivisor",
+          "http://edugraph.io/edu/ThreeDigitDivisor",
+          "http://edugraph.io/edu/TwoDigitDivisor"
+        ]
+      },
+      {
+        "id": "largestOperandDigits",
+        "root": "http://edugraph.io/edu/LargestOperandDigitCount",
+        "completeness": "owner-contract",
+        "members": [
+          "http://edugraph.io/edu/FourDigitLargestOperand",
+          "http://edugraph.io/edu/MultipleDigitLargestOperand",
+          "http://edugraph.io/edu/SingleDigitLargestOperand",
+          "http://edugraph.io/edu/ThreeDigitLargestOperand",
+          "http://edugraph.io/edu/TwoDigitLargestOperand"
+        ]
+      },
+      {
+        "id": "numberKind",
+        "root": "http://edugraph.io/edu/NumericSpace",
+        "completeness": "owner-contract",
+        "members": [
+          "http://edugraph.io/edu/CommonDenominator",
+          "http://edugraph.io/edu/CommonNumerator",
+          "http://edugraph.io/edu/ComplexNumbers",
+          "http://edugraph.io/edu/DecimalNumbers",
+          "http://edugraph.io/edu/EighthFractions",
+          "http://edugraph.io/edu/FractionNumbers",
+          "http://edugraph.io/edu/HalfFractions",
+          "http://edugraph.io/edu/HundredthDecimals",
+          "http://edugraph.io/edu/ImproperFractions",
+          "http://edugraph.io/edu/IntegerNumbers",
+          "http://edugraph.io/edu/IrrationalNumbers",
+          "http://edugraph.io/edu/MixedNumbers",
+          "http://edugraph.io/edu/NonUnitFractions",
+          "http://edugraph.io/edu/NumericSpace",
+          "http://edugraph.io/edu/ProperFractions",
+          "http://edugraph.io/edu/QuarterFractions",
+          "http://edugraph.io/edu/RationalNumbers",
+          "http://edugraph.io/edu/RealNumbers",
+          "http://edugraph.io/edu/RelatedFractions",
+          "http://edugraph.io/edu/SixthFractions",
+          "http://edugraph.io/edu/TenthDecimals",
+          "http://edugraph.io/edu/TenthFractions",
+          "http://edugraph.io/edu/ThirdFractions",
+          "http://edugraph.io/edu/ThousandthDecimals",
+          "http://edugraph.io/edu/UnitFractions",
+          "http://edugraph.io/edu/UnlikeDenominators"
+        ]
+      },
+      {
+        "id": "numberRepresentation",
+        "root": "http://edugraph.io/edu/NumberRepresentation",
+        "completeness": "owner-contract",
+        "members": [
+          "http://edugraph.io/edu/Abacus",
+          "http://edugraph.io/edu/ArabicNumerals",
+          "http://edugraph.io/edu/AreaModel",
+          "http://edugraph.io/edu/BarModel",
+          "http://edugraph.io/edu/BaseTenBlocks",
+          "http://edugraph.io/edu/CountingSymbols",
+          "http://edugraph.io/edu/LinkingCubes",
+          "http://edugraph.io/edu/NumberArray",
+          "http://edugraph.io/edu/NumberRepresentation",
+          "http://edugraph.io/edu/NumberTiles",
+          "http://edugraph.io/edu/Numberline",
+          "http://edugraph.io/edu/Numerals",
+          "http://edugraph.io/edu/PhysicalNumbers",
+          "http://edugraph.io/edu/RodNumerals",
+          "http://edugraph.io/edu/RomanNumerals",
+          "http://edugraph.io/edu/ScientificExponentNotation",
+          "http://edugraph.io/edu/SpatialNumbers",
+          "http://edugraph.io/edu/TenFrame",
+          "http://edugraph.io/edu/VisualNumbers"
+        ]
+      },
+      {
+        "id": "operandCount",
+        "root": "http://edugraph.io/edu/OperandCardinality",
+        "completeness": "owner-contract",
+        "members": [
+          "http://edugraph.io/edu/FourOperands",
+          "http://edugraph.io/edu/OperandCardinality",
+          "http://edugraph.io/edu/ThreeOperands",
+          "http://edugraph.io/edu/TwoOperands"
+        ]
+      },
+      {
+        "id": "range",
+        "root": "http://edugraph.io/edu/NumericRange",
+        "completeness": "owner-contract",
+        "members": [
+          "http://edugraph.io/edu/NumbersLarger10",
+          "http://edugraph.io/edu/NumbersLarger100",
+          "http://edugraph.io/edu/NumbersLarger1000",
+          "http://edugraph.io/edu/NumbersLarger10000",
+          "http://edugraph.io/edu/NumbersLarger100000",
+          "http://edugraph.io/edu/NumbersLarger1000000",
+          "http://edugraph.io/edu/NumbersLarger120",
+          "http://edugraph.io/edu/NumbersLarger20",
+          "http://edugraph.io/edu/NumbersLarger5",
+          "http://edugraph.io/edu/NumbersLargerZero",
+          "http://edugraph.io/edu/NumbersSmaller10",
+          "http://edugraph.io/edu/NumbersSmaller100",
+          "http://edugraph.io/edu/NumbersSmaller1000",
+          "http://edugraph.io/edu/NumbersSmaller10000",
+          "http://edugraph.io/edu/NumbersSmaller100000",
+          "http://edugraph.io/edu/NumbersSmaller1000000",
+          "http://edugraph.io/edu/NumbersSmaller120",
+          "http://edugraph.io/edu/NumbersSmaller20",
+          "http://edugraph.io/edu/NumbersSmaller5",
+          "http://edugraph.io/edu/NumericRange"
+        ]
+      },
+      {
+        "id": "referenceFrames",
+        "root": "http://edugraph.io/edu/ReferenceFrameComplexity",
+        "completeness": "owner-contract",
+        "members": [
+          "http://edugraph.io/edu/MultipleFramesOfReference",
+          "http://edugraph.io/edu/ReferenceFrameComplexity",
+          "http://edugraph.io/edu/SingleFrameOfReference"
+        ]
+      },
+      {
+        "id": "sign",
+        "root": "http://edugraph.io/edu/NumericSign",
+        "completeness": "owner-contract",
+        "members": [
+          "http://edugraph.io/edu/NumbersWithNegatives",
+          "http://edugraph.io/edu/NumbersWithoutNegatives",
+          "http://edugraph.io/edu/NumericSign"
+        ]
+      },
+      {
+        "id": "smallestOperandDigits",
+        "root": "http://edugraph.io/edu/SmallestOperandDigitCount",
+        "completeness": "owner-contract",
+        "members": [
+          "http://edugraph.io/edu/MultipleDigitSmallestOperand",
+          "http://edugraph.io/edu/SingleDigitSmallestOperand",
+          "http://edugraph.io/edu/ThreeDigitSmallestOperand",
+          "http://edugraph.io/edu/TwoDigitSmallestOperand"
+        ]
+      },
+      {
+        "id": "zero",
+        "root": "http://edugraph.io/edu/NumericZero",
+        "completeness": "owner-contract",
+        "members": [
+          "http://edugraph.io/edu/NumbersWithZero",
+          "http://edugraph.io/edu/NumbersWithoutZero",
+          "http://edugraph.io/edu/NumericZero"
+        ]
+      }
+    ],
+    "conflicts": [
+      {
+        "id": "LD-FRAME-CONFLICT-01",
+        "lensId": "referenceFrames",
+        "labels": [
+          "http://edugraph.io/edu/MultipleFramesOfReference",
+          "http://edugraph.io/edu/SingleFrameOfReference"
+        ]
+      },
+      {
+        "id": "LD-SIGN-CONFLICT-01",
+        "lensId": "sign",
+        "labels": [
+          "http://edugraph.io/edu/NumbersWithNegatives",
+          "http://edugraph.io/edu/NumbersWithoutNegatives"
+        ]
+      },
+      {
+        "id": "LD-ZERO-CONFLICT-01",
+        "lensId": "zero",
+        "labels": [
+          "http://edugraph.io/edu/NumbersWithZero",
+          "http://edugraph.io/edu/NumbersWithoutZero"
+        ]
+      }
+    ]
+  }
+}

@@ -8,7 +8,9 @@ The Qwen3.8-27B classifier is available as a Q4_K_M GGUF with its vision project
 
 ## Get started
 
-From the repository root, use Python 3.12 and [uv](https://docs.astral.sh/uv/) to install the locked training environment. The configuration check reads the committed A40 recipe locally.
+The K–12 training baseline is the December 5 lens-aware classifier. Its adapter and head scored 95/128 exact sets on corrected K–6 selection images. [Checkpoint and receipt](docs/history/artifacts/2026-12-05-lens-aware-checkpoint.md) · [K–12 adoption pipeline](docs/plan/ccss-k12-dataset.md)
+
+From the repository root, use Python 3.12 and [uv](https://docs.astral.sh/uv/) to install the locked training environment. The configuration check reads the December 5 recipe locally.
 
 ```sh
 uv sync --locked --group training

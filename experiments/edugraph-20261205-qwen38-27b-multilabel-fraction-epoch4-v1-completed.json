@@ -1,0 +1,47 @@
+{
+  "baseline_validation": {
+    "exact_set_match": 0.6953125,
+    "example_mean_f1": 0.9690818104416988,
+    "f1": 0.9717514124293786,
+    "fn": 52,
+    "fp": 33,
+    "n": 128,
+    "precision": 0.9779264214046822,
+    "recall": 0.9656538969616909,
+    "tp": 1462
+  },
+  "continuation": {
+    "bytes": 1065891840,
+    "run_id": "edugraph-20261205-qwen38-27b-multilabel-fraction-epoch4-v1",
+    "sha256": "01597a786eb2d64a7f6d4576c9393b1731067bbcb567b60a4277ce369156a38e",
+    "uri": "gs://edugraph-classify/runpod/checkpoints/edugraph-20261205-qwen38-27b-multilabel-fraction-epoch4-v1/01597a786eb2d64a7f6d4576c9393b1731067bbcb567b60a4277ce369156a38e.tar"
+  },
+  "epochs_completed": 4,
+  "identity": "038d76af77e94c9de5a54f975cd8b42245b2ae5b0e741ac2400938a83c102386",
+  "model": {
+    "bytes": 306862080,
+    "run_id": "edugraph-20261205-qwen38-27b-multilabel-fraction-epoch4-v1",
+    "sha256": "be7e0cfff96a197ba68b301d2908df0664c0548b276a516e81851a8b77f7376f",
+    "uri": "gs://edugraph-classify/runpod/models/edugraph-20261205-qwen38-27b-multilabel-fraction-epoch4-v1/be7e0cfff96a197ba68b301d2908df0664c0548b276a516e81851a8b77f7376f.tar"
+  },
+  "quality_promotion": false,
+  "run_id": "edugraph-20261205-qwen38-27b-multilabel-fraction-epoch4-v1",
+  "selected_epoch": 4,
+  "selected_validation": {
+    "exact_set_match": 0.7421875,
+    "example_mean_f1": 0.9756475726793451,
+    "f1": 0.9811320754716981,
+    "fn": 32,
+    "fp": 25,
+    "n": 128,
+    "precision": 0.9834107498341075,
+    "recall": 0.9788639365918098,
+    "tp": 1482
+  },
+  "status": "completed",
+  "step": 3984,
+  "validation_delta": {
+    "exact_set_match": 0.046875,
+    "f1": 0.009380663042319548
+  }
+}

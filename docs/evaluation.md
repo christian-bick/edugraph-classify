@@ -12,7 +12,9 @@ Use development or selection data for changes to prompts, annotations, or traini
 
 ### EVAL-2 — Score explicit, dimension-aware sets
 
-Keep the raw response and exactly one prediction per example ID. The primary metric is the fraction of all examples where the raw output is valid and its set of `(dimension, label)` pairs matches the released gold exactly. Label order has no effect. Allow eligible label combinations even when they were absent from training. Report explicit and canonical scores separately.
+Keep exactly one full prediction per example ID. For lens-aware runs, derive the scored labels from that image’s released gold. A single gold member makes its entire family observable. Count a missing member or an extra member in that family as an error. Ignore predictions within absent families for the primary metric. Every eligible label outside the lens catalog stays observable. The dataset applies its dependency rules when authoring gold. Model predictions never activate a family. [Dataset contract](upstream-dataset.md) · [Catalog resolution](../src/edugraph_classify/label_lenses.py)
+
+Select by exact match of the valid scored set, breaking ties with scored micro-F1. Compare explicit dimension–label pairs independent of order. Preserve all head probabilities, thresholded raw predictions, raw validity findings and unmasked explicit and canonical metrics alongside the scored results. The October recipes without a catalog retain full explicit-set scoring. The December selection result uses gold-active families. [December checkpoint](history/artifacts/2026-12-05-lens-aware-checkpoint.md)
 
 The evaluator sorts labels and removes duplicates for its canonical result. A duplicate invalidates the raw output. Unknown and misdimensioned labels stay invalid after canonicalization and count as false positives. A response that cannot be parsed into the three dimension arrays supplies an empty prediction and fails exact match. An ancestor, implication, or `integrates` relation adds no credit to the explicit score. A separate evidence audit can distinguish a defensible broader answer from an unsupported prediction. [Evaluator](../src/edugraph_classify/evaluation.py) · [Output structures](../src/edugraph_classify/contracts.py)
 
@@ -31,6 +33,6 @@ For follow-up studies, derive per-label support and label-cardinality slices fro
 ## Audit
 
 - **EVAL-1**. Identify the selection and final-assessment cohorts and disclose any earlier use in model or annotation decisions.
-- **EVAL-2**. Replay saved outputs by example ID. Verify duplicate, malformed and misdimensioned predictions and retain raw and canonical results.
+- **EVAL-2**. Replay saved outputs by example ID. Verify gold-active families, unlensed labels and invalid predictions. Retain scored and full-output results with the catalog and output-policy identities.
 - **EVAL-3**. Verify manifest and bundle identities, compare the same validation IDs and list corrections, regressions and changed conditions.
 - **EVAL-4**. Include denominators, slices, invalid outputs, latency and cost with their sources. State when small or overlapping cohorts limit an interpretation.

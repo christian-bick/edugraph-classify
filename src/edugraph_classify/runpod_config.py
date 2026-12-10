@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .learning_data import RUNTIME_PACKAGES, load_recipe
 from .gcs_artifacts import split_gcs_uri
+from .multilabel import uses_multilabel, validate_supervision
 
 SHA256 = re.compile(r"[0-9a-f]{64}")
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}")
@@ -19,6 +20,7 @@ def require_keys(value: dict, keys: set[str], section: str) -> None:
 
 
 def validate_runpod_recipe(config: dict) -> dict:
+    validate_supervision(config)
     if config["model"]["provider"] != "runpod" or config["model"]["execution_mode"] != "self_hosted":
         raise ValueError("Runpod Pods require runpod/self_hosted identity")
     execution = config["execution"]
@@ -37,7 +39,8 @@ def validate_runpod_recipe(config: dict) -> dict:
             raise ValueError(f"invalid execution.{field}")
     if execution["completion_action"] not in ("stop", "terminate"):
         raise ValueError("completion_action must be stop or terminate")
-    if config["evaluation"].get("output_mode") != "json_schema" or config["evaluation"].get("every_epoch") is not True:
+    output_mode = "multilabel" if uses_multilabel(config) else "json_schema"
+    if config["evaluation"].get("output_mode") != output_mode or config["evaluation"].get("every_epoch") is not True:
         raise ValueError("self-hosted training requires constrained generation every epoch")
     training = config["training"]
     if not training.get("expected_target_modules") or training.get("train_unembed") is not False:

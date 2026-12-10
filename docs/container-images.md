@@ -12,7 +12,7 @@ The intended image visibility is **public**, matching the user's repository and 
 
 ## Build and publish
 
-The image recipe is `containers/runpod-trainer/Dockerfile`. It packages the Runpod executor, constrained generation decoder and language-only training policy. GPU execution, learning and checkpoint recovery were verified with the earlier pinned images in the [A40 smoke](history/artifacts/2026-10-02-runpod-a40-smoke.md), [L40S benchmark](history/artifacts/2026-10-02-runpod-l40s-benchmark.md) and [full A40 run](history/artifacts/2026-10-03-runpod-a40-training.md). A newly built image needs its own build checks and GPU validation before training use.
+The image packages the Runpod worker, single-pass multilabel head and constrained text-generation path. Its offline import check covers training and prediction for the head. The December 5 run binds the verified image digest to its trainer commit. Use an image built from the commit recorded in each new preparation. [December checkpoint](history/artifacts/2026-12-05-lens-aware-checkpoint.md) · [Dockerfile](../containers/runpod-trainer/Dockerfile)
 
 The Docker context includes only `pyproject.toml`, `uv.lock`, `README.md`, `LICENSE`, `src/`, and the Dockerfile. Datasets, model weights, checkpoints, local environment files, and Git credentials are excluded. The build installs from the frozen lockfile, imports the training stack without network access, verifies the CUDA 12.6 build of PyTorch, and checks the trainer CLI. These are CPU checks; they do not establish successful GPU training.
 

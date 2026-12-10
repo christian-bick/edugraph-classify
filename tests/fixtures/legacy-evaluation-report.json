@@ -1,0 +1,183 @@
+{
+  "assessments": [
+    {
+      "canonical": {
+        "abilities": [],
+        "areas": [
+          "Addition"
+        ],
+        "scopes": []
+      },
+      "canonical_valid": true,
+      "findings": [],
+      "id": "0",
+      "valid": true
+    },
+    {
+      "canonical": null,
+      "canonical_valid": false,
+      "findings": [
+        "invalid_json_or_schema"
+      ],
+      "id": "1",
+      "valid": false
+    },
+    {
+      "canonical": {
+        "abilities": [],
+        "areas": [
+          "Invented"
+        ],
+        "scopes": []
+      },
+      "canonical_valid": false,
+      "findings": [
+        "invalid_label:Invented"
+      ],
+      "id": "2",
+      "valid": false
+    },
+    {
+      "canonical": {
+        "abilities": [],
+        "areas": [
+          "Addition"
+        ],
+        "scopes": []
+      },
+      "canonical_valid": true,
+      "findings": [
+        "removed duplicate areas labels",
+        "sorted areas labels"
+      ],
+      "id": "3",
+      "valid": false
+    }
+  ],
+  "canonical": {
+    "exact_set_match": 0.5,
+    "example_mean_f1": 0.5,
+    "f1": 0.5714285714285714,
+    "fn": 2,
+    "fp": 1,
+    "n": 4,
+    "precision": 0.6666666666666666,
+    "recall": 0.5,
+    "tp": 2
+  },
+  "explicit": {
+    "exact_set_match": 0.25,
+    "example_mean_f1": 0.5,
+    "f1": 0.5714285714285714,
+    "fn": 2,
+    "fp": 1,
+    "n": 4,
+    "precision": 0.6666666666666666,
+    "recall": 0.5,
+    "tp": 2
+  },
+  "invalid_output_rate": 0.75,
+  "label_macro_f1": 0.6666666666666666,
+  "latency_seconds": {
+    "median": 2.5,
+    "p95": 4.0
+  },
+  "per_dimension": {
+    "abilities": {
+      "exact_set_match": 0.25,
+      "example_mean_f1": 0.0,
+      "f1": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "n": 4,
+      "precision": 0.0,
+      "recall": 0.0,
+      "tp": 0
+    },
+    "areas": {
+      "exact_set_match": 0.25,
+      "example_mean_f1": 0.5,
+      "f1": 0.5714285714285714,
+      "fn": 2,
+      "fp": 1,
+      "n": 4,
+      "precision": 0.6666666666666666,
+      "recall": 0.5,
+      "tp": 2
+    },
+    "scopes": {
+      "exact_set_match": 0.25,
+      "example_mean_f1": 0.0,
+      "f1": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "n": 4,
+      "precision": 0.0,
+      "recall": 0.0,
+      "tp": 0
+    }
+  },
+  "per_view": {
+    "question": {
+      "exact_set_match": 0.5,
+      "example_mean_f1": 0.5,
+      "f1": 0.5,
+      "fn": 1,
+      "fp": 1,
+      "n": 2,
+      "precision": 0.5,
+      "recall": 0.5,
+      "tp": 1
+    },
+    "solution": {
+      "exact_set_match": 0.0,
+      "example_mean_f1": 0.5,
+      "f1": 0.6666666666666666,
+      "fn": 1,
+      "fp": 0,
+      "n": 2,
+      "precision": 1.0,
+      "recall": 0.5,
+      "tp": 1
+    }
+  },
+  "training_frequency_slices": {
+    "common_5_plus": {
+      "exact_set_match": 0.25,
+      "example_mean_f1": 0.0,
+      "f1": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "n": 4,
+      "precision": 0.0,
+      "recall": 0.0,
+      "tp": 0
+    },
+    "rare_1_4": {
+      "exact_set_match": 0.25,
+      "example_mean_f1": 0.5,
+      "f1": 0.6666666666666666,
+      "fn": 2,
+      "fp": 0,
+      "n": 4,
+      "precision": 1.0,
+      "recall": 0.5,
+      "tp": 2
+    },
+    "unseen": {
+      "exact_set_match": 0.25,
+      "example_mean_f1": 0.0,
+      "f1": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "n": 4,
+      "precision": 0.0,
+      "recall": 0.0,
+      "tp": 0
+    }
+  },
+  "usage": {
+    "completion_tokens": 16,
+    "prompt_tokens": 80
+  }
+}

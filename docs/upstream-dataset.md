@@ -4,11 +4,11 @@ This document transports the stable consumer-facing contract of [`edugraph-datas
 
 The pinned upstream release remains authoritative. If this summary and a released artifact disagree, the released artifact and its documentation win.
 
-**Pending upstream migration:** the accepted goal is complete coverage of legitimate, observable facts and consistent realized-task range annotations. The [annotation handoff](https://github.com/christian-bick/edugraph-classify/blob/c9fe8106f0ed0585f2f4ffdf319c2f3383af4552/docs/UPSTREAM-ANNOTATION-HANDOFF-20261003.md) separates that future contract from the released constraint-driven behavior described below. Minimal serialization may omit guaranteed derived redundancy, but must not justify omitting an independent supported facet. No corrected release is adopted by this note.
+For lens-aware training, the dataset owns the catalog and its annotation dependencies. A gold member activates its entire family for that image. Each member then counts as a positive or negative according to the gold. An absent family is unobserved, and labels outside the catalog receive ordinary supervision. Preparation verifies the released catalog against its digest, source, upstream policy and pinned ontology. [Catalog loader](../src/edugraph_classify/label_lenses.py) · [December 5 baseline](history/artifacts/2026-12-05-lens-aware-checkpoint.md) · [K–12 migration](plan/ccss-k12-dataset.md)
 
-**Current completed baseline, 2026-10-03:** v0.30.0-03 at `9b509867e898490615be3f59bc2f31fac429389c`, aligned with ontology v0.30.0. Its 1,654 train and 314 validation metadata rows are byte-identical to v0.30.0-02 and still use `labels`; two formerly identical training images with conflicting gold sets now have distinct bytes. The [full Secure A40 run](history/artifacts/2026-10-03-runpod-a40-training.md) used all released images, splitting official validation into 64 selection and 250 final-assessment images. The earlier Fireworks 160-image learning smoke remains pinned to v0.30.0-02 at `c1a474c2ed2c8b8b959d3205483ec32a3108c52d`; its preparation checked 224 selected images, not full-release image integrity. The [A40 label audit](https://github.com/christian-bick/edugraph-classify/blob/c9fe8106f0ed0585f2f4ffdf319c2f3383af4552/docs/LABEL-CONVENTION-AUDIT-20261003.md#measured-impact) records subsequent findings. The [open-work index](plan/README.md) tracks follow-up questions. The older full-release audit below remains specific to v0.26.0-01.
+**October 3 text-generation baseline.** v0.30.0-03 at `9b509867e898490615be3f59bc2f31fac429389c`, aligned with ontology v0.30.0. Its 1,654 train and 314 validation metadata rows are byte-identical to v0.30.0-02 and still use `labels`; two formerly identical training images with conflicting gold sets now have distinct bytes. The [full Secure A40 run](history/artifacts/2026-10-03-runpod-a40-training.md) used all released images, splitting official validation into 64 selection and 250 final-assessment images. The earlier Fireworks 160-image learning smoke remains pinned to v0.30.0-02 at `c1a474c2ed2c8b8b959d3205483ec32a3108c52d`; its preparation checked 224 selected images, not full-release image integrity. The [A40 label audit](https://github.com/christian-bick/edugraph-classify/blob/c9fe8106f0ed0585f2f4ffdf319c2f3383af4552/docs/LABEL-CONVENTION-AUDIT-20261003.md#measured-impact) records subsequent findings. The [open-work index](plan/README.md) tracks follow-up questions. The older full-release audit below remains specific to v0.26.0-01.
 
-**Release compatibility, checked 2026-09-13:** the then-current recipe pinned v0.26.0-01 at `cee47a3b49503e2637759a8a0e59e071c271b415` together with ontology v0.26.0. Its actual metadata uses `labels`, although the pinned dataset README still says `tags`. The importer selects the field explicitly through `dataset.label_field`; old configurations without it retain the `tags` contract. It rejects missing, unexpected, or simultaneous fields without guessing or merging. See [the release audit](https://github.com/christian-bick/edugraph-classify/blob/c9fe8106f0ed0585f2f4ffdf319c2f3383af4552/docs/DATASET-UPGRADE-0.26.0-01.md) for measured compatibility and data-quality findings.
+Current Runpod recipes must set `dataset.label_field` to `labels`. The loader accepts exactly `file_name`, `labels`, and `solution` in each row. Historical releases using `tags` require their original importer. The September audit recorded an earlier mismatch between a dataset card and the released field name. [Recipe and metadata validation](../src/edugraph_classify/learning_data.py) · [Historical release audit](https://github.com/christian-bick/edugraph-classify/blob/c9fe8106f0ed0585f2f4ffdf319c2f3383af4552/docs/DATASET-UPGRADE-0.26.0-01.md)
 
 ## 1. Purpose and ownership
 
@@ -59,10 +59,10 @@ Each nonblank JSONL line has the compact training-facing shape:
 | Field | Stable meaning | Consumer rule |
 |---|---|---|
 | `file_name` | Image path relative to the containing split root | Resolve it as a relative path and treat the name itself as opaque |
-| `labels` (`tags` in historical releases) | Complete explicit ontology-label set asserted for the image | Pin the field name in the experiment; treat its value as a mathematical set, regardless of serialized order |
+| `labels` | Explicit ontology-label set asserted for the image | Treat its value as a set regardless of serialized order. Use the pinned release’s annotation policy when interpreting absent labels. |
 | `solution` | Whether the image presents a solution rather than an unsolved task | Preserve it in manifests and evaluation slices |
 
-The public contract does not expose curriculum provenance or an identity that links related rows. Do not extract semantics from filename components. Filenames are locators, not a supported metadata API.
+The compact metadata row carries no curriculum provenance or identity linking related rows. For releases that supply separate coverage and asset indexes, use their documented identifiers to trace provenance. Treat filenames as opaque locators.
 
 Released labels are shortened ontology individual identifiers such as `Addition`, not programming-language expressions such as `Area.Addition` and not full IRIs. Resolve each label's dimension through the exact pinned ontology package rather than its spelling.
 
@@ -176,8 +176,8 @@ A correct dataset adapter should:
 1. resolve an immutable dataset release and its ontology provenance;
 2. parse every nonblank JSONL row strictly;
 3. reject absolute or split-escaping `file_name` paths;
-4. verify every referenced image exists and record its content hash;
-5. read the configured `labels` or historical `tags` field as an unordered set and reject non-string or repeated values;
+4. verify each consumed image and record its content hash, reporting how many images were checked when using a sample;
+5. read the required `labels` array as an unordered set and reject non-string or repeated values;
 6. validate every label's existence, dimension, and direct-label eligibility against the pinned ontology;
 7. preserve the official split and `solution` flag;
 8. serialize exactly one canonical classifier target for each explicit set;

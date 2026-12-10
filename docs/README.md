@@ -6,9 +6,9 @@ A release of the dataset supplies atomic task images, explicit gold labels, and 
 
 | Task | Read first | First check |
 | --- | --- | --- |
-| Adopt a dataset or ontology release | [CCSS K–12 migration plan](plan/ccss-k12-dataset.md), [dataset contract](upstream-dataset.md), [ontology contract](upstream-ontology.md) | Check immutable release pins, metadata field names, eligibility, and atomic-task grouping. Exercise `tests/test_dataset.py` and `tests/test_ontology.py`. |
+| Adopt a dataset or ontology release | [CCSS K–12 migration plan](plan/ccss-k12-dataset.md), [dataset contract](upstream-dataset.md), [ontology contract](upstream-ontology.md) | Check immutable release pins, label fields, lens supervision, eligibility, and atomic-task grouping. Exercise [ingestion tests](../tests/test_learning.py) and [ontology tests](../tests/test_ontology.py). |
 | Change a prompt, output schema, or image rendering | [Training policy](runpod-training.md#pinned-training-policy), [ontology contract](upstream-ontology.md) | Exercise `tests/test_contracts.py` and `tests/test_prepared_rendering.py` against the pinned model inputs. |
-| Prepare training or change the worker image | [Runpod training](runpod-training.md), [container images](container-images.md), [experiment preparation skill](../.agents/skills/prepare-classifier-experiment/SKILL.md) | Run `edugraph-classify runpod check-config` on the recipe. Check the [dated training costs](training-costs.md) for the assumptions behind earlier estimates. |
+| Prepare training or change the worker image | [Runpod training](runpod-training.md), [container images](container-images.md), [experiment preparation skill](../.agents/skills/prepare-classifier-experiment/SKILL.md) | Run `edugraph-classify runpod check-config --config <recipe>`. Match the image build revision to the prepared manifest before launch. |
 | Investigate a difference between the training checkpoint and serving export | [Evaluation rules and audit](evaluation.md), [evaluation review skill](../.agents/skills/review-classifier-evaluation/SKILL.md), [inference benchmark](runpod-inference-benchmark.md) | Check validation IDs and artifact hashes before comparing predictions. |
 | Publish a GGUF or hand off to Imagine | [Hub release guide](huggingface-gguf-release.md), [promotion skill](../.agents/skills/promote-imagine-model/SKILL.md) | Verify the selected model bundle and compare it on matched validation examples. The [October rollout record](history/artifacts/2026-10-22-imagine-rollout.md) links the production receipts. |
 | Investigate a missing label or disputed range | [Evaluation rules](evaluation.md), [A40 baseline and annotation findings](history/001-full-training-baseline.md) | Inspect the task image and pinned release before assigning the issue to the classifier, dataset, or ontology. |
@@ -36,6 +36,8 @@ Give each instruction one maintained home. Link to it from the task table and fr
 
 Use the locked environment from the [setup instructions](../README.md#get-started). Review documentation and skill changes with the [offline documentation check](commands.md#contributor-checks). Run a focused pytest module while editing, then run the full suite with its configured coverage threshold. Use the build command when changing packaging.
 
+Create `temp/` on a fresh checkout before running pytest. Its configured base directory is `temp/pytest`.
+
 ```sh
 uv run --no-sync pytest tests/test_dataset.py
 uv run --no-sync pytest --cov=edugraph_classify --cov-report=term-missing
@@ -44,4 +46,4 @@ uv build
 
 ## Existing decisions and evidence
 
-The [project history](history/README.md) traces the October K–6 baseline from training through export evaluation and the Imagine rollout. Each chapter links the dated measurements or release receipts behind its conclusions.
+The [project history](history/README.md) traces the October K–6 training and Imagine releases and the [December transition to lens-aware training and evaluation](history/004-lens-aware-classifier.md). Each chapter links its measurements and release receipts.

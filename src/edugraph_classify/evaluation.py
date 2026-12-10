@@ -6,21 +6,29 @@ import json
 import math
 import statistics
 from collections import Counter
+from typing import TYPE_CHECKING
 
 from .contracts import ContractError, LabelSet, canonicalize_structure
 from .ontology import OntologyCatalog
 
+if TYPE_CHECKING:
+    from .label_lenses import LensCatalog
+
 DIMENSIONS = ("areas", "scopes", "abilities")
 
 
-def parse_prediction(text: str, catalog: OntologyCatalog) -> dict:
-    """Keep raw validity separate from sorted/deduplicated structural output."""
+def _prediction_structure(text: str) -> LabelSet | None:
     try:
         payload = json.loads(text)
         if not isinstance(payload, dict) or any(not isinstance(v, list) for v in payload.values()):
             raise ContractError("prediction must be a dimension object with arrays")
-        parsed = LabelSet.from_mapping(payload)
+        return LabelSet.from_mapping(payload)
     except (ValueError, TypeError):
+        return None
+
+
+def _assess_structure(parsed: LabelSet | None, catalog: OntologyCatalog) -> dict:
+    if parsed is None:
         return {"valid": False, "canonical_valid": False, "canonical": None, "findings": ["invalid_json_or_schema"]}
     canonical = canonicalize_structure(parsed)
     invalid = [name for field in DIMENSIONS for name in getattr(parsed, field)
@@ -32,6 +40,53 @@ def parse_prediction(text: str, catalog: OntologyCatalog) -> dict:
         "canonical": canonical.labels.to_mapping(),
         "findings": [*canonical.findings, *[f"invalid_label:{v}" for v in invalid]],
     }
+
+
+def parse_prediction(text: str, catalog: OntologyCatalog) -> dict:
+    """Keep raw validity separate from sorted/deduplicated structural output."""
+    return _assess_structure(_prediction_structure(text), catalog)
+
+
+def assess_prediction(text: str, gold: dict, catalog: OntologyCatalog,
+                      lens_catalog: LensCatalog | None = None) -> dict:
+    """Score only gold-supervised families, retaining every raw prediction diagnostic.
+
+    Family-local errors are judged after masking: inactive duplicate or misplaced
+    family members cannot invalidate the scored result. Unknown labels, unlensed
+    labels and global JSON/schema errors are never hidden by the mask.
+    """
+    structure = _prediction_structure(text)
+    raw = _assess_structure(structure, catalog)
+    if lens_catalog is None:
+        return raw
+    active = lens_catalog.active_lenses(LabelSet.from_mapping(gold))
+    active_set = set(active)
+    ignored = {field: [] for field in DIMENSIONS}
+    scored_structure = None
+    if structure is not None:
+        retained = {field: [] for field in DIMENSIONS}
+        for field in DIMENSIONS:
+            for name in getattr(structure, field):
+                family = lens_catalog.lens_by_label.get(name)
+                destination = ignored if family is not None and family not in active_set else retained
+                destination[field].append(name)
+        # Preserve occurrences and dimension placement until scored validation.
+        scored_structure = LabelSet.from_mapping(retained)
+    scored = _assess_structure(scored_structure, catalog)
+    return {
+        **raw, "raw_text": text, "active_lens_ids": list(active),
+        "scored": scored["canonical"], "scored_valid": scored["valid"],
+        "scored_canonical_valid": scored["canonical_valid"],
+        "scored_findings": scored["findings"],
+        "ignored_labels": canonicalize_structure(LabelSet.from_mapping(ignored)).labels.to_mapping(),
+    }
+
+
+def prediction_is_exact(assessment: dict, gold: dict) -> bool:
+    """Use the same scored view for metrics and paired route comparisons."""
+    labels = assessment.get("scored", assessment["canonical"])
+    valid = assessment.get("scored_valid", assessment["valid"])
+    return bool(valid and labels is not None and label_pairs(labels) == label_pairs(gold))
 
 
 def label_pairs(labels: dict) -> set[tuple[str, str]]:
@@ -68,23 +123,29 @@ def _metrics(rows: list[dict], dimension: str | None = None, allowed: set | None
             **counts_metrics(tp, fp, fn)}
 
 
-def evaluate(examples: list[dict], predictions: list[dict], training: list[dict], catalog: OntologyCatalog) -> dict:
+def evaluate(examples: list[dict], predictions: list[dict], training: list[dict], catalog: OntologyCatalog,
+             lens_catalog: LensCatalog | None = None) -> dict:
     expected = [row["id"] for row in examples]
     actual = [row["id"] for row in predictions]
     if len(set(expected)) != len(expected) or len(set(actual)) != len(actual) or set(expected) != set(actual):
         raise ValueError("evaluation requires exactly one prediction for each selected example")
     by_id = {row["id"]: row for row in predictions}
-    rows, canonical_rows, assessments = [], [], []
+    rows, canonical_rows, assessments, raw_rows, raw_canonical_rows = [], [], [], [], []
     for example in examples:
         result = by_id[example["id"]]
-        parsed = parse_prediction(result["text"], catalog)
+        parsed = assess_prediction(result["text"], example["gold"], catalog, lens_catalog)
         pairs = label_pairs(parsed["canonical"]) if parsed["canonical"] else set()
         # Unknown/misdimensioned labels remain false positives; unparseable JSON
         # supplies no usable labels and misses every gold label.
         row = {"valid": parsed["valid"], "gold_pairs": label_pairs(example["gold"]),
                "pred_pairs": pairs, "solution": example["solution"]}
+        raw_rows.append(row)
+        raw_canonical_rows.append({**row, "valid": parsed["canonical_valid"]})
+        if lens_catalog is not None:
+            row = {**row, "valid": parsed["scored_valid"],
+                   "pred_pairs": label_pairs(parsed["scored"]) if parsed["scored"] is not None else set()}
         rows.append(row)
-        canonical_rows.append({**row, "valid": parsed["canonical_valid"]})
+        canonical_rows.append({**row, "valid": parsed.get("scored_canonical_valid", parsed["canonical_valid"])})
         assessments.append({"id": example["id"], **parsed})
     frequencies = Counter(pair for example in training for pair in label_pairs(example["gold"]))
     vocabulary = {(catalog.dimensions[name], name) for name in catalog.eligible_labels}
@@ -94,10 +155,10 @@ def evaluate(examples: list[dict], predictions: list[dict], training: list[dict]
     latencies = sorted(float(p["latency_seconds"]) for p in predictions)
     label_metrics = [_metrics(rows, allowed={v}) for v in vocabulary
                      if any(v in row["gold_pairs"] or v in row["pred_pairs"] for row in rows)]
-    return {
+    report = {
         "explicit": _metrics(rows), "canonical": _metrics(canonical_rows),
         "label_macro_f1": statistics.mean(v["f1"] for v in label_metrics) if label_metrics else 0.0,
-        "invalid_output_rate": sum(not r["valid"] for r in rows) / len(rows) if rows else None,
+        "invalid_output_rate": sum(not r["valid"] for r in raw_rows) / len(raw_rows) if raw_rows else None,
         "per_dimension": {field: _metrics(rows, field) for field in DIMENSIONS},
         "per_view": {name: _metrics([r for r in rows if r["solution"] == flag])
                      for name, flag in (("question", False), ("solution", True))},
@@ -108,3 +169,12 @@ def evaluate(examples: list[dict], predictions: list[dict], training: list[dict]
                   for key in ("prompt_tokens", "completion_tokens")},
         "assessments": assessments,
     }
+    if lens_catalog is not None:
+        report.update({
+            "lens_catalog": lens_catalog.identity,
+            "scored_invalid_output_rate": sum(not r["valid"] for r in rows) / len(rows) if rows else None,
+            "unmasked": {"explicit": _metrics(raw_rows), "canonical": _metrics(raw_canonical_rows)},
+            "active_lens_counts": {lens_id: sum(lens_id in row["active_lens_ids"] for row in assessments)
+                                   for lens_id in sorted(lens_catalog.lenses)},
+        })
+    return report

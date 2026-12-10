@@ -17,12 +17,32 @@ from edugraph_classify import self_hosted_run as run
 from edugraph_classify import training_tracking as tracking
 from edugraph_classify.learning_data import prepare_learning, write_json
 from edugraph_classify.providers.runpod import RunpodClient, RunpodPodClient, RunpodError, public_status
-from test_learning import GOLD, ROOT, png, renderer_factory
+from test_learning import GOLD, RECIPE, ROOT, png, renderer_factory
 from test_gcs_artifacts import FakeClient
 
 
 def recipe():
-    return runpod_config.load_runpod_recipe(ROOT / runpod_cli.DEFAULT_RECIPE)
+    config = runpod_config.load_runpod_recipe(RECIPE)
+    config["ontology_version"] = "0.37.0"
+    config["dataset"]["source_ontology_version"] = "0.37.0"
+    return config
+
+
+def test_default_config_checks_corrected_fraction_baseline_locally(monkeypatch, capsys):
+    args = cli.build_parser().parse_args(["runpod", "check-config"])
+    config = runpod_config.load_runpod_recipe(Path(args.config))
+    assert config["training"]["objective"] == "masked_multilabel_v1"
+    assert config["dataset"]["release"] == "v0.37.0-03"
+    assert config["dataset"]["lens_catalog"]["sha256"] == (
+        "56e405ed3d2b4e99ce449ad21f077017132fe4078782eab2e035b455c5360bde"
+    )
+    monkeypatch.setattr(runpod_cli, "load_local_environment",
+                        lambda *_: pytest.fail("a local config check tried to load provider credentials"))
+    assert cli.main(["runpod", "check-config"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["status"] == "valid"
+    assert result["run_id"] == "edugraph-20261205-qwen38-27b-multilabel-fraction-epoch4-v1"
+    assert result["gpu_fit_verified"] is False
 
 
 @pytest.fixture
@@ -297,11 +317,14 @@ def test_runpod_adapter_suppresses_provider_secrets():
     requests=[]
     def handler(req):
         requests.append(req)
-        return httpx.Response(200,json={'id':'pod1','env':{'secret':'hidden'}})
+        pod={'id':'pod1','name':'run','status':'RUNNING','env':{'secret':'hidden'}}
+        body={'pods':[pod],'pagination':{'nextCursor':None,'hasNextPage':False}} if req.url.path=='/pods' and req.method=='GET' else pod
+        return httpx.Response(200,json=body)
     client=RunpodClient('private',httpx.Client(base_url='https://test',transport=httpx.MockTransport(handler)))
-    client.create({'name':'run'}); client.get('pod1'); client.stop('pod1'); client.terminate('pod1'); client.list()
-    assert [r.method for r in requests]==['POST','GET','POST','DELETE','GET']
-    assert requests[1].url.params['includeMachine']=='true'
+    client.get('pod1'); client.stop('pod1'); client.terminate('pod1'); client.list()
+    assert [r.method for r in requests]==['GET','POST','DELETE','GET']
+    assert not requests[0].url.params
+    assert requests[1].url.path=='/pods/pod1/action'
     assert 'env' not in public_status(client.get('pod1'))
     with pytest.raises(ValueError): client.get('../bad')
     client.client=Mock(); client.client.request.return_value=httpx.Response(403,text='secret')
