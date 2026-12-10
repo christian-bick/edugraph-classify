@@ -17,6 +17,6 @@ Read the [project README](README.md) and the [contributor guide](docs/README.md)
 
 ## Classifier responsibilities
 
-- Preserve the upstream atomic-task split and explicit gold labels across every rendering. The dataset project owns its release contract and the ontology project owns identifiers, dimensions, definitions, and relations. Use their [dataset](docs/UPSTREAM-DATASET.md) and [ontology](docs/UPSTREAM-ONTOLOGY.md) consumer contracts.
+- Preserve the upstream atomic-task split and explicit gold labels across every rendering. The dataset project owns its release contract and the ontology project owns identifiers, dimensions, definitions, and relations. Use their [dataset](docs/upstream-dataset.md) and [ontology](docs/upstream-ontology.md) consumer contracts.
 - Pin dataset, ontology, prompt/schema, code commit, model/provider configuration, and evaluation settings for each run. Keep conversion, serialization, validation, and report inputs deterministic. Verify a provider's eligibility for the proposed model and training surface. For any future Fireworks work, this includes a live `Tunable: true` check and compatible vision training support.
 - Preserve raw predictions alongside canonicalized predictions and keep ontology-derived closure separate. The `integrates` relation is not logical entailment. Apply the [evaluation rules and audit](docs/evaluation.md) when reporting generated exact-set match, diagnostics, or evidence for promotion.

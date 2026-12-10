@@ -1,10 +1,10 @@
 # Training container images
 
-The [Runpod Secure workflow](RUNPOD-TRAINING.md) builds from the Dockerfile in this checkout. Its default entrypoint is `python -m edugraph_classify.runpod_worker`; W&B and the constrained decoder are locked in the `training` dependency group. `CODE_COMMIT` is embedded at build time and checked alongside the lockfile before training; the publishing workflow passes the checked-out Git SHA. Local builds with `uncommitted` are verification images only. The completed A40 run used an earlier pinned image digest; an image built after this cleanup is a new artifact and has not been GPU verified.
+The [Runpod Secure workflow](runpod-training.md) builds from the Dockerfile in this checkout. Its default entrypoint is `python -m edugraph_classify.runpod_worker`; W&B and the constrained decoder are locked in the `training` dependency group. `CODE_COMMIT` is embedded at build time and checked alongside the lockfile before training; the publishing workflow passes the checked-out Git SHA. Local builds with `uncommitted` are verification images only. The completed A40 run used an earlier pinned image digest; an image built after this cleanup is a new artifact and has not been GPU verified.
 
 ## Registry decision
 
-As of 2026-10-02, **GitHub Container Registry (GHCR)** is the registry for Runpod training images. The canonical image is `ghcr.io/christian-bick/edugraph-classify-trainer`. The historical smoke image digest was anonymously verified and successfully pulled by the [Secure A40 smoke](RUNPOD-SMOKE-20261002.md). Container images hold the code and its locked Python/CUDA environment. GCS remains the artifact store for inputs, checkpoints, predictions, and run records; the registry change does not move those objects.
+As of 2026-10-02, **GitHub Container Registry (GHCR)** is the registry for Runpod training images. The canonical image is `ghcr.io/christian-bick/edugraph-classify-trainer`. The historical smoke image digest was anonymously verified and successfully pulled by the [Secure A40 smoke](history/artifacts/2026-10-02-runpod-a40-smoke.md). Container images hold the code and its locked Python/CUDA environment. GCS remains the artifact store for inputs, checkpoints, predictions, and run records; the registry change does not move those objects.
 
 GitHub currently provides free container image storage and bandwidth for both private and public packages. This repository is public and uses a standard GitHub-hosted Ubuntu runner, which is free for public repositories. Private forks and larger runners have separate Actions billing. Publication requires a manual dispatch or an explicitly pushed `trainer-*` tag; ordinary branch pushes and pull requests do not publish. No personal access token is required for publication through that workflow: it uses the job's short-lived `GITHUB_TOKEN` with `packages: write`. See [GitHub Packages billing](https://docs.github.com/en/billing/concepts/product-billing/github-packages), [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions), and [publishing Docker images](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images).
 
@@ -12,7 +12,7 @@ The intended image visibility is **public**, matching the user's repository and 
 
 ## Build and publish
 
-The image recipe is `containers/runpod-trainer/Dockerfile`. It packages the Runpod executor, constrained generation decoder and language-only training policy. GPU execution, learning and checkpoint recovery were verified with the earlier pinned images in the [A40 smoke](RUNPOD-SMOKE-20261002.md), [L40S benchmark](RUNPOD-HARDWARE-BENCHMARK.md) and [full A40 run](RUNPOD-FULL-A40-20261002.md). A newly built image needs its own build checks and GPU validation before training use.
+The image recipe is `containers/runpod-trainer/Dockerfile`. It packages the Runpod executor, constrained generation decoder and language-only training policy. GPU execution, learning and checkpoint recovery were verified with the earlier pinned images in the [A40 smoke](history/artifacts/2026-10-02-runpod-a40-smoke.md), [L40S benchmark](history/artifacts/2026-10-02-runpod-l40s-benchmark.md) and [full A40 run](history/artifacts/2026-10-03-runpod-a40-training.md). A newly built image needs its own build checks and GPU validation before training use.
 
 The Docker context includes only `pyproject.toml`, `uv.lock`, `README.md`, `LICENSE`, `src/`, and the Dockerfile. Datasets, model weights, checkpoints, local environment files, and Git credentials are excluded. The build installs from the frozen lockfile, imports the training stack without network access, verifies the CUDA 12.6 build of PyTorch, and checks the trainer CLI. These are CPU checks; they do not establish successful GPU training.
 
@@ -43,8 +43,6 @@ docker run --rm --network none \
 
 ## Historical images and retained GCP resources
 
-On 2026-10-02, the [GCP cleanup](GCP-CLEANUP.md) deleted both `training` repositories and the old Qwen3-VL 4B/8B trainer repositories. Their historical image URIs no longer resolve. Reproducing an old run requires a separately retained image or a rebuild from the corresponding source and lockfile. Compare the rebuilt image digest with the run's recorded digest.
+On 2026-10-02, the [GCP cleanup](https://github.com/christian-bick/edugraph-classify/blob/c9fe8106f0ed0585f2f4ffdf319c2f3383af4552/docs/GCP-CLEANUP.md) deleted both `training` repositories and the old Qwen3-VL 4B/8B trainer repositories. Their historical image URIs no longer resolve. Reproducing an old run requires a separately retained image or a rebuild from the corresponding source and lockfile. Compare the rebuilt image digest with the run's recorded digest.
 
 **Production inference remains on GCP with scale-to-zero.** Its `edugraph-predict` repository and earlier `gcr.io/llama-server` revision images remain, along with the separate Imagine application's repositories. GHCR is the destination for new self-hosted training images; the cleanup did not change Cloud Run deployment images, traffic, scaling, GCS storage, or access controls. The Artifact Registry API remains enabled for those retained consumers.
-
-The [Vertex training record](VERTEX-AI-TRAINING.md) documents the earlier trainer image.

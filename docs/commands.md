@@ -14,7 +14,7 @@ Run commands from the repository root with the locked environment installed. Pre
 | `runpod status` | `--launch-record` [`--env-file`] | Read the recorded Pod's status from Runpod. |
 | `runpod stop` | `--launch-record` `--confirm-run-id` [`--env-file`] | Stop the recorded Pod and read back its status. |
 
-Use a new run ID for a new recipe. For recovery, `--resume-reference` takes a local checkpoint reference JSON and `--attempt` names a fresh attempt of the same run. The [training guide](RUNPOD-TRAINING.md) owns the recovery procedure.
+Use a new run ID for a new recipe. For recovery, `--resume-reference` takes a local checkpoint reference JSON and `--attempt` names a fresh attempt of the same run. The [training guide](runpod-training.md) owns the recovery procedure.
 
 ## Inference benchmarks
 
@@ -29,7 +29,7 @@ Use a new run ID for a new recipe. For recovery, `--resume-reference` takes a lo
 | `inference-benchmark stop` | `--launch-record` `--confirm-run-id` [`--env-file`] | Stop the benchmark Pod and read back its status. |
 | `inference-benchmark compare` | `--training-manifest` `--source-model-bundle` `--selected-epoch` `--training-predictions` `--training-metrics` `--benchmark-manifest` `--benchmark-result` `--output` | Replay local validation reports. Match each manifest to its result in argument order, with one pair per route. Write comparison JSON under `reports/` or `temp/`. |
 
-The [benchmark guide](RUNPOD-INFERENCE-BENCHMARK.md) describes the two routes. The [paired comparison example](MODEL-TO-PRODUCTION.md#2-benchmark-material-changes-on-the-same-cohort) identifies the files to pass for each route.
+The [benchmark guide](runpod-inference-benchmark.md) describes the two routes. The [paired comparison example](model-to-production.md#2-benchmark-material-changes-on-the-same-cohort) identifies the files to pass for each route.
 
 For both Runpod groups, `prepare`, `stage`, `render`, and `launch` require a clean committed checkout. Staging, rendering, and launching verify the prepared manifest against the checkout commit. The default `--runs-root` is `runs`, and `--env-file` defaults to `.env`. Supply a digest-pinned public image to `--image`. A `--confirm-run-id` must match the relevant manifest or launch record. External uploads, paid runs and deployment changes require explicit user authorization under the [repository instructions](../AGENTS.md).
 
@@ -39,7 +39,7 @@ For both Runpod groups, `prepare`, `stage`, `render`, and `launch` require a cle
 | --- | --- | --- |
 | `hf-gguf-release` | `--recipe` `--candidate-tar` `--output` [`--model-license-id`] [`--model-license-file`] | Verify the local GGUF archive and stage release files locally. Supply both license options for a publishable candidate. Omitting both produces a draft with a license-pending marker. |
 
-An in-repository release output must be under `artifacts/`, `runs/`, `reports/`, or `temp/`. The [release guide](HUGGINGFACE-GGUF-RELEASE.md) covers license review and the separate Hub publication step.
+An in-repository release output must be under `artifacts/`, `runs/`, `reports/`, or `temp/`. The [release guide](huggingface-gguf-release.md) covers license review and the separate Hub publication step.
 
 ## Contributor checks
 

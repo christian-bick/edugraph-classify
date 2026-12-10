@@ -1,6 +1,6 @@
-# Secure GPU timing and recovery benchmark
+# Secure L40S timing and recovery benchmark, 2026-10-02
 
-Status: **Secure L40S benchmark completed; Pod automatically terminated and ongoing Runpod spend verified at zero.** Secure RTX 6000 Ada capacity remained unavailable, so the user explicitly selected L40S. Pod `xka533lhiit4u1` was allocated at 18:33:11 UTC on 2026-10-02, at $1.09/hour GPU / $1.114/hour with running disk, with 125 GB host RAM and 16 vCPUs in `US-MO-1`. It used a one-hour worker watchdog and $1.20/hour GPU allocation guard. All 277 local tests passed with 96.30% production-code coverage. The subsequent [full A40 training run](RUNPOD-FULL-A40-20261002.md) is recorded separately.
+The L40S resumed the A40 smoke checkpoint and completed matched timing and memory probes. Secure RTX 6000 Ada capacity was unavailable. Pod `xka533lhiit4u1` was allocated at 18:33:11 UTC on October 2, at $1.09/hour GPU ($1.114/hour with running disk), with 125 GB host RAM and 16 vCPUs in `US-MO-1`. It used a one-hour worker watchdog and a $1.20/hour GPU allocation guard. The Pod terminated automatically and the account showed zero ongoing Runpod spend. [A40 smoke](2026-10-02-runpod-a40-smoke.md) · [Full A40 training run](2026-10-03-runpod-a40-training.md)
 
 Allocation to durable result publication took **23.47 minutes**. The observed Runpod account balance decreased by **$0.44024** after termination; this excludes GCS and tax and is not an invoice. The independently verified summary is retained at `gs://edugraph-classify/runpod/benchmarks/edugraph-20261002-qwen38-27b-l40s-benchmark-v1/verified-summary.json`.
 
@@ -20,7 +20,7 @@ Model initialization, including its download, took **11.56 minutes**, with **14.
 
 Applying the measured speedups to the full two-epoch workload (828 steps and 490 generated classifications), with the same 0.35-hour overhead allowance, gives **4.01–4.14 hours / $4.47–$4.61 for L40S**, versus **5.24–5.40 hours / $2.69–$2.78 for A40**. L40S saves about **1.2–1.3 hours for $1.78–$1.84 extra**. For scheduling, allow **4–5 hours / $4.46–$5.57 on L40S**, compared with **5–6 hours / $2.57–$3.08 on A40**. These are extrapolations, excluding GCS, taxes and retries; slower cold starts or checkpoint transfers can exceed the common overhead allowance. The prediction ratio comes from the trained checkpoint and is also applied to base-model evaluation, which remains an assumption.
 
-L40S is a reasonable choice when saving roughly an hour is worth about two dollars. A40 remains the measured cost-efficient choice. This workload obtained a modest speedup despite the faster hardware; advertised TFLOPS alone would have overstated the gain. Ada remains unmeasured and no further allocation was launched.
+At the October rates, the team chose the A40 for the full run because its projected cost was lower. The measured L40S gain applies to these checkpoints, inputs, and hosts. Ada capacity was unavailable throughout the experiment.
 
 ## Recovery and memory
 
@@ -47,9 +47,9 @@ Retain a nominal **48 GB GPU** for this recipe. The earlier approximately 29 GiB
 - Small immutable completion record: `gs://edugraph-classify/runpod/runs/<run-id>/completed.json`.
 - Independent downloaded report, paired analysis and recovery verification: `reports/runpod-hardware-20261002/<run-id>/` (ignored). The paired timing calculation was independently reproduced from the hash-verified GCS report.
 
-The benchmark reuses the exact A40 image digest and trainer commit `7e51615ca0f6edfd548918dfd2b87c180fd6d258`. A separately committed and SHA-256-verified [experiment harness](../experiments/benchmarks/runpod_hardware.py) replaces only the orchestration entrypoint. It calls the existing worker with a diagnostic executor, retaining its Secure allocation, price, bundle, image-code and lockfile checks, GCS/W&B integration, watchdog, failure stop and publication-before-termination behavior. The harness is fetched from its immutable public Git commit and verified before execution. The prepared bundle separately records that harness commit/hash and the diagnostic specification hash. No account-wide Runpod credential is injected.
+The benchmark reused the A40 image digest and trainer commit `7e51615ca0f6edfd548918dfd2b87c180fd6d258`. The experiment harness called the worker with a diagnostic executor and kept the Secure allocation, price, image and bundle checks, checkpoint publication and shutdown behavior. The prepared bundle recorded the harness commit and hash and the diagnostic specification hash. [Experiment harness](../../../experiments/benchmarks/runpod_hardware.py)
 
-The [local preparation script](../experiments/benchmarks/prepare_runpod_hardware.py) verifies the original smoke artifacts, refuses changed trainer sources/dependencies, and reuses their original cohort and runtime identity. Additional memory-probe images are independently hash-verified from the full dataset audit. They are separate from the resumed training inputs so checkpoint compatibility is unchanged.
+Preparation verified the original smoke artifacts, trainer sources and dependencies, then reused their cohort and runtime identity. It verified the separate memory-probe images against the full dataset audit. [Preparation script](../../../experiments/benchmarks/prepare_runpod_hardware.py)
 
 ## Measurements
 

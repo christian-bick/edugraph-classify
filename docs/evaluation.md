@@ -1,6 +1,6 @@
 # Evaluating classifier predictions
 
-Use this contract to select a checkpoint, compare serving candidates, or interpret a change in score. It describes the explicit-label evaluator on this branch. The dataset release supplies the gold annotations and split, and the pinned ontology supplies the eligible labels and dimensions. [Dataset contract](UPSTREAM-DATASET.md) · [Ontology contract](UPSTREAM-ONTOLOGY.md)
+Use this contract to select a checkpoint, compare serving candidates, or interpret a change in score. It describes the explicit-label evaluator on this branch. The dataset release supplies the gold annotations and split, and the pinned ontology supplies the eligible labels and dimensions. [Dataset contract](upstream-dataset.md) · [Ontology contract](upstream-ontology.md)
 
 ## Rules
 
@@ -8,7 +8,7 @@ Use this contract to select a checkpoint, compare serving candidates, or interpr
 
 Record the hypothesis, official split, selection seed, example IDs, image hashes, views and intended use of each cohort. Keep every rendering of the same underlying task in one split. Use the supported task identity where available. If a release supplies only image identities, report the limits on task independence. Equal label sets and filename patterns do not establish group identity.
 
-Use development or selection data for changes to prompts, annotations, or training. Set the expected regression checks and comparison procedure before the study. Keep a separate final assessment for the selected candidate. Once its errors influence a decision, reuse of those images measures regression for that decision. The October A40 run scored 181/250 on its original final assessment. Later methods motivated by those 250 images need fresh confirmation. [A40 run record](RUNPOD-FULL-A40-20261002.md)
+Use development or selection data for changes to prompts, annotations, or training. Set the expected regression checks and comparison procedure before the study. Keep a separate final assessment for the selected candidate. Once its errors influence a decision, reuse of those images measures regression for that decision. The October A40 run scored 181/250 on its original final assessment. Later methods motivated by those 250 images need fresh confirmation. [A40 run record](history/artifacts/2026-10-03-runpod-a40-training.md)
 
 ### EVAL-2 — Score explicit, dimension-aware sets
 
@@ -20,13 +20,13 @@ The evaluator sorts labels and removes duplicates for its canonical result. A du
 
 Pin the dataset and ontology revisions, code commit, lockfile, selected model bundle and epoch, prompt, closed schema, processor, chat template, render inputs and generation settings. Record each intentional difference between routes. Verify the input and result hashes against the run receipts before replaying saved predictions with the same evaluator and training-frequency reference.
 
-For NF4 plus adapter, merged BF16 and Q4_K_M GGUF, use `inference-benchmark compare` with the original prepared manifests and reports. The command checks identities, replays concurrency-one rounds and reports both corrected and newly wrong cases by ID. With both serving routes it also checks that the merged checkpoint hashes agree. In the October comparison the three routes scored 43/64, 40/64 and 37/64 respectively on selection images. The last comparison changes quantization, runtime and constraint handling together. [Paired replay procedure](MODEL-TO-PRODUCTION.md#2-benchmark-material-changes-on-the-same-cohort) · [Comparison implementation](../src/edugraph_classify/benchmark_comparison.py)
+For NF4 plus adapter, merged BF16 and Q4_K_M GGUF, use `inference-benchmark compare` with the original prepared manifests and reports. The command checks identities, replays concurrency-one rounds and reports both corrected and newly wrong cases by ID. With both serving routes it also checks that the merged checkpoint hashes agree. In the October comparison the three routes scored 43/64, 40/64 and 37/64 respectively on selection images. The last comparison changes quantization, runtime and constraint handling together. [Paired replay procedure](model-to-production.md#2-benchmark-material-changes-on-the-same-cohort) · [Comparison implementation](../src/edugraph_classify/benchmark_comparison.py)
 
 ### EVAL-4 — Report support and operational cost
 
 Report the numerator and denominator for exact match, label micro precision/recall/F1, macro-F1, invalid-output rate, and breakdowns by dimension, question/solution view and training-label frequency. The evaluator's frequency buckets are unseen, 1–4, and 5 or more training occurrences. Its macro-F1 averages over eligible labels that occur in the evaluation gold or predictions. Frequency buckets describe labels and an example can contribute to more than one bucket.
 
-For follow-up studies, derive per-label support and label-cardinality slices from the saved rows. Include positive controls as well as regressions. Report latency with its measurement boundary, batch size or concurrency, hardware and runtime. The evaluator records median and p95 latency and token totals. Use the run receipt for measured cost and distinguish it from a budget estimate. [Inference measurements](RUNPOD-INFERENCE-BENCHMARK.md) · [Cost records](TRAINING-COSTS.md)
+For follow-up studies, derive per-label support and label-cardinality slices from the saved rows. Include positive controls as well as regressions. Report latency with its measurement boundary, batch size or concurrency, hardware and runtime. The evaluator records median and p95 latency and token totals. Use the run receipt for measured cost and distinguish it from a budget estimate. [Inference measurements](runpod-inference-benchmark.md) · [Cost records](training-costs.md)
 
 ## Audit
 

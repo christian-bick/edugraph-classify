@@ -1,6 +1,6 @@
 # Secure A40 learning smoke, 2026-10-02
 
-Status: **completed and Pod terminated**. Held-out label F1 improved from **3.18% to 61.25%**, exceeding a 41.67% image-independent frequency baseline. Exact-set match remained **0/64**, including after canonicalization. This is sufficient evidence that the training path learns on unseen images, but not a model promotion or proof of production quality. Training stopped after the planned single epoch; full training remains unlaunched.
+After one epoch on 160 training images, held-out label F1 improved from **3.18% to 61.25%**, exceeding the 41.67% image-independent frequency baseline. Exact-set match remained **0/64**, including after canonicalization. The team used this learning signal to justify a full run from the pinned base model. [Full A40 training record](2026-10-03-runpod-a40-training.md)
 
 ## Reproducible allocation
 
@@ -21,7 +21,7 @@ Status: **completed and Pod terminated**. Held-out label F1 improved from **3.18
 | Termination verified | Pod absent and account spend $0/hour at 17:36:43 UTC; rechecked at 17:40:08 UTC |
 | Trainable parameters | 58,363,904 language-adapter parameters; zero vision/bridge parameters |
 
-The [recipe](../experiments/edugraph-20261002-qwen38-27b-runpod-smoke-v2.json) pins dataset v0.30.0-03, ontology 0.30.0, Qwen3.8-27B revision `1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0`, compact system prompt v3, NF4 QLoRA and constrained generated evaluation. It uses 160 training images, 64 validation images and 16 training diagnostics, with 40 optimizer steps in one epoch. The final assessment cohort is unused. Only the execution memory threshold changed from 48 to 45 GiB before launch to account for the A40's ECC/driver reservations; GPU selection and training policy were unchanged.
+The recipe pins dataset v0.30.0-03, ontology 0.30.0, Qwen3.8-27B revision `1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0`, compact system prompt v3, NF4 QLoRA and constrained generated evaluation. The run used 160 training images, 64 validation images and 16 training diagnostics, with 40 optimizer steps in one epoch. The team lowered the execution memory threshold from 48 to 45 GiB before launch to account for the A40's ECC/driver reservations. [Committed smoke recipe](../../../experiments/edugraph-20261002-qwen38-27b-runpod-smoke-v2.json)
 
 The published image's anonymous pull, Linux/amd64 platform, digest and embedded code commit were verified before launch. [Image build](https://github.com/christian-bick/edugraph-classify/actions/runs/37034760191). Local verification covered 272 tests and 96.30% coverage; one unrelated Windows file-lock error passed on an isolated rerun. The real W&B SDK reference-artifact test does not request Google ADC.
 
@@ -49,7 +49,7 @@ Baseline held-out generation averaged 10.426 seconds per image (median 7.311, p9
 
 All 40 optimizer steps averaged **14.940 seconds**, totaling 9.96 minutes of optimizer training. Mean loss fell from 1.971 over steps 1–5 to 0.559 over steps 36–40; final-step loss was 0.391. Peak PyTorch allocation reached **29.122 GiB** on the 47.404-GiB device. A 24 GB GPU cannot run this implementation unchanged. These measurements do not prove that the longest full-dataset example fits, or that a 32 GB card has sufficient driver/allocator headroom.
 
-Runpod's observed account-balance decrease was **$0.4161 for v2** and **$0.5074 including the earlier failed startup**. The observed account rate matched this Pod throughout the measurement. This excludes GCS storage/egress and is account-balance evidence, not an invoice. The Pod and its volume were automatically removed; ongoing Runpod spend is zero. The measured two-epoch A40 projection is **5–6 hours, $2.57–$3.08 Secure including running disk**; see the calculation and comparison in [training costs](TRAINING-COSTS.md).
+Runpod's observed account-balance decrease was **$0.4161 for v2** and **$0.5074 including the earlier failed startup**. The observed account rate matched this Pod throughout the measurement and excluded GCS storage and egress. After automatic removal of the Pod and volume, the account showed zero ongoing spend. The smoke informed the two-epoch forecast of 5–6 hours and $2.57–$3.08 including running disk. [Full-run forecast and outcome](2026-10-03-runpod-a40-training.md)
 
 ## Checkpoint verification
 
@@ -57,7 +57,7 @@ The step-zero bundle was 233,963,520 bytes and the step-ten bundle was 701,706,2
 
 The final checkpoint contains 992 finite language-only adapter tensors and 992 matching finite AdamW states, all at optimizer step 40, with epoch 1 complete and offset 0. CPU/CUDA/Python RNG state and resume compatibility match the original manifest. A local continuation check accepted a new run ID with a total epoch target of two, retaining all other training/data/code identities. This verifies external recovery data and compatibility, not a live GPU restart. No additional training was launched.
 
-Seven checkpoint bundles total **4,911,636,480 bytes** in GCS; the model export adds 256,921,600 bytes. W&B holds small reference JSON artifacts, not duplicate tensor files. Checkpoint retention remains explicit pending live recovery validation.
+At completion seven checkpoint bundles totaled **4,911,636,480 bytes** in GCS. The model export added 256,921,600 bytes. W&B held small reference JSON artifacts. The subsequent L40S benchmark restored the step-40 checkpoint on a new GPU. [Recovery and memory measurements](2026-10-02-runpod-l40s-benchmark.md#recovery-and-memory)
 
 ## Tracking and recovery
 
@@ -77,4 +77,4 @@ The worker saves resumable checkpoints every ten steps and each epoch, with opti
 
 The earlier v1 Pod `yhbqhq55hz4qkx`, code `a69514d`, failed before model loading because its automatically supplied Pod-scoped key receives 403 on REST v1. The workstation stopped it and saved the failure record, then verified GraphQL read/stop/terminate with that same scoped key and removed the empty Pod volume. No optimizer steps ran. Account balance decreased by approximately $0.09 during that startup; Runpod reported zero ongoing spend before the v2 launch.
 
-The worker now uses GraphQL for its scoped lifecycle calls while the workstation retains REST v1 with its account key. No account-wide Runpod key is sent into a Pod. Full details and continuation commands are in [Runpod training](RUNPOD-TRAINING.md).
+The v2 worker used GraphQL for its Pod-scoped lifecycle calls. The workstation retained the account key for REST v1.

@@ -1,0 +1,7 @@
+# 003 · Moving Imagine to the 27B classifier
+
+The public web began using the tagged 27B classifier on October 7, 2026 (`0732a97`). The default backend and predictor switched on October 22 (`9755823`), and the final inventory confirmed the 4B cleanup (`55e0665`).
+
+Imagine’s 4B application used an older ontology and an embedding-backed search index. The 27B classifier emitted identifiers that the old application could not resolve. Imagine introduced a classification-only route that mapped predictions to ontology v0.30.0 URIs and displayed them without offering similarity search. The team had already measured the GGUF export on the training checkpoint’s validation images. The remaining question was whether the web, backend and predictor could serve those results together. [Paired export evaluation](002-paired-export-evaluation.md)
+
+A tagged release let real browser uploads exercise the new contract while older clients continued to reach the 4B defaults. Testing the built-in example exposed an image-size limit that the validation cohort had missed. Once both routes passed the upload checks, the team promoted the exact tested web version against the new defaults and retired the verified 4B resources. This rollout established separate evidence for model quality, application compatibility, and the versions actually serving users. [Rollout measurements and release receipts](artifacts/2026-10-22-imagine-rollout.md)

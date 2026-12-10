@@ -1,4 +1,4 @@
-# Full Secure A40 training, 2026-10-02
+# Full Secure A40 training, 2026-10-02 to 2026-10-03
 
 **Completed and independently verified on 2026-10-03.** Two epochs over all 1,654 training images finished with 828 optimizer updates. Epoch 2 was selected on the 64-image selection cohort; the separate 250-image final assessment achieved **72.4% exact-set match (181/250)** and **96.44% label F1**, with zero invalid outputs. The model and continuation bundles are verified in GCS. The Pod terminated automatically and fresh Runpod API checks confirmed zero ongoing account spend. No model promotion or inference deployment occurred.
 
@@ -27,7 +27,7 @@ The final assessment was evaluated only after selecting epoch 2. Its score is a 
 
 Label-macro F1 is **90.19%**, below micro F1. Labels seen 1–4 times in training achieved 92.59% F1, but that slice contains only 27 gold occurrences (25 correct, two missed, two extra). The final cohort contains no gold labels unseen during training, so it provides no evidence of unseen-label recall. The separate 16-image training diagnostic fell from 75% exact-set / 95.08% F1 after epoch 1 to 62.5% / 90.24% after epoch 2; selection remained governed by held-out predictions. These results establish learning on the released assessment cohort, not universal accuracy or automatic production readiness. Sixty-nine final images still have at least one incorrect or missing label.
 
-The [October 3 label audit](LABEL-CONVENTION-AUDIT-20261003.md#baseline-cohorts-and-errors) records numerical-bound ambiguities, clusters of errors, and limits on label-combination coverage. The final cohort was excluded from this run's checkpoint selection, so the historical result stands. Its reuse for methods motivated by that analysis is exploratory or regression testing; selected follow-up improvements require fresh final assessment.
+The October 3 label audit examined numerical-bound ambiguities, clusters of errors, and limits on label-combination coverage. Checkpoint selection preceded that audit. Reuse of the inspected images for changes motivated by the audit counts as regression testing. A new performance claim requires a fresh final assessment. [Archived label audit](https://github.com/christian-bick/edugraph-classify/blob/fead804398a5bc115631b5aa50f5350063e27a92/docs/LABEL-CONVENTION-AUDIT-20261003.md)
 
 ## Runtime, memory and durable artifacts
 
@@ -49,7 +49,7 @@ The complete verified report is `gs://edugraph-classify/runpod/attempts/<run-id>
 ## Run contract
 
 - Run ID: `edugraph-20261002-qwen38-27b-runpod-full-a40-v1`.
-- [Committed recipe](../experiments/edugraph-20261002-qwen38-27b-runpod-full-a40-v1.json), configuration commit `f82e79026c3bbb7043c7244a705b4d3dc1249f2a`.
+- Configuration commit `f82e79026c3bbb7043c7244a705b4d3dc1249f2a`. [Committed recipe](../../../experiments/edugraph-20261002-qwen38-27b-runpod-full-a40-v1.json)
 - Unchanged trainer commit `7e51615ca0f6edfd548918dfd2b87c180fd6d258` and image `ghcr.io/christian-bick/edugraph-classify-trainer@sha256:d77c8fffdeeb6c0091b7b58a44174b278d48ddac60f9ffa1955d1f2ab1843e64`.
 - Dataset v0.30.0-03, revision `9b509867e898490615be3f59bc2f31fac429389c`; ontology 0.30.0; Qwen/Qwen3.8-27B revision `1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0`.
 - Fresh initialization from the pinned base, with NF4 double quantization and BF16 compute. The smoke adapters are not the starting weights.
@@ -71,31 +71,4 @@ The immutable input bundle is `gs://edugraph-classify/runpod/inputs/edugraph-202
 
 Local run files are in `runs/secure-full-a40-20261002/edugraph-20261002-qwen38-27b-runpod-full-a40-v1/` (ignored). The durable launch record is under `gs://edugraph-classify/runpod/attempts/<run-id>/khb2ztncw55pbe/launch.json`. [W&B run](https://wandb.ai/edugraph-io/edugraph-classify/runs/edugraph-20261002-qwen38-27b-runpod-full-a40-v1).
 
-## Overnight monitoring
-
-The current-chat heartbeat `monitor-overnight-a40-training` checked every 15 minutes overnight, reporting meaningful milestones and recording ordinary progress locally. Monitoring ended after completion, independent verification and publication of the results. No further Pod was launched, training changed, checkpoint deleted or model deployed.
-
-Local scheduled checks require the computer to stay on and the desktop app to keep running. The remote worker independently handles checkpointing, its timeout and successful-publication termination. [Official scheduling requirements](https://learn.chatgpt.com/docs/automations?surface=app).
-
-From the repository root, collect sanitized container logs and a read-only health snapshot:
-
-```powershell
-$run = 'runs/secure-full-a40-20261002/edugraph-20261002-qwen38-27b-runpod-full-a40-v1'
-uv run --no-sync python temp/runpod-secure/observe.py "$run/pod-launch.json" --tail
-uv run --no-sync python temp/runpod-full/monitor.py
-```
-
-Use `--all --tail` on the log observer for provisioning/system logs. `health-latest.json` records status, observed training/evaluation progress, external checkpoint metadata and account spend. CUDA memory-utilization percentage is bandwidth utilization, not allocated VRAM. During loading, checkpoint saves and generation, short idle periods are normal. Confirm apparent stalls with fresh logs and runtime; do not stop a healthy run merely because there is no new checkpoint during an evaluation. A genuine 30-minute progress stall, a failed worker or the exceeded deadline warrants stopping this Pod and preserving its recovery state.
-
-After durable completion, verify automatic termination and zero ongoing spend. If shutdown failed after successful publication, verify the external model and continuation bundles before terminating the completed Pod. For failure, stop compute and retain the volume until recovery evidence is secure; do not remove the volume merely to clear an alert.
-
-Independent post-run verification uses the existing artifact/evaluation functions:
-
-```powershell
-uv run --no-sync python temp/runpod-full/retrieve.py $run checkpoint
-uv run --no-sync python temp/runpod-full/retrieve.py $run model
-uv run --no-sync python temp/runpod-full/monitor.py
-uv run --no-sync python temp/runpod-full/verify_result.py
-```
-
-The verifier checks archive SHA-256/size, finite language-only weights and optimizer/RNG state, reproduces baseline/both epochs/final metrics from raw outputs, and saves the verified report under `reports/runpod-full-a40-20261002/<run-id>/` and the GCS attempt prefix. These checks passed. The report includes `quality_promotion: false`; deployment remains a separate decision.
+The verification report recorded `quality_promotion: false`. The conversion and serving comparisons took place after this training run.
