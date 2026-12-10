@@ -44,6 +44,6 @@ uv build
 
 ## Existing decisions and evidence
 
-The [project design](PROJECT-KICKOFF.md) records architecture and historical hypotheses. The [refinement record](REFINEMENT-PLAN.md) and [annotation handoff](UPSTREAM-ANNOTATION-HANDOFF-20261003.md) trace questions raised by the A40 baseline. Use the [full training result](RUNPOD-FULL-A40-20261002.md), [BF16 benchmark](RUNPOD-BF16-BENCHMARK-20261005.md), and [GGUF benchmark](RUNPOD-GGUF-BENCHMARK-20261004.md) for measurements and their cohorts.
+The [refinement record](REFINEMENT-PLAN.md) and [annotation handoff](UPSTREAM-ANNOTATION-HANDOFF-20261003.md) trace questions raised by the A40 baseline. Use the [full training result](RUNPOD-FULL-A40-20261002.md), [BF16 benchmark](RUNPOD-BF16-BENCHMARK-20261005.md), and [GGUF benchmark](RUNPOD-GGUF-BENCHMARK-20261004.md) for measurements and their cohorts.
 
 Older implementation and provider records retain the pins and diagnostics from those runs. [Fireworks](FIREWORKS-TRAINING-API.md) · [Vertex](VERTEX-AI-TRAINING.md) · [GCP cleanup](GCP-CLEANUP.md)

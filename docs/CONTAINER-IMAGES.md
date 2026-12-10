@@ -43,7 +43,7 @@ docker run --rm --network none \
 
 ## Historical images and retained GCP resources
 
-Historical [experiment records](PROJECT-KICKOFF.md) retain their original image repositories and digests as provenance. On 2026-10-02, the user-authorized [GCP cleanup](GCP-CLEANUP.md) deleted both `training` repositories and the old Qwen3-VL 4B/8B trainer repositories. Those historical image URIs no longer resolve. Reproducing an old run requires a separately retained image or a rebuild from its matching source and lockfile; a rebuild is not guaranteed to reproduce the original digest.
+On 2026-10-02, the [GCP cleanup](GCP-CLEANUP.md) deleted both `training` repositories and the old Qwen3-VL 4B/8B trainer repositories. Their historical image URIs no longer resolve. Reproducing an old run requires a separately retained image or a rebuild from the corresponding source and lockfile. Compare the rebuilt image digest with the run's recorded digest.
 
 **Production inference remains on GCP with scale-to-zero.** Its `edugraph-predict` repository and earlier `gcr.io/llama-server` revision images remain, along with the separate Imagine application's repositories. GHCR is the destination for new self-hosted training images; the cleanup did not change Cloud Run deployment images, traffic, scaling, GCS storage, or access controls. The Artifact Registry API remains enabled for those retained consumers.
 

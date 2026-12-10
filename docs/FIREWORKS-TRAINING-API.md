@@ -2,6 +2,10 @@
 
 **Archived training record.** The Fireworks executor, `training-api` dependency group and non-RunPod recipes were removed from the current checkout after the successful [Runpod Secure A40 run](RUNPOD-FULL-A40-20261002.md). Commands and paths below describe the historical implementation at its original code commit; they are not current setup instructions. This record retains the unlaunched Fireworks full-run candidate, using serverless training, dataset **v0.30.0-03**, and ontology **v0.30.0**. The completed Fireworks one-image diagnostic and learning smoke remain pinned to v0.30.0-02. The diagnostic on 2026-09-28 completed forward/backward, an optimizer step, checkpointing, and image sampling. Its invalid prediction established pipeline operation only.
 
+## Earlier managed fine-tuning check
+
+On August 23, 2026, Fireworks marked both eight-example datasets for the Qwen3-VL-8B-Instruct smoke run `READY`. When the client requested a managed supervised fine-tuning job, Fireworks rejected the model with HTTP 400 and error code 3 before creating a job. The receipt pins the dataset hashes, manifest, and client commit. The September 27B measurements below came from a separate model and training API. [August smoke receipt](https://github.com/christian-bick/edugraph-classify/blob/b45f708a577c0c6812e7cbce73068ad1eee85d06/experiments/edugraph-20260823-qwen3vl8b-smoke-v3.record.json)
+
 ## Observed learning smoke and early stop
 
 The run started on 2026-09-28 UTC and completed on 2026-09-29 local time. On the user's request to stop once learning was evident, training stopped at the first durable epoch checkpoint: **160 images, 40 optimizer steps**, instead of the original three-epoch/120-step maximum. A paired evaluation used the same 64 official-validation images and 16 training-diagnostic images as the baseline.
