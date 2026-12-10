@@ -252,6 +252,55 @@ def test_preparation_pins_audits_and_detects_tampering(prepared):
         learning_data.verify_prepared(prepared.path, "a" * 40)
 
 
+def test_failed_preparation_can_retry_without_overwriting_a_finished_run(prepared):
+    run = prepared.run.parent / "runs" / "retry"
+
+    def prepare(fetch):
+        return learning_data.prepare_learning(recipe(), ROOT, run, prepared.processor, "a" * 40,
+            fetch, {}, renderer_factory, runtime_packages=("pillow",))
+
+    def interrupted_fetch(url):
+        if url.endswith("/validation/metadata.jsonl"):
+            assert not run.exists()
+            raise TimeoutError("metadata download interrupted")
+        return prepared.fetch(url)
+
+    with pytest.raises(TimeoutError, match="metadata download interrupted"):
+        prepare(interrupted_fetch)
+    assert list(run.parent.iterdir()) == []
+
+    manifest = prepare(prepared.fetch)
+    with pytest.raises(FileExistsError):
+        prepare(Mock(side_effect=AssertionError("finished run was prepared again")))
+    assert learning_data.verify_prepared(run / "manifest.json", "a" * 40)[0] == manifest
+    assert list(run.parent.iterdir()) == [run]
+
+
+@pytest.mark.parametrize("other_preparation_finished", [False, True])
+def test_preparation_preserves_a_directory_created_during_download(prepared, other_preparation_finished):
+    run = prepared.run.parent / "runs" / "competing"
+
+    def fetch(url):
+        if url.endswith("/train/metadata.jsonl"):
+            assert not run.exists()
+            if other_preparation_finished:
+                learning_data.prepare_learning(recipe(), ROOT, run, prepared.processor, "b" * 40,
+                    prepared.fetch, {}, renderer_factory, runtime_packages=("pillow",))
+            else:
+                run.mkdir()
+        return prepared.fetch(url)
+
+    with pytest.raises(FileExistsError):
+        learning_data.prepare_learning(recipe(), ROOT, run, prepared.processor, "a" * 40,
+            fetch, {}, renderer_factory, runtime_packages=("pillow",))
+    if other_preparation_finished:
+        manifest, rows = learning_data.verify_prepared(run / "manifest.json", "b" * 40)
+        assert manifest["selected_images_validated"] == len(rows) == 8
+    else:
+        assert list(run.iterdir()) == []
+    assert list(run.parent.iterdir()) == [run]
+
+
 def test_compact_prompt_matches_prepared_embedded_template(prepared):
     prompt = PromptTemplate.load(ROOT / "prompts/direct-label-v3.json")
     assert json.loads((prepared.run / "prompt.json").read_text()) == prompt.to_mapping()

@@ -6,7 +6,7 @@ Each numbered chapter describes one lasting change in classifier design, archite
 | --- | --- |
 | 2026-10-03 | [001 · Establishing the first full training baseline](001-full-training-baseline.md) |
 | 2026-10-05 | [002 · Comparing serving exports on the training checkpoint’s validation images](002-paired-export-evaluation.md) |
-| 2026-10-22 | [003 · Moving Imagine to the 27B classifier](003-imagine-rollout.md) |
+| 2026-10-22 and 2026-10-26 | [003 · Moving Imagine to the 27B classifier and its K–6 successor](003-imagine-rollout.md) |
 | 2026-12-05 | [004 · Selecting checkpoints with partial label supervision](004-lens-aware-classifier.md) |
 
 ## Dated evidence
@@ -15,7 +15,7 @@ Each numbered chapter describes one lasting change in classifier design, archite
 | --- | --- |
 | Did the model learn, could training resume from a checkpoint, and how well did the selected adapter classify held-out images? | [A40 smoke](artifacts/2026-10-02-runpod-a40-smoke.md) · [L40S hardware and recovery benchmark](artifacts/2026-10-02-runpod-l40s-benchmark.md) · [Full A40 training and final assessment](artifacts/2026-10-03-runpod-a40-training.md) |
 | How did model export and the serving request affect predictions on the same 64 images? | [GGUF benchmark and corrected replay](artifacts/2026-10-04-gguf-benchmark.md) · [Merged BF16 benchmark](artifacts/2026-10-05-bf16-benchmark.md) |
-| When did the published GGUF pass the tagged rollout and become the default? | [Imagine rollout from publication through cutover](artifacts/2026-10-22-imagine-rollout.md) |
+| Which model, ontology and application versions served each release? | [October 22 · First 27B defaults](artifacts/2026-10-22-imagine-rollout.md) · [October 26 · K–6 replacement](artifacts/2026-10-26-imagine-k6-rollout.md) |
 | Which lens-aware checkpoint anchors the K–12 comparison? | [December 5 · Corrected fourth epoch, selection results and artifact identities](artifacts/2026-12-05-lens-aware-checkpoint.md) |
 
 ## Archive a completed plan

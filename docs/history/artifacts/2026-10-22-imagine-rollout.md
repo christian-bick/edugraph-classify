@@ -17,3 +17,5 @@ The live classification-only web version `38068e44e1c57937` sent uploads through
 ## October 22 · Default routes and cleanup
 
 Backend `imagine-server-27b-default-d8813a5` and private predictor `edugraph-predict-00006-nej` each took 100% of default traffic. The backend called the untagged private predictor. Firebase promoted the exact tested preview version, `5478bb45b1ea67b5`, to the live custom domain. Both uploads passed there through the untagged public API. The final inventory confirmed removal of the 4B traffic tags, revisions and live model objects, and retained the 27B canary and unrelated Gemini images. [Default cutover, hosted checks and final inventory](../../../experiments/imagine-27b-default-cutover-20261022.json)
+
+The October 26 K–6 rollout superseded these default revisions and Hosting version. [K–6 rollout and receipt](2026-10-26-imagine-k6-rollout.md)

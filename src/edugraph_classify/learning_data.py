@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import io
 import json
 import math
 import re
 import shutil
+import tempfile
 from importlib.metadata import version
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -152,10 +154,30 @@ def render_multilabel(renderer, image, gold, config, policy, lenses):
 def prepare_learning(config: dict, root: Path, run: Path, processor: Path, code_commit: str,
                      fetch, capabilities: dict, renderer_factory=QwenVisionRenderer.load,
                      runtime_packages=RUNTIME_PACKAGES) -> dict:
-    """Fetch public sources and prepare locally; never upload or start compute."""
+    """Prepare locally and publish the run directory only after every artifact is ready."""
+    def require_new_directory():
+        if run.exists() or run.is_symlink():
+            raise FileExistsError(errno.EEXIST, "run directory already exists", run)
+
+    require_new_directory()
+    run.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".prepare-", dir=run.parent) as scratch:
+        staged = Path(scratch) / "run"
+        manifest = _write_prepared_run(config, root, staged, processor, code_commit, fetch,
+                                       capabilities, renderer_factory, runtime_packages)
+        # A caller may have created even an empty directory during the download.
+        require_new_directory()
+        # If two preparations reach this rename together, the first publishes a
+        # nonempty directory, which the second rename cannot replace on Windows or POSIX.
+        staged.rename(run)
+    return manifest
+
+
+def _write_prepared_run(config: dict, root: Path, run: Path, processor: Path, code_commit: str,
+                        fetch, capabilities: dict, renderer_factory, runtime_packages) -> dict:
     validate_supervision(config)
     catalog = OntologyCatalog.load(config["ontology_version"])
-    run.mkdir(parents=True, exist_ok=False)
+    run.mkdir()
     write_json(run / "recipe.json", config)
     dataset = config["dataset"]
     base = f"https://huggingface.co/datasets/{dataset['repository']}/resolve/{dataset['revision']}"
