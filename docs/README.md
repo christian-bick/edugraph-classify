@@ -6,7 +6,7 @@ A release of the dataset supplies atomic task images, explicit gold labels, and 
 
 | Task | Read first | First check |
 | --- | --- | --- |
-| Adopt a dataset or ontology release | [Dataset contract](UPSTREAM-DATASET.md), [ontology contract](UPSTREAM-ONTOLOGY.md) | Check immutable release pins, metadata field names, eligibility, and atomic-task grouping. Exercise `tests/test_dataset.py` and `tests/test_ontology.py`. |
+| Adopt a dataset or ontology release | [CCSS K–12 migration plan](plan/ccss-k12-dataset.md), [dataset contract](UPSTREAM-DATASET.md), [ontology contract](UPSTREAM-ONTOLOGY.md) | Check immutable release pins, metadata field names, eligibility, and atomic-task grouping. Exercise `tests/test_dataset.py` and `tests/test_ontology.py`. |
 | Change a prompt, output schema, or image rendering | [Training policy](RUNPOD-TRAINING.md#pinned-training-policy), [ontology contract](UPSTREAM-ONTOLOGY.md) | Exercise `tests/test_contracts.py` and `tests/test_prepared_rendering.py` against the pinned model inputs. |
 | Prepare training or change the worker image | [Runpod training](RUNPOD-TRAINING.md), [container images](CONTAINER-IMAGES.md), [experiment preparation skill](../.agents/skills/prepare-classifier-experiment/SKILL.md) | Run `edugraph-classify runpod check-config` on the recipe. Check the [dated training costs](TRAINING-COSTS.md) for the assumptions behind earlier estimates. |
 | Investigate a difference between the training checkpoint and serving export | [Evaluation rules and audit](evaluation.md), [evaluation review skill](../.agents/skills/review-classifier-evaluation/SKILL.md), [inference benchmark](RUNPOD-INFERENCE-BENCHMARK.md) | Check validation IDs and artifact hashes before comparing predictions. |
@@ -44,6 +44,6 @@ uv build
 
 ## Existing decisions and evidence
 
-The [A40 label audit](LABEL-CONVENTION-AUDIT-20261003.md) and [annotation handoff](UPSTREAM-ANNOTATION-HANDOFF-20261003.md) trace questions raised by the October baseline. The [classifier refinement plan](plan/classifier-refinement.md) tracks the remaining work. For measured results, see the [full training run](RUNPOD-FULL-A40-20261002.md), [BF16 benchmark](RUNPOD-BF16-BENCHMARK-20261005.md), and [GGUF benchmark](RUNPOD-GGUF-BENCHMARK-20261004.md).
+The [A40 label audit](LABEL-CONVENTION-AUDIT-20261003.md) and [annotation handoff](UPSTREAM-ANNOTATION-HANDOFF-20261003.md) trace questions raised by the October baseline. For measured results, see the [full training run](RUNPOD-FULL-A40-20261002.md), [BF16 benchmark](RUNPOD-BF16-BENCHMARK-20261005.md), and [GGUF benchmark](RUNPOD-GGUF-BENCHMARK-20261004.md).
 
 Older implementation and provider records retain the pins and diagnostics from those runs. [Fireworks](FIREWORKS-TRAINING-API.md) · [Vertex](VERTEX-AI-TRAINING.md) · [GCP cleanup](GCP-CLEANUP.md)
