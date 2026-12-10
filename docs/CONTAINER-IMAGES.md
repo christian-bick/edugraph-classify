@@ -47,4 +47,4 @@ Historical [experiment records](PROJECT-KICKOFF.md) retain their original image 
 
 **Production inference remains on GCP with scale-to-zero.** Its `edugraph-predict` repository and earlier `gcr.io/llama-server` revision images remain, along with the separate Imagine application's repositories. GHCR is the destination for new self-hosted training images; the cleanup did not change Cloud Run deployment images, traffic, scaling, GCS storage, or access controls. The Artifact Registry API remains enabled for those retained consumers.
 
-The previous Vertex and local Docker training plans are archived in [their dated records](VERTEX-AI-TRAINING.md) and the [local assessment](LOCAL-TRAINING.md). The current image builds and starts the Runpod worker.
+The [Vertex training record](VERTEX-AI-TRAINING.md) documents the earlier trainer image.

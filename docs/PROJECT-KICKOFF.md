@@ -16,7 +16,7 @@ Initial managed provider: Fireworks AI
 
 First executable baseline: Qwen3-VL-8B-Instruct
 
-Historical local-training plan (2026-09-13): user-selected Qwen3.5-9B, revision `c202236235762e1c871ad0ccb60c8ee5ba337b9a`, with QLoRA on both RTX 3090s from the first diagnostic. DDP was the initial backend; two-GPU FSDP-QLoRA the memory fallback. This earlier plan remains in [Local Docker training](LOCAL-TRAINING.md); the current reference is the completed Runpod 27B run above.
+On 2026-09-13 the project considered training Qwen3.5-9B on two RTX 3090s. The [dataset audit](DATASET-UPGRADE-0.26.0-01.md#training-boundary) records the model revision and settings. The proposal never reached a training run.
 
 ## 1. Core decision
 
@@ -174,7 +174,7 @@ Use the latest public `christian-bick/edugraph-exercises` release on Hugging Fac
 
 The initial baseline pair is dataset tag `v0.21.0-01` at commit `ed47264f751a8a67c480dbe4eb7397e317a722eb` with ontology release `v0.21.0`. Treat this pair as run configuration and consume it directly through the dataset library; Hugging Face is a data source, not a classifier provider adapter.
 
-As of 2026-09-13 the development package pins ontology client v0.27.0. Its authored ontology and normalized classifier snapshot are unchanged from v0.26.0, so the aligned v0.26.0-01 dataset remains valid while retaining its source version in the recipe. The initial experiment files and their v0.21.0 pins are retained only at the original code commits; those historical recipes would fail the current ontology version check. Neither the initial dataset nor the newer v0.22.2 dataset is approved as v0.26.0 gold data; see [the v0.26.0 migration assessment](ONTOLOGY-UPGRADE-0.26.md) and [v0.27.0 adoption notes](ONTOLOGY-UPGRADE-0.27.md). Historical reproduction requires the corresponding code commit and lockfile. The [local Docker training assessment](LOCAL-TRAINING.md) proposes a `local_docker` / `self_hosted` training adapter while retaining GCP for all surrounding services, including model upload after training. The assessment does not launch a run.
+As of 2026-09-13 the development package pins ontology client v0.27.0. Its authored ontology and normalized classifier snapshot are unchanged from v0.26.0, so the aligned v0.26.0-01 dataset remains valid while retaining its source version in the recipe. The initial experiment files and their v0.21.0 pins are retained only at the original code commits; those historical recipes would fail the current ontology version check. Neither the initial dataset nor the newer v0.22.2 dataset is approved as v0.26.0 gold data; see [the v0.26.0 migration assessment](ONTOLOGY-UPGRADE-0.26.md) and [v0.27.0 adoption notes](ONTOLOGY-UPGRADE-0.27.md). Historical reproduction requires the corresponding code commit and lockfile.
 
 Public dataset discovery and download do not require a Hugging Face credential. Authentication is introduced only if a future source is private or gated, or when an explicit model-publication step is approved.
 

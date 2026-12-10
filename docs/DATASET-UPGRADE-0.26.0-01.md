@@ -52,7 +52,7 @@ Both gold sets also contain `AdjacentAngles`, `AngleCalculation`, `DegreeScale`,
 
 The former local-training recipe pinned `Qwen/Qwen3.5-9B` at `c202236235762e1c871ad0ccb60c8ee5ba337b9a`, two RTX 3090s, two-process DDP QLoRA, microbatch 1 per GPU, and accumulation 2 (global batch 4). It recorded `local_docker` / `self_hosted` separately from the GCP storage and image-registry settings. GCP was planned to provide surrounding services and receive completed model artifacts.
 
-At the time, these settings could be prepared and recorded, but distributed launch remained unimplemented. The historical `run launch` command handled Fireworks jobs only. No dataset upload, container publication, model upload, or training was performed for this upgrade. See the [local training plan](LOCAL-TRAINING.md) for the dated design.
+At the time, these settings could be prepared and recorded, but distributed launch remained unimplemented. The historical `run launch` command handled Fireworks jobs only. No dataset upload, container publication, model upload, or training was performed for this upgrade.
 
 ## Repository verification
 

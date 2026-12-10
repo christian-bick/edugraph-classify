@@ -43,7 +43,6 @@ For a new experiment, copy and review the [successful A40 recipe](experiments/ed
 The following records describe retired training paths. Their executors, recipes, old prompts and dependency setup are absent from the current checkout. Reproduce them only from their original code commit and lockfile, with the original dataset, ontology, model and environment pins.
 
 - [Fireworks Training API](docs/FIREWORKS-TRAINING-API.md): a 27B learning smoke and an unlaunched full-run candidate, retained for provenance and comparison.
-- [Local Docker training](docs/LOCAL-TRAINING.md): proposed Qwen3.5-9B DDP/QLoRA on two RTX 3090s, with GCP artifact services.
 - [Vertex AI training](docs/VERTEX-AI-TRAINING.md): historical custom-job setup and Qwen3.5-4B diagnostics. Earlier A100 diagnostics isolated a PyTorch native-JIT rotary-position failure.
 - Fireworks managed SFT: earlier Qwen3-VL-8B datasets reached READY, but the provider rejected that model at job creation.
 - [Dataset v0.26.0-01 audit](docs/DATASET-UPGRADE-0.26.0-01.md) and [ontology v0.27 adoption](docs/ONTOLOGY-UPGRADE-0.27.md): historical full-release audit and migration evidence.
