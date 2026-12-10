@@ -562,6 +562,7 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "jinja2" },
+    { name = "markdown-it-py" },
     { name = "pytest" },
     { name = "pytest-cov" },
 ]
@@ -594,6 +595,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "jinja2", specifier = ">=3.1.6" },
+    { name = "markdown-it-py", specifier = ">=4,<5" },
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
 ]

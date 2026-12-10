@@ -24,7 +24,7 @@ Give each instruction one maintained home. Link to it from the task table and fr
 | Published model, project purpose, installation, first command | The [root README](../README.md). |
 | Instructions that apply to every coding agent, including authorization and verification | [AGENTS.md](../AGENTS.md). |
 | Architecture, task routing, and documentation placement | This contributor guide. |
-| CLI actions, flags, and side effects | The command reference. Each operational runbook explains when to use a command and how to interpret the result. |
+| CLI actions, flags, and side effects | The [command reference](commands.md). Each operational runbook explains when to use a command and how to interpret the result. |
 | Released input semantics, classifier evaluation rules, and reusable operating procedures | The relevant contract or runbook under `docs/`. In a rule reference, give reviewable rules stable IDs and an audit checklist. Cite the owning ID in findings and keep retired IDs unused. |
 | Unresolved work and investigations | The [open-work index](plan/README.md) and the active plans it links. Carry forward concrete follow-ups when retiring a plan. |
 | A lasting change to architecture or workflow | A concise chapter in the [history index](history/README.md). Follow its archival procedure to establish when the change landed and preserve its evidence. |
@@ -34,7 +34,7 @@ Give each instruction one maintained home. Link to it from the task table and fr
 
 ## Development
 
-Use the locked environment from the [setup instructions](../README.md#get-started). Run a focused pytest module while editing, then run the full suite with its configured coverage threshold. Use the build command when changing packaging.
+Use the locked environment from the [setup instructions](../README.md#get-started). Review documentation and skill changes with the [offline documentation check](commands.md#contributor-checks). Run a focused pytest module while editing, then run the full suite with its configured coverage threshold. Use the build command when changing packaging.
 
 ```sh
 uv run --no-sync pytest tests/test_dataset.py
