@@ -139,7 +139,7 @@ The current baseline does not establish a general question-versus-solution diffi
 
 ## 8. Current refinement priorities
 
-The [refinement plan](REFINEMENT-PLAN.md) orders the next studies from the observed error distribution:
+The [October baseline analysis](REFINEMENT-PLAN.md) motivated the following studies. The [open-work index](plan/README.md) tracks their disposition.
 
 1. Audit numerical bounds and other evidence/serialization ambiguities with the upstream owners.
 2. Create controlled contrast examples for the resolved scope, operation/strategy and ability distinctions.
@@ -162,7 +162,7 @@ Additional format repair, blanket reasoning, hard graph correction, larger model
 
 ## 10. Immediate research scope
 
-The baseline implementation and first full run are complete. The immediate research work is to document the upstream evidence questions, define controlled contrasts and fresh assessment requirements, and specify bounded development experiments. The [refinement plan](REFINEMENT-PLAN.md#3-ordered-research-plan) records their order and evidence requirements. Changes to data, model or training policy must be separately versioned; paid runs, uploads and deployments retain their explicit authorization boundary.
+After the first full run, the team proposed an annotation audit, controlled contrasts, and a fresh assessment. The [dated research proposal](REFINEMENT-PLAN.md#3-ordered-research-plan) records that sequence. Use the [open-work index](plan/README.md) when selecting further work and the [evaluation contract](evaluation.md) when designing a comparison.
 
 ## 11. Historical accepted implementation defaults
 

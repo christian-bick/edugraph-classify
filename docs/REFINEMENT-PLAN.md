@@ -1,12 +1,10 @@
-# Classifier refinement after the first full baseline
+# A40 baseline error analysis, 2026-10-03
 
-Updated 2026-10-03. This is the current research direction after the completed [Secure A40 baseline](RUNPOD-FULL-A40-20261002.md) and its subsequent error analysis. The [kickoff](PROJECT-KICKOFF.md) retains the architectural principles and earlier decisions. The studies below are proposed experiments, not demonstrated improvements or authorization to launch paid runs.
+This dated record preserves the evidence and proposals from the first full [Secure A40 baseline](RUNPOD-FULL-A40-20261002.md). The reference configuration was direct Qwen3.8-27B classification with a compact shared prompt, constrained generation, language-only QLoRA and frozen vision and bridge. For ongoing work, use the [evaluation contract](evaluation.md) and [open-work index](plan/README.md).
 
-Retain direct Qwen3.8-27B classification with the compact shared system prompt, constrained label generation, language-only QLoRA, frozen vision/bridge, and generated evaluation as the reference. Prioritize observable label conventions and specific semantic distinctions. Dataset changes belong upstream in `edugraph-dataset`; definitions and relations belong in `edugraph-ontology`. Preserve the released gold and historical scores while investigating ambiguities.
+The October review prioritized consistent annotations for realized-task numeric ranges and complete coverage of independently observable labels. The team proposed correcting the dataset before another model or inference-cleanup experiment. At the time, the quantity-domain rules, annotation interfaces and specific ambiguous cases still needed upstream decisions. The [annotation handoff](UPSTREAM-ANNOTATION-HANDOFF-20261003.md) retains the source evidence, two implementation analyses and proposed release acceptance checks.
 
-**Accepted next priorities, 2026-10-03:** consistent annotations for realized-task numeric ranges and complete coverage of all legitimate, observable labels, without selecting facets merely for distinguishability. The [upstream annotation handoff](UPSTREAM-ANNOTATION-HANDOFF-20261003.md) supplies the two implementation analyses, source evidence and release acceptance gates. Dataset correction precedes another model or inference-cleanup experiment. The completeness goal is settled; precise quantity-domain rules, annotation interfaces and specific ambiguous cases still need upstream implementation decisions.
-
-The [label-convention audit](LABEL-CONVENTION-AUDIT-20261003.md) inspected 91 distinct images, including 53 of the 69 final errors. Numeric ranges and abilities account for 79/156 label events, but combine supported model errors with annotation-policy issues. Historical observations below remain unchanged. This plan does not authorize gold mutation or another paid run.
+The [label-convention audit](LABEL-CONVENTION-AUDIT-20261003.md) inspected 91 distinct images, including 53 of the 69 final errors. Numeric ranges and abilities account for 79/156 label events and combine supported model errors with annotation-policy issues. All findings below refer to the original released gold and saved outputs.
 
 ## 1. Evidence and its limits
 
@@ -59,29 +57,23 @@ Eligibility, schema validity, logical consistency and visible evidence are diffe
 
 ## 3. Ordered research plan
 
-| Priority | Study | Evidence required before adopting a change |
-|---|---|---|
-| 1 | Implement the [two upstream annotation priorities](UPSTREAM-ANNOTATION-HANDOFF-20261003.md): consistent realized-task ranges and complete observable label coverage. Track remaining semantic cases separately. | Shared quantity/applicability rules; independent fact coverage; separate generation claims and realized annotations; boundary, replay, cache and release checks; preserve the original evaluation alongside any corrected-release result. |
-| 2 | Create controlled contrast examples after resolving the relevant convention. Hold layout and unrelated labels constant while crossing a numeric boundary, moving the unknown operand or changing the requested cognitive action. | Better performance on independent contrasts and the broader development cohort, with reported regressions on positive controls. Balance cluster coverage; do not blindly oversample uncertain or rare examples. |
-| 3 | Establish fresh development/challenge data and a separate final confirmation set upstream, with supported task/group identities. Include new combinations, broader label coverage and unfamiliar visual styles. | Separate results for known/new combinations, labels and styles; related renderings stay together. Preserve official released splits and do not reconstruct group identity from filenames. |
-| 4 | Compare direct prediction with targeted pinned definitions or a short verifiable evidence step for confused concepts. | Exact-set gains at an acceptable latency/cost, with final labels scored separately. Record prompt/schema changes; preserve candidate recall and an escape from incomplete candidate lists. |
-| 5 | Compare an additional epoch, learning-rate changes and targeted sampling one factor at a time on development data. | Generated predictions showing corrected and introduced errors, cluster/support counts, positive controls and uncertainty across repeat runs where needed. Keep vision and bridge frozen. |
+The October proposal ordered the studies as follows.
 
-Fresh development data can be prepared alongside the upstream audit; it must be available before using the later experiments to select a winner. A changed learning rate or prompt is a new experiment, not a compatible continuation under the current resume contract. Follow the [Runpod recovery rules](RUNPOD-TRAINING.md#recovery-and-one-epoch-continuation) and retain complete provenance.
+1. Work with the upstream owners on realized-task numeric ranges and observable label coverage. The proposed acceptance checks covered shared quantity/applicability rules, independent fact coverage, separate generation claims and realized annotations, boundary cases, replay, caching and release validation.
+2. Build independent, controlled contrasts after clarifying the relevant convention.
+3. Establish fresh development and confirmation cohorts with supported task identities. The team proposed preparing development data alongside the audit and making it available before model selection.
+4. Compare direct prediction with targeted definitions or verifiable evidence.
+5. Study one training factor at a time, including another epoch, learning rate, or sampling. The proposal also called for testing checkpoint disagreement as a way to prioritize review.
 
-As a supporting study, validate checkpoint-disagreement review on independent data. Measure the fraction sent for review and the errors captured at that review budget, including errors on which models agree. Combine disagreement with coverage/diversity so one cluster does not consume the annotation budget. Existing raw outputs do not supply calibrated per-label probabilities; agreement or sequence likelihood must not be presented as such.
+The [open-work index](plan/README.md) records the study questions, evidence required and later work to consult before taking them up.
 
 ## 4. Evaluation rules for follow-up work
 
-The 250-image cohort was excluded from the original checkpoint selection, so the historical baseline result stands. Its errors have now informed research choices. Treat subsequent reuse as exploratory or regression testing; it is no longer a blind final assessment for changes selected from these findings. Confirm the selected follow-up on a fresh assessment set kept separate from annotation, prompt and hyperparameter decisions.
-
-Keep exact-set match primary, with order-independent labels and raw versus canonical output retained. Report precision/recall/F1, label macro-F1, per-label support, per-dimension/view/frequency/cardinality slices, invalid output, latency and cost. Separate broad-but-compatible predictions from mathematically unsupported predictions diagnostically without silently awarding partial credit in the primary metric. Do not restrict predictions to combinations observed in training.
-
-Define the hypothesis, development cohorts, expected regression checks and comparison procedure before launching a study. Each new recipe pins dataset/ontology, prompt/schema, code, model, training settings and evaluation. The plan does not grant automatic model promotion, deployment, dataset upload or paid compute authorization.
+The 250 images were excluded from the original checkpoint selection. Their later inspection informed annotation and modeling decisions. Preserve the historical result and identify later reuse as exploratory or regression evidence. The [evaluation contract](evaluation.md) owns the rules for fresh confirmation, exact-set scoring, paired comparisons, and reporting.
 
 ## 5. Methods deferred by the current evidence
 
-| Method | Current decision and condition to revisit |
+| Method | October 2026 decision and condition to revisit |
 |---|---|
 | Additional Markdown/format repair | Retain constrained decoding and validation; zero final structural errors make further repair a low priority. |
 | Hard graph correction or automatic ancestor pruning | Audit conventions first. No recorded final contradictions were found, and pruning conflicts with some released gold. Soft ontology neighborhoods remain a candidate for retrieval or reranking. |

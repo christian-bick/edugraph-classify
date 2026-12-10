@@ -1,0 +1,36 @@
+# Evaluating classifier predictions
+
+Use this contract to select a checkpoint, compare serving candidates, or interpret a change in score. It describes the explicit-label evaluator on this branch. The dataset release supplies the gold annotations and split, and the pinned ontology supplies the eligible labels and dimensions. [Dataset contract](UPSTREAM-DATASET.md) · [Ontology contract](UPSTREAM-ONTOLOGY.md)
+
+## Rules
+
+### EVAL-1 — Assign the cohort before selecting a model
+
+Record the hypothesis, official split, selection seed, example IDs, image hashes, views and intended use of each cohort. Keep every rendering of the same underlying task in one split. Use the supported task identity where available. If a release supplies only image identities, report the limits on task independence. Equal label sets and filename patterns do not establish group identity.
+
+Use development or selection data for changes to prompts, annotations, or training. Set the expected regression checks and comparison procedure before the study. Keep a separate final assessment for the selected candidate. Once its errors influence a decision, reuse of those images measures regression for that decision. The October A40 run scored 181/250 on its original final assessment. Later methods motivated by those 250 images need fresh confirmation. [A40 run record](RUNPOD-FULL-A40-20261002.md)
+
+### EVAL-2 — Score explicit, dimension-aware sets
+
+Keep the raw response and exactly one prediction per example ID. The primary metric is the fraction of all examples where the raw output is valid and its set of `(dimension, label)` pairs matches the released gold exactly. Label order has no effect. Allow eligible label combinations even when they were absent from training. Report explicit and canonical scores separately.
+
+The evaluator sorts labels and removes duplicates for its canonical result. A duplicate invalidates the raw output. Unknown and misdimensioned labels stay invalid after canonicalization and count as false positives. A response that cannot be parsed into the three dimension arrays supplies an empty prediction and fails exact match. An ancestor, implication, or `integrates` relation adds no credit to the explicit score. A separate evidence audit can distinguish a defensible broader answer from an unsupported prediction. [Evaluator](../src/edugraph_classify/evaluation.py) · [Output structures](../src/edugraph_classify/contracts.py)
+
+### EVAL-3 — Pair comparisons on the same examples and controls
+
+Pin the dataset and ontology revisions, code commit, lockfile, selected model bundle and epoch, prompt, closed schema, processor, chat template, render inputs and generation settings. Record each intentional difference between routes. Verify the input and result hashes against the run receipts before replaying saved predictions with the same evaluator and training-frequency reference.
+
+For NF4 plus adapter, merged BF16 and Q4_K_M GGUF, use `inference-benchmark compare` with the original prepared manifests and reports. The command checks identities, replays concurrency-one rounds and reports both corrected and newly wrong cases by ID. With both serving routes it also checks that the merged checkpoint hashes agree. In the October comparison the three routes scored 43/64, 40/64 and 37/64 respectively on selection images. The last comparison changes quantization, runtime and constraint handling together. [Paired replay procedure](MODEL-TO-PRODUCTION.md#2-benchmark-material-changes-on-the-same-cohort) · [Comparison implementation](../src/edugraph_classify/benchmark_comparison.py)
+
+### EVAL-4 — Report support and operational cost
+
+Report the numerator and denominator for exact match, label micro precision/recall/F1, macro-F1, invalid-output rate, and breakdowns by dimension, question/solution view and training-label frequency. The evaluator's frequency buckets are unseen, 1–4, and 5 or more training occurrences. Its macro-F1 averages over eligible labels that occur in the evaluation gold or predictions. Frequency buckets describe labels and an example can contribute to more than one bucket.
+
+For follow-up studies, derive per-label support and label-cardinality slices from the saved rows. Include positive controls as well as regressions. Report latency with its measurement boundary, batch size or concurrency, hardware and runtime. The evaluator records median and p95 latency and token totals. Use the run receipt for measured cost and distinguish it from a budget estimate. [Inference measurements](RUNPOD-INFERENCE-BENCHMARK.md) · [Cost records](TRAINING-COSTS.md)
+
+## Audit
+
+- **EVAL-1**. Identify the selection and final-assessment cohorts and disclose any earlier use in model or annotation decisions.
+- **EVAL-2**. Replay saved outputs by example ID. Verify duplicate, malformed and misdimensioned predictions and retain raw and canonical results.
+- **EVAL-3**. Verify manifest and bundle identities, compare the same validation IDs and list corrections, regressions and changed conditions.
+- **EVAL-4**. Include denominators, slices, invalid outputs, latency and cost with their sources. State when small or overlapping cohorts limit an interpretation.
