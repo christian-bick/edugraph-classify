@@ -2,7 +2,7 @@
 
 **Subsequent decision:** the user confirmed complete coverage of legitimate, observable labels and one consistent realized-task range rule as the next dataset priorities. The [upstream handoff](UPSTREAM-ANNOTATION-HANDOFF-20261003.md) supersedes the open policy recommendations below where that goal resolves them. This document retains the original audit observations and metrics; neither the released gold nor the baseline score has been changed.
 
-Completed the first audit in the [refinement plan](REFINEMENT-PLAN.md#3-ordered-research-plan). The largest issue is the distinction between a **defensible label** and a **uniquely specified explicit label set**. Numeric ranges and cognitive-action labels account for 79 of the baseline's 156 missing/extra label events. Some are clear model errors; others require a more precise annotation convention before targeted retraining can be interpreted.
+The audit examined the 250 final-assessment predictions from the [full Secure A40 run](RUNPOD-FULL-A40-20261002.md). Numeric ranges and cognitive-action labels accounted for 79 of its 156 missing or extra labels. Inspecting the images exposed both clear model errors and cases where several mathematically defensible bounds could describe the same task.
 
 This is a classifier-side evidence audit and a proposed upstream decision package, not upstream approval or a corrected dataset. Released gold, predictions and the historical 181/250 exact score remain unchanged. No model calls, training, paid VQA, dataset uploads or upstream edits were performed.
 
@@ -18,6 +18,14 @@ This is a classifier-side evidence audit and a proposed upstream decision packag
 **91 distinct images were inspected:** 53 of the 69 final error images, 14 exact final controls and 24 training controls. Numeric controls select eight `NumbersSmaller20`, four `NumbersSmaller10` and four `NumbersSmaller5` training rows by ascending SHA-256 of `convention-audit-v1:` plus the opaque example ID. Other controls include all six training examples carrying `SubtractionPlaceValuePartitioning`. This is targeted coverage, not a random prevalence estimate or a complete release audit. The remaining 16 final error images have quantitative diagnostics but no new visual adjudication here.
 
 All image judgments are provisional assistant assessments. No inter-rater reliability or population defect rate is claimed. The reused final cohort remains exploratory for follow-up choices.
+
+## Baseline cohorts and errors
+
+Of the 69 images with an incorrect label set, 54 differed in only one dimension, including 35 with scope errors alone. On 49 images, adding or removing at most two labels would recover the gold set. The model was exact on 97/117 images with at most eight gold labels and 84/133 with nine or more. Label F1 for those slices was 96.7% and 96.3%, respectively.
+
+All 250 final gold label sets had appeared in training. Training covered 300 of the 680 eligible labels and final assessment covered 176. This cohort therefore measured familiar combinations on held-out images. The release provided no task-group identifiers for establishing semantic independence. Solution images scored higher on the selection cohort and question images scored higher on the final cohort. The views were unpaired, and errors showed no monotonic pattern by image-token count.
+
+On the separate 64-image selection cohort, epoch 2 corrected 15 answers and regressed five. Both checkpoints were exact on 28 images and wrong on 16. Their 28 identical predictions were all correct. Their 36 disagreements included all 21 epoch-2 errors and 15 correct predictions. That association was measured on the cohort used for checkpoint selection.
 
 ## Measured impact
 
@@ -44,7 +52,7 @@ The 27 images separate into three distinct patterns:
 | Omitted gold bounds | 7 | 7 | Five lower-bound and two upper-bound omissions; the gold predicates are supported. |
 | Extra numeric bounds outside gold | 2 | 2 | Numeric bounds fit a fraction task and a length-difference task but are not selected in gold. |
 
-Sixteen substitutions replace `NumbersSmaller5` or `NumbersSmaller10` with `NumbersSmaller20`. Two run in the other direction: `2 × 6 = 12` has gold `NumbersSmaller100` and predicted `NumbersSmaller20`; seven tens producing 70 has gold `NumbersSmaller120` and predicted `NumbersSmaller100`. Thus neither “always tighten the prediction” nor “always preserve the broader bound” reproduces released targets.
+The model substituted `NumbersSmaller20` for 12/16 gold `NumbersSmaller10` labels and 4/7 gold `NumbersSmaller5` labels. Training contained 106 occurrences of `NumbersSmaller10`. Two substitutions went in the other direction. On `2 × 6 = 12`, gold was `NumbersSmaller100` and the prediction was `NumbersSmaller20`. On seven tens producing 70, gold was `NumbersSmaller120` and the prediction was `NumbersSmaller100`. The pinned labels describe inclusive absolute bounds. The tighter bounds imply the looser ones.
 
 Examples in the ledger:
 
@@ -53,6 +61,8 @@ Examples in the ledger:
 - **N25:** seven tens and result 70; gold at most 120, prediction at most 100. Both fit even if the coefficient 7 is included.
 - **N26/N27:** two ten-frames have capacity 20 but contain one/seven dots; gold at most 10, prediction at most 20. The actual count and representation capacity must not be conflated without a stated rule.
 - **N31, training control:** comparison of a cylinder's two flat faces with a sphere's zero flat faces retains gold at most 20. The control demonstrates broad-but-true labels in training independently of the model's errors.
+
+Two training examples also carried `NumbersSmaller20` for `8 − 7 = 1` and `5 − [blank] = 2`. The first image was `train/arithmetic-ops-pairs/1-OA-C-6-fluency-f50a9669_arithmetic-ops-pairs_operations-boxes-inversion_inst-0_mode-S.png`. N05 was `validation/arithmetic-ops-pairs/1-OA-C-6-fluency-7ca8ac54_arithmetic-ops-pairs_operations-boxes_inst-0_mode-S.png` in the same pinned release.
 
 The quantity rule itself needs precision: actual inputs and necessary results versus frame capacity, distractor-pool size, place-value coefficients, and fraction numerators/denominators. No disputed numeric predicate was shown false under the documented observations; this is not a proof about every possible interpretation or the rest of each prediction.
 
@@ -66,7 +76,7 @@ The inspected [generation code](https://github.com/christian-bick/edugraph-datas
 
 ## 2. Abilities: main action, instrumental actions and solution evidence
 
-This is the second-largest category, with 34 events across 20 images. It combines actual model misses with conventions that are not exclusively determined by literal label definitions.
+This is the second-largest category, with 34 events across 20 images. The model missed 5/13 gold `ProcedureInversion` labels. It recovered all 91 gold `ProcedureExecution` labels and predicted seven extra.
 
 **Primary versus instrumental action:** one task asks to complete sums and explain why they work, but gold keeps only `ProcedureUnderstanding`; predictions add execution and reading. An associativity explanation explicitly requests and displays written prose, but an extra `TextualArticulation` is penalized, whereas another explanation task includes that label. These cases require a consistent rule for which performed actions are the annotation target, not a rule that reading text automatically adds `TextualReception`.
 
@@ -96,7 +106,13 @@ The evidence supports a focused hypothesis that the model associates the place-v
 
 **Operand digits:** five missed labels on four images have direct evidence: `44+2`, `38+9` and `61+4` have single-digit smaller operands; `24+30` and `61+4` have two-digit larger operands. These are ready for controlled model-improvement studies. Keep the operand rule tied to the original operation, not digits in intermediate decompositions.
 
-**Explicit ancestors:** eight final gold sets and their exact predictions contain both `LiquidVolumes` and `VolumeMeasurement`. Two were visually inspected alongside controls that omit the ancestor. This is a serialization convention with no current error benefit from pruning; blanket pruning would break eight exact predictions. Ontology permission to omit an ancestor is not a mandate to rewrite the released set. The audit also leaves open whether conversion units alone suffice as liquid-specific evidence.
+Across the ontology-defined fraction cohort, 14/24 predictions matched the complete gold set. The metric-weight and metric-volume controls were exact on 25/25 and 10/10 images. These cohorts used membership in a gold node or its `structures` descendants. On individual labels, the model recovered all 21 gold `DecimalNumbers`, 17 `Division` and 15 `AreaCalculation` occurrences with zero extras. The operand-digit misses represented 3/3 gold `SingleDigitSmallestOperand` and 2/7 gold `TwoDigitLargestOperand` occurrences.
+
+## Graph validation and explicit ancestors
+
+Eight final gold sets and their exact predictions contained both `LiquidVolumes` and its specialization ancestor `VolumeMeasurement`. Two were visually inspected alongside controls that omitted the ancestor. Pruning all ancestors would have broken eight exact answers. A ninth prediction contained the ancestor pair `CommonDenominator` and `FractionNumbers` on an already incorrect image.
+
+The separate graph audit found zero recorded implication-aware contradiction conflicts in final gold or predictions. Its evidence was limited to the pinned ontology's recorded relations. For example, inclusive upper and lower bounds may share an endpoint even where the ontology records an exclusion. The evaluator's zero invalid outputs measured schema and vocabulary validity. [Ontology interpretation](UPSTREAM-ANNOTATION-HANDOFF-20261003.md#42-recorded-contradictions-are-not-always-impossible-conjunctions)
 
 ## Upstream decision package and next experiment gates
 
@@ -115,6 +131,8 @@ Any accepted changes belong in a new upstream release with provenance. Preserve 
 ## Reproduction, artifacts and limitations
 
 Baseline: `edugraph-20261002-qwen38-27b-runpod-full-a40-v1`, dataset artifact commit `9b509867e898490615be3f59bc2f31fac429389c`, ontology 0.30.0; immutable prediction bundle identified in the [full-run record](RUNPOD-FULL-A40-20261002.md).
+
+The ignored run directory under `reports/runpod-full-a40-20261002/edugraph-20261002-qwen38-27b-runpod-full-a40-v1/` contains the offline measurements. The `analysis-clusters/` directory holds `summary.json`, `errors.json`, `ontology-cohorts.json`, and `graph-audit.json`. Checkpoint outcomes are in `analysis-dynamics/results.json`; image identities and observations are in `analysis-manual-spotcheck.json`.
 
 Inspected source: dataset GitHub release tag v0.30.0-03 resolves to `d1920909e34bfe368cc22a4aea6e591690db796d`; ontology v0.30.0 resolves to `db5d9541223880ba63e2eaa6f62d8db3186a9e2c`. **Exact GitHub-source-to-Hugging-Face build provenance is unverified.** Matching release metadata is consistent, but is not a build receipt. Source mechanisms explain the inspected implementation; image claims rely on the actual training artifacts.
 

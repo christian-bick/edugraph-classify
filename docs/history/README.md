@@ -8,7 +8,7 @@ Each numbered chapter describes one lasting change in classifier design, archite
 
 ## Dated evidence
 
-The [label audit](../LABEL-CONVENTION-AUDIT-20261003.md), [post-run analysis](../REFINEMENT-PLAN.md), [GGUF benchmark](../RUNPOD-GGUF-BENCHMARK-20261004.md), [BF16 benchmark](../RUNPOD-BF16-BENCHMARK-20261005.md) and [Imagine cutover receipt](../../experiments/imagine-27b-default-cutover-20261022.json) retain the original findings, pins and limitations. Cite a run record for a measurement. Use the [promotion runbook](../MODEL-TO-PRODUCTION.md) for the procedure.
+The [A40 label and error audit](../LABEL-CONVENTION-AUDIT-20261003.md), [GGUF benchmark](../RUNPOD-GGUF-BENCHMARK-20261004.md), [BF16 benchmark](../RUNPOD-BF16-BENCHMARK-20261005.md) and [Imagine cutover receipt](../../experiments/imagine-27b-default-cutover-20261022.json) retain the original findings, pins and limitations. Cite a run record for a measurement. Use the [promotion runbook](../MODEL-TO-PRODUCTION.md) for the procedure.
 
 ## Archive a completed plan
 

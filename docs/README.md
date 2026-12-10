@@ -44,6 +44,6 @@ uv build
 
 ## Existing decisions and evidence
 
-The [refinement record](REFINEMENT-PLAN.md) and [annotation handoff](UPSTREAM-ANNOTATION-HANDOFF-20261003.md) trace questions raised by the A40 baseline. Use the [full training result](RUNPOD-FULL-A40-20261002.md), [BF16 benchmark](RUNPOD-BF16-BENCHMARK-20261005.md), and [GGUF benchmark](RUNPOD-GGUF-BENCHMARK-20261004.md) for measurements and their cohorts.
+The [A40 label audit](LABEL-CONVENTION-AUDIT-20261003.md) and [annotation handoff](UPSTREAM-ANNOTATION-HANDOFF-20261003.md) trace questions raised by the October baseline. The [classifier refinement plan](plan/classifier-refinement.md) tracks the remaining work. For measured results, see the [full training run](RUNPOD-FULL-A40-20261002.md), [BF16 benchmark](RUNPOD-BF16-BENCHMARK-20261005.md), and [GGUF benchmark](RUNPOD-GGUF-BENCHMARK-20261004.md).
 
 Older implementation and provider records retain the pins and diagnostics from those runs. [Fireworks](FIREWORKS-TRAINING-API.md) · [Vertex](VERTEX-AI-TRAINING.md) · [GCP cleanup](GCP-CLEANUP.md)
