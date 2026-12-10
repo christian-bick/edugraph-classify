@@ -1,0 +1,23 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv",
+            "args": [
+              "run",
+              "--offline",
+              "--no-project",
+              "--python",
+              "3.12",
+              "${CLAUDE_PROJECT_DIR}/scripts/link_claude_skills.py"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

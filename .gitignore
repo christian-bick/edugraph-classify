@@ -25,6 +25,8 @@ build/
 /temp/
 
 # IDE and operating system
+/.claude/*
+!/.claude/settings.json
 .idea/
 .vscode/
 .DS_Store

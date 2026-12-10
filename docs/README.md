@@ -13,6 +13,7 @@ A release of the dataset supplies atomic task images, explicit gold labels, and 
 | Publish a GGUF or hand off to Imagine | [Hub release guide](HUGGINGFACE-GGUF-RELEASE.md), [promotion skill](../.agents/skills/promote-imagine-model/SKILL.md) | Verify the selected model bundle and compare it on matched validation examples. The [promotion record](IMAGINE-BASELINE-PROMOTION.md) links the production receipts. |
 | Investigate a missing label or disputed range | [Label audit](LABEL-CONVENTION-AUDIT-20261003.md), [annotation handoff](UPSTREAM-ANNOTATION-HANDOFF-20261003.md) | Inspect the task image and pinned release before assigning the issue to the classifier, dataset, or ontology. |
 | Review documentation or retire a plan | [Documentation review skill](../.agents/skills/review-docs/SKILL.md), [archival skill](../.agents/skills/archive-plan/SKILL.md) | Trace a task through the index and match completed work to its Git or run evidence. |
+| Add a project skill or troubleshoot Claude discovery | [Project skills and checkout hook](agent-skills.md) | Match the directory name to the skill name and verify discovery from the intended checkout. |
 
 ## What goes where
 
