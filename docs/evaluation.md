@@ -6,9 +6,11 @@ Use this contract to select a checkpoint, compare serving candidates, or interpr
 
 ### EVAL-1 — Assign the cohort before selecting a model
 
-Record the hypothesis, official split, selection seed, example IDs, image hashes, views and intended use of each cohort. Keep every rendering of the same underlying task in one split. Use the supported task identity where available. If a release supplies only image identities, report the limits on task independence. Equal label sets and filename patterns do not establish group identity.
+Record the hypothesis, official split, example IDs, image hashes, views and intended use of each cohort. For a sampled cohort, also record the selection seed. For a full-split measurement, verify exactly one saved prediction for every official metadata ID. Keep every rendering of the same underlying task in one split. Use the supported task identity where available. If a release supplies only image identities, report the limits on task independence. Equal label sets and filename patterns do not establish group identity.
 
-Use development or selection data for changes to prompts, annotations, or training. Set the expected regression checks and comparison procedure before the study. Keep a separate final assessment for the selected candidate. Once its errors influence a decision, reuse of those images measures regression for that decision. The October A40 run scored 181/250 on its original final assessment. Later methods motivated by those 250 images need fresh confirmation. [A40 run record](history/artifacts/2026-10-03-runpod-a40-training.md)
+The first K–12 reference measures the selected checkpoint on the complete official validation split. Report it as a validation score and record the epoch and selection rule. Grade and view breakdowns describe the same scored rows. [K–12 measurement plan](plan/ccss-k12-dataset.md)
+
+For studies that claim an independent final assessment, reserve those examples before selecting or tuning the model. Once their errors influence a decision, reuse measures regression for that decision. The October A40 run scored 181/250 on its original final assessment. Later methods motivated by those 250 images need fresh confirmation. [A40 run record](history/artifacts/2026-10-03-runpod-a40-training.md)
 
 ### EVAL-2 — Score explicit, dimension-aware sets
 
@@ -32,7 +34,7 @@ For follow-up studies, derive per-label support and label-cardinality slices fro
 
 ## Audit
 
-- **EVAL-1**. Identify the selection and final-assessment cohorts and disclose any earlier use in model or annotation decisions.
+- **EVAL-1**. Identify the measured split and its role in checkpoint selection. Verify coverage of that split and identify any separately reserved assessment.
 - **EVAL-2**. Replay saved outputs by example ID. Verify gold-active families, unlensed labels and invalid predictions. Retain scored and full-output results with the catalog and output-policy identities.
 - **EVAL-3**. Verify manifest and bundle identities, compare the same validation IDs and list corrections, regressions and changed conditions.
 - **EVAL-4**. Include denominators, slices, invalid outputs, latency and cost with their sources. State when small or overlapping cohorts limit an interpretation.

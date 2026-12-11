@@ -6,7 +6,7 @@ For K–12 work, start from the December 5 lens-aware recipe. The worker prepare
 
 The baseline recipe specifies `masked_multilabel_v1`, the released label-lens catalog, the fixed image prompt, and a 0.5 sigmoid threshold. The trainer uses the last prompt-token representation of Qwen3.8-27B, language LoRA adapters and a trainable linear head. For each image, the complete family of any gold lens member receives feedback. Every unlensed label receives feedback. Binary cross-entropy is averaged over observed labels across the effective batch. Inactive label logits receive zero data-loss gradient. [December recipe](../experiments/edugraph-20261205-qwen38-27b-multilabel-fraction-epoch4-v1.json) · [Training implementation](../src/edugraph_classify/multilabel_training.py)
 
-Prepare records, train, select by lens-aware exact match then micro-F1, and restore the selected adapter and head for reserved assessment. Each image produces probabilities for the full ordered vocabulary. Gold determines supervision during training and scoring. At prediction time the threshold applies to every column. Use the dedicated predictor for this model format. [Evaluation contract](evaluation.md) · [Prediction and diagnostics](commands.md#multilabel-prediction-and-diagnostics)
+The worker selects the adapter and head by lens-aware validation exact match, then micro-F1. It restores the winner and scores a separately reserved cohort when the recipe includes one. Each image produces probabilities for the full ordered vocabulary. Gold determines supervision during training and scoring. At prediction time the threshold applies to every column. Use the dedicated predictor for this model format. [Evaluation contract](evaluation.md) · [Prediction and diagnostics](commands.md#multilabel-prediction-and-diagnostics)
 
 ### Historical text-generation recipe
 
@@ -55,7 +55,7 @@ W&B receives pinned configuration, losses, gradient norms, generated-validation 
 
 ## Local preparation and explicit launch
 
-Copy the [December 5 recipe](../experiments/edugraph-20261205-qwen38-27b-multilabel-fraction-epoch4-v1.json), assign a fresh run ID and pin the release, ontology and supervision catalog. Choose the epoch budget and the selection and reserved validation counts for the new question. December 5 continued from epoch three with zero final images. A fresh run starts at epoch zero and trains to its own total epoch target. Commit the recipe and any code or lockfile changes together. From that clean checkout, validate the recipe and prepare its manifest.
+Copy the [December 5 recipe](../experiments/edugraph-20261205-qwen38-27b-multilabel-fraction-epoch4-v1.json), assign a fresh run ID and pin the release, ontology and supervision catalog. Budget the epochs and validation passes for the new experiment. For the first K–12 reference, follow the [full-split preparation plan](plan/ccss-k12-dataset.md). December 5 continued from epoch three with zero final images. A fresh run starts at epoch zero and trains to its own total epoch target. Commit the recipe and any code or lockfile changes together. From that clean checkout, validate the recipe and prepare its manifest.
 
 ```powershell
 $runId = '<new-run-id>'

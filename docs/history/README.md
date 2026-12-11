@@ -16,7 +16,7 @@ Each numbered chapter describes one lasting change in classifier design, archite
 | Did the model learn, could training resume from a checkpoint, and how well did the selected adapter classify held-out images? | [A40 smoke](artifacts/2026-10-02-runpod-a40-smoke.md) · [L40S hardware and recovery benchmark](artifacts/2026-10-02-runpod-l40s-benchmark.md) · [Full A40 training and final assessment](artifacts/2026-10-03-runpod-a40-training.md) |
 | How did model export and the serving request affect predictions on the same 64 images? | [GGUF benchmark and corrected replay](artifacts/2026-10-04-gguf-benchmark.md) · [Merged BF16 benchmark](artifacts/2026-10-05-bf16-benchmark.md) |
 | Which model, ontology and application versions served each release? | [October 22 · First 27B defaults](artifacts/2026-10-22-imagine-rollout.md) · [October 26 · K–6 replacement](artifacts/2026-10-26-imagine-k6-rollout.md) |
-| Which lens-aware checkpoint anchors the K–12 comparison? | [December 5 · Corrected fourth epoch, selection results and artifact identities](artifacts/2026-12-05-lens-aware-checkpoint.md) |
+| Which K–6 run established the lens-aware method? | [December 5 · Corrected fourth epoch, selection results and artifact identities](artifacts/2026-12-05-lens-aware-checkpoint.md) |
 
 ## Archive a completed plan
 

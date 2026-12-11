@@ -10,7 +10,7 @@ The October 22 release used an earlier model, ontology and selection cohort. Its
 
 ## Get started
 
-The K–12 training baseline is the December 5 lens-aware classifier. Its adapter and head scored 95/128 exact sets on corrected K–6 selection images. [Checkpoint and receipt](docs/history/artifacts/2026-12-05-lens-aware-checkpoint.md) · [K–12 adoption pipeline](docs/plan/ccss-k12-dataset.md)
+The first K–12 run will use the December 5 lens-aware training method and establish a reference score on all 1,362 official validation images. [K–12 adoption pipeline](docs/plan/ccss-k12-dataset.md) · [December K–6 checkpoint and receipt](docs/history/artifacts/2026-12-05-lens-aware-checkpoint.md)
 
 From the repository root, use Python 3.12 and [uv](https://docs.astral.sh/uv/) to install the locked training environment. The configuration check reads the December 5 recipe locally.
 
