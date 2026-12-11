@@ -122,6 +122,8 @@ Tests exercise provider-error sanitization, replay/price guards, secret referenc
 
 The worker also emits explicit progress events for loading, generated predictions, optimizer steps and durable checkpoints. Remote failure reports include exception types and frame locations, excluding exception values and local variables. No console output is forwarded automatically to W&B.
 
+During evaluation, the worker streams each raw prediction to a local `reports/<phase>-predictions.partial.json`. After scoring every cohort in the phase, it publishes the complete JSON array as `<phase>-predictions.json` in a single rename. A prediction or scoring exception closes the partial array so the completed rows can be inspected. Recovery reruns an interrupted evaluation from its preceding checkpoint.
+
 The packaged lm-format-enforcer Transformers integration imports a removed symbol. Our small adapter uses its core `TokenEnforcer` API and preserves the exact Qwen tokenizer. Constraints enforce syntax and vocabulary; output truncation or decoder failure can still produce invalid output, and semantics still require evaluation.
 
 The smoke established enough learning evidence to stop after one epoch. The subsequent [Secure L40S benchmark](history/artifacts/2026-10-02-runpod-l40s-benchmark.md) restored its external checkpoint, verified all 992 optimizer states at step 40, executed the next real batch to step 41 and published coherent continuation state. The longest 1,281/1,302-token training inputs also passed; peak tensor allocation was 29.949 GiB, with 37.051 GiB device memory in use at probe completion. Retain a nominal 48 GB GPU. The longest-prompt generation ended after 30 tokens, so the full 512-token output ceiling was not forced.

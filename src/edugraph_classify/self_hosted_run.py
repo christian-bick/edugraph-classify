@@ -6,6 +6,7 @@ import json
 import random
 import shutil
 import time
+from contextlib import contextmanager
 from importlib.metadata import version
 from pathlib import Path
 
@@ -38,6 +39,30 @@ def verify_resume(manifest, snapshot):
     if not (snapshot / "optimizer.pt").is_file():
         raise ValueError("checkpoint lacks optimizer state")
     return state
+
+
+@contextmanager
+def _prediction_report(path: Path):
+    """Stream a phase's JSON array and publish the completed report atomically."""
+    partial = path.with_suffix(".partial.json")
+    with partial.open("w", encoding="utf-8") as stream:
+        stream.write("[")
+        separator = ""
+
+        def append(prediction):
+            nonlocal separator
+            # Match write_json's indentation inside the outer array.
+            row = json.dumps(prediction, ensure_ascii=False, sort_keys=True, indent=2)
+            stream.write(separator + "\n  " + row.replace("\n", "\n  "))
+            stream.flush()
+            separator = ","
+
+        try:
+            yield append
+        finally:
+            # Keep completed rows inspectable when prediction or scoring raises.
+            stream.write("\n]\n" if separator else "]\n")
+    partial.replace(path)
 
 
 def execute_self_hosted(manifest_path: Path, code_commit: str, work: Path, engine_factory, tracker_factory,
@@ -103,17 +128,18 @@ def execute_self_hosted(manifest_path: Path, code_commit: str, work: Path, engin
                 "estimated_compute_and_disk_usd": hours * (rate + config["pricing"]["disk_hour_usd"])}}, state["step"])
 
         def sample(phase, cohorts, epoch=0):
-            predictions, metrics = [], {}
-            for name, cohort in cohorts:
-                print(json.dumps({"event": "evaluation_start", "phase": phase, "cohort": name, "images": len(cohort)}), flush=True)
-                for index, row in enumerate(cohort, 1):
-                    predictions.append({"id": row["id"], **engine.predict(rendered[row["id"]], config["evaluation"], schema)})
-                    write_json(reports / f"{phase}-predictions.json", predictions)
-                    print(json.dumps({"event": "prediction", "phase": phase, "cohort": name, "completed": index,
-                                      "latency_seconds": predictions[-1].get("latency_seconds")}), flush=True)
-                ids = {r["id"] for r in cohort}
-                metrics[name] = evaluate(cohort, [p for p in predictions if p["id"] in ids], train, catalog,
-                                         lens_catalog=lenses)
+            metrics = {}
+            with _prediction_report(reports / f"{phase}-predictions.json") as append:
+                for name, cohort in cohorts:
+                    predictions = []
+                    print(json.dumps({"event": "evaluation_start", "phase": phase, "cohort": name, "images": len(cohort)}), flush=True)
+                    for index, row in enumerate(cohort, 1):
+                        prediction = {"id": row["id"], **engine.predict(rendered[row["id"]], config["evaluation"], schema)}
+                        append(prediction)
+                        predictions.append(prediction)
+                        print(json.dumps({"event": "prediction", "phase": phase, "cohort": name, "completed": index,
+                                          "latency_seconds": prediction.get("latency_seconds")}), flush=True)
+                    metrics[name] = evaluate(cohort, predictions, train, catalog, lens_catalog=lenses)
             write_json(reports / f"{phase}-metrics.json", metrics)
             log({"evaluation": metrics, "evaluation_epoch": epoch})
             print(json.dumps({"event": "evaluation_complete", "phase": phase,
