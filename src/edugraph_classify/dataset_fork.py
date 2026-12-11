@@ -49,7 +49,7 @@ def _check_data_change(parent, child, old_rows, new_rows):
             raise ValueError(f"training control changed: {key}")
     for manifest in (parent, child):
         if (manifest["run_id"] != manifest["recipe"]["run_id"] or manifest["training_data_conflicts"] or
-                manifest["recipe"]["selection"]["final_validation"] != 0):
+                manifest["recipe"]["selection"].get("final_validation", 0) != 0):
             raise ValueError("a matched fork needs consistent manifests and selection-only data")
     def controls(manifest):
         variable = {"examples.json", "train-metadata.jsonl", "validation-metadata.jsonl", "recipe.json",
@@ -64,9 +64,12 @@ def _check_data_change(parent, child, old_rows, new_rows):
     if (cohort(old_rows) != cohort(new_rows) or len({row["id"] for row in old_rows}) != len(old_rows) or
             any(row["split"] not in ("train", "validation") for row in old_rows)):
         raise ValueError("matched training order, selection or diagnostic cohort changed")
-    if {s: sum(r["split"] == s for r in old_rows) for s in ("train", "validation")} != {
-            s: old["selection"][s] for s in ("train", "validation")}:
-        raise ValueError("cohort counts differ from the selected inputs")
+    for split in ("train", "validation"):
+        expected = old["selection"][split]
+        if expected == "all":
+            expected = parent["metadata_rows_validated"][split]
+        if sum(row["split"] == split for row in old_rows) != expected:
+            raise ValueError("cohort counts differ from the selected inputs")
     if sum(bool(r["train_diagnostic"]) for r in old_rows if r["split"] == "train") != old["selection"]["train_diagnostic"]:
         raise ValueError("training diagnostic count differs from the selected inputs")
     old_policy, new_policy = parent["multilabel_policy"], child["multilabel_policy"]
@@ -93,7 +96,8 @@ def fork_checkpoint(parent_archive: Path, parent_sha256: str, parent_inputs: Pat
             raise ValueError("the continuation does not belong to the supplied parent preparation")
         state = verify_resume(parent, source)
         epoch = parent["recipe"]["training"]["epochs"]
-        steps = math.ceil(parent["recipe"]["selection"]["train"] / parent["recipe"]["training"]["batch_size"])
+        train_count = sum(row["split"] == "train" for row in old_rows)
+        steps = math.ceil(train_count / parent["recipe"]["training"]["batch_size"])
         if (state["run_id"] != parent["run_id"] or state["phase"] != "final" or state["epoch"] != epoch or
                 state["offset"] != 0 or state["step"] != epoch * steps):
             raise ValueError("the parent must have completed its final optimizer update at an epoch boundary")

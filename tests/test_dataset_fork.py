@@ -20,7 +20,7 @@ def pair(prepare, tmp_path, monkeypatch):
     child_recipe["run_id"] = "corrected-fraction-run"
     child_recipe["training"]["epochs"] += 1
     dataset = child_recipe["dataset"]
-    dataset.update(revision="3" * 40, release="v0.37.0-03")
+    dataset.update(revision="3" * 40, release="v0.40.0-02")
     release = json.loads(prep.CATALOG.read_bytes())
     release["dataset"]["revision"] = dataset["release"]
     release["source"]["sha"] = dataset["lens_catalog"]["source_sha"] = "4" * 40

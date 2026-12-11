@@ -1,0 +1,107 @@
+{
+  "artifacts": {
+    "credentials_secret": "edugraph-gcs",
+    "root_uri": "gs://edugraph-classify/runpod"
+  },
+  "dataset": {
+    "repository": "christian-bick/edugraph-exercises",
+    "release": "v0.40.0-01",
+    "revision": "745936e690348c90dc1880035b1ab0cf18064bdc",
+    "label_field": "labels",
+    "source_ontology_version": "0.40.0",
+    "lens_catalog": {
+      "path": "label-lenses.json",
+      "sha256": "7a36e45ad0f18755d6c5c7ab15cc98afb0899646f3c2f5ce3a1613dd91de8bac",
+      "source_sha": "7c736069ebee5a0e33cb6cb87bc9283919aba59c",
+      "lens_policy_hash": "ed0bf899a331793d5fc2fa1e5e6c5bb53b1c181fa15bec585c1dbfcd2330db5c"
+    }
+  },
+  "estimated_cost_limit_usd": 8,
+  "evaluation": {
+    "every_epoch": true,
+    "max_tokens": 0,
+    "output_mode": "multilabel",
+    "seed": 42,
+    "temperature": 0.0,
+    "threshold": 0.5
+  },
+  "execution": {
+    "checkpoint_steps": 50,
+    "cloud_type": "SECURE",
+    "completion_action": "terminate",
+    "container_disk_gb": 30,
+    "gpu_count": 1,
+    "gpu_type": "NVIDIA A40",
+    "max_compute_hour_usd": 0.6,
+    "max_hours": 12,
+    "minimum_ram_gib": 48,
+    "minimum_vcpus": 8,
+    "minimum_vram_gib": 45,
+    "volume_gb": 140
+  },
+  "model": {
+    "execution_mode": "self_hosted",
+    "hf_repository": "Qwen/Qwen3.8-27B",
+    "hf_revision": "1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0",
+    "id": "Qwen/Qwen3.8-27B",
+    "provider": "runpod"
+  },
+  "ontology_version": "0.40.0",
+  "pricing": {
+    "compute_hour_usd": 0.59,
+    "disk_hour_usd": 0.024,
+    "estimated_hours": 12
+  },
+  "prompt_path": "prompts/multilabel-v1.json",
+  "run_id": "edugraph-20261211-qwen38-27b-ccss-k12-v1",
+  "schema_path": "schemas/dimension-labels-v1.json",
+  "selection": {
+    "final_validation": 0,
+    "train": "all",
+    "train_diagnostic": 0,
+    "validation": "all"
+  },
+  "tracking": {
+    "api_key_secret": "WANDB_API_KEY",
+    "entity": "edugraph-io",
+    "project": "edugraph-classify"
+  },
+  "training": {
+    "alpha": 16,
+    "batch_size": 4,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "early_stop_patience": 1,
+    "epochs": 1,
+    "eps": 1e-08,
+    "expected_target_modules": [
+      "down_proj",
+      "gate_proj",
+      "in_proj_a",
+      "in_proj_b",
+      "in_proj_qkv",
+      "in_proj_z",
+      "k_proj",
+      "o_proj",
+      "out_proj",
+      "q_proj",
+      "up_proj",
+      "v_proj"
+    ],
+    "gradient_checkpointing": true,
+    "learning_rate": 0.0001,
+    "lora_dropout": 0.0,
+    "lr_schedule": "constant",
+    "max_context_tokens": 4096,
+    "max_grad_norm": 1.0,
+    "method": "nf4_qlora_bf16",
+    "micro_batch_size": 1,
+    "objective": "masked_multilabel_v1",
+    "rank": 8,
+    "seed": 42,
+    "train_attn": true,
+    "train_mlp": true,
+    "train_unembed": false,
+    "weight_decay": 0.0
+  }
+}

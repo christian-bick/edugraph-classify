@@ -3,7 +3,6 @@ from __future__ import annotations
 import copy
 import json
 from dataclasses import replace
-from pathlib import Path
 
 import pytest
 
@@ -11,18 +10,14 @@ from edugraph_classify.contracts import LabelSet
 from edugraph_classify.label_lenses import LensCatalog
 from edugraph_classify.multilabel import OBJECTIVE, OutputPolicy, require_generative, uses_multilabel
 from edugraph_classify.ontology import OntologyCatalog
+from test_learning import K12_CATALOG, K12_RECIPE
 
 
 @pytest.fixture(scope="module")
 def semantics():
-    ontology = OntologyCatalog.load("0.37.0")
-    content = (Path(__file__).parent / "fixtures" / "label-lenses-v0.37.0-02.json").read_bytes()
-    dataset = {"repository": "christian-bick/edugraph-exercises", "release": "v0.37.0-02",
-               "revision": "79de01d322c3d4090c0bfb901003bb6311418447", "source_ontology_version": "0.37.0",
-               "lens_catalog": {"path": "label-lenses.json", "sha256": "a464d009cc98accbc8a55daf0512b3a888f98c224b99fe7955ee5afe2ecdb439",
-                                "source_sha": "81625da4c9df9909a1e213c917597fa833466823",
-                                "lens_policy_hash": "c0365efc1ac19049892b9b11cd327cd350b694c1b0fb509575c3d8b72f648913"}}
-    lenses = LensCatalog.from_bytes(content, ontology, dataset)
+    config = json.loads(K12_RECIPE.read_bytes())
+    ontology = OntologyCatalog.load(config["ontology_version"])
+    lenses = LensCatalog.from_bytes(K12_CATALOG.read_bytes(), ontology, config["dataset"])
     return ontology, lenses
 
 

@@ -23,25 +23,28 @@ from test_gcs_artifacts import FakeClient
 
 def recipe():
     config = runpod_config.load_runpod_recipe(RECIPE)
-    config["ontology_version"] = "0.37.0"
-    config["dataset"]["source_ontology_version"] = "0.37.0"
+    config["ontology_version"] = "0.40.0"
+    config["dataset"]["source_ontology_version"] = "0.40.0"
     return config
 
 
-def test_default_config_checks_corrected_fraction_baseline_locally(monkeypatch, capsys):
+def test_default_config_checks_full_k12_reference_locally(monkeypatch, capsys):
     args = cli.build_parser().parse_args(["runpod", "check-config"])
     config = runpod_config.load_runpod_recipe(Path(args.config))
     assert config["training"]["objective"] == "masked_multilabel_v1"
-    assert config["dataset"]["release"] == "v0.37.0-03"
+    assert config["dataset"]["release"] == "v0.40.0-01"
+    assert config["selection"]["train"] == config["selection"]["validation"] == "all"
+    assert "seed" not in config["selection"]
+    assert config["selection"]["train_diagnostic"] == config["selection"]["final_validation"] == 0
     assert config["dataset"]["lens_catalog"]["sha256"] == (
-        "56e405ed3d2b4e99ce449ad21f077017132fe4078782eab2e035b455c5360bde"
+        "7a36e45ad0f18755d6c5c7ab15cc98afb0899646f3c2f5ce3a1613dd91de8bac"
     )
     monkeypatch.setattr(runpod_cli, "load_local_environment",
                         lambda *_: pytest.fail("a local config check tried to load provider credentials"))
     assert cli.main(["runpod", "check-config"]) == 0
     result = json.loads(capsys.readouterr().out)
     assert result["status"] == "valid"
-    assert result["run_id"] == "edugraph-20261205-qwen38-27b-multilabel-fraction-epoch4-v1"
+    assert result["run_id"] == "edugraph-20261211-qwen38-27b-ccss-k12-v1"
     assert result["gpu_fit_verified"] is False
 
 

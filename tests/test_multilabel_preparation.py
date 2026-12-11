@@ -6,7 +6,6 @@ from copy import deepcopy
 from dataclasses import replace
 import hashlib
 import json
-from pathlib import Path
 import sys
 from types import SimpleNamespace as NS
 from unittest.mock import Mock
@@ -20,11 +19,11 @@ from edugraph_classify.label_lenses import load_prepared_lenses
 from edugraph_classify.multilabel import OBJECTIVE, OutputPolicy
 from edugraph_classify.ontology import OntologyCatalog
 from edugraph_classify.prepared_rendering import render_prepared
-from test_learning import ROOT, png, recipe, renderer_factory
+from test_learning import K12_CATALOG, K12_RECIPE, ROOT, png, recipe, renderer_factory
 from test_runpod import Engine, Store
 
 COMMIT = "a" * 40
-CATALOG = Path(__file__).parent / "fixtures" / "label-lenses-v0.37.0-02.json"
+CATALOG = K12_CATALOG
 GOLDS = [
     ["Addition"],
     ["Addition", "ThreeOperands"],
@@ -34,17 +33,10 @@ GOLDS = [
 
 
 def head_recipe(catalog_path="label-lenses.json"):
-    content = CATALOG.read_bytes()
-    snapshot = json.loads(content)
     config = recipe()
     config["run_id"] = "tiny-multilabel-preparation"
-    config["dataset"] = {
-        "repository": snapshot["dataset"]["repository"], "release": "v0.37.0-02",
-        "revision": "79de01d322c3d4090c0bfb901003bb6311418447",
-        "source_ontology_version": "0.37.0", "label_field": "labels",
-        "lens_catalog": {"path": catalog_path, "sha256": hashlib.sha256(content).hexdigest(),
-                         "source_sha": snapshot["source"]["sha"], "lens_policy_hash": snapshot["lens_policy_hash"]},
-    }
+    config["dataset"] = json.loads(K12_RECIPE.read_bytes())["dataset"]
+    config["dataset"]["lens_catalog"]["path"] = catalog_path
     config["training"].update(objective=OBJECTIVE, epochs=2, batch_size=2, max_context_tokens=50000)
     config["evaluation"].update(output_mode="multilabel", max_tokens=0, threshold=.5)
     config["execution"]["checkpoint_steps"] = 1
@@ -86,7 +78,7 @@ def prepare(tmp_path, monkeypatch):
 
 
 def policy_for(prepared):
-    ontology = OntologyCatalog.load("0.37.0")
+    ontology = OntologyCatalog.load(prepared.config["ontology_version"])
     lenses = load_prepared_lenses(prepared.run, prepared.manifest, ontology)
     policy = OutputPolicy.from_mapping(prepared.manifest["multilabel_policy"], ontology)
     return ontology, lenses, policy
@@ -118,7 +110,7 @@ def test_prepare_verify_replay_keep_gold_out_of_inputs_and_pin_masks(prepare, tm
     assert manifest["multilabel_policy"] == policy.to_mapping()
     assert manifest["files_sha256"]["label-lenses.json"] == lenses.sha256
     assert manifest["files_sha256"]["multilabel.json"] == file_sha256(prepared.run / "multilabel.json")
-    assert all("/resolve/79de01d322c3d4090c0bfb901003bb6311418447/" in url for url in prepared.calls)
+    assert all(f"/resolve/{prepared.config['dataset']['revision']}/" in url for url in prepared.calls)
     assert len(policy.labels) == len(ontology.eligible_labels)
     indices = {label: policy.labels.index(label) for label in (
         "Addition", "ThreeOperands", "TwoOperands", "SingleDigitSmallestOperand",

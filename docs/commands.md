@@ -6,7 +6,7 @@ Run commands from the repository root with the locked environment installed. Pre
 
 | Command | Options | Effect |
 | --- | --- | --- |
-| `runpod check-config` | [`--config`] | Validate the local recipe and print its execution and tracking settings. Defaults to the [December 5 lens-aware baseline](../experiments/edugraph-20261205-qwen38-27b-multilabel-fraction-epoch4-v1.json). |
+| `runpod check-config` | [`--config`] | Validate the local recipe and print its execution and tracking settings. Defaults to the [K–12 full-split recipe](../experiments/edugraph-20261211-qwen38-27b-ccss-k12-v1.json). |
 | `runpod prepare` | `--config` [`--runs-root`] | Download pinned public processor and dataset inputs, convert them locally, and write the manifest under the run ID. |
 | `runpod stage` | `--manifest` `--confirm-run-id` [`--env-file`] | Upload the verified prepared bundle to GCS and save its reference to `staged.json`. |
 | `runpod render` | `--manifest` `--image` [`--env-file`] [`--resume-reference`] [`--attempt`] | Read the staged reference and write a local `pod-request.json` for review. |

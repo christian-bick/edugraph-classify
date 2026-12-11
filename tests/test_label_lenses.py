@@ -15,6 +15,7 @@ from edugraph_classify.label_lenses import (
     LensCatalog, LensCatalogError, lens_catalog_pins, load_prepared_lenses,
 )
 from edugraph_classify.ontology import OntologyCatalog
+from test_learning import K12_CATALOG, K12_RECIPE
 
 IRI = "http://edugraph.io/edu/"
 
@@ -269,15 +270,22 @@ def test_prepared_catalog_rejects_resolved_path_escape(tmp_path, monkeypatch):
         load_prepared_lenses(tmp_path, manifest, tiny_ontology())
 
 
-def test_published_release_catalog_validates_against_its_real_ontology():
+def test_historical_catalog_cannot_be_used_with_current_ontology():
     content = (Path(__file__).parent / "fixtures" / "label-lenses-v0.37.0-02.json").read_bytes()
     dataset = {"repository": "christian-bick/edugraph-exercises", "release": "v0.37.0-02",
                "revision": "79de01d322c3d4090c0bfb901003bb6311418447", "source_ontology_version": "0.37.0",
                "lens_catalog": {"path": "label-lenses.json", "sha256": "a464d009cc98accbc8a55daf0512b3a888f98c224b99fe7955ee5afe2ecdb439",
                                 "source_sha": "81625da4c9df9909a1e213c917597fa833466823",
                                 "lens_policy_hash": "c0365efc1ac19049892b9b11cd327cd350b694c1b0fb509575c3d8b72f648913"}}
-    ontology = OntologyCatalog.load("0.37.0")
-    catalog = LensCatalog.from_bytes(content, ontology, dataset)
+    with pytest.raises(LensCatalogError, match="versions must agree"):
+        LensCatalog.from_bytes(content, OntologyCatalog.load("0.40.0"), dataset)
+
+
+def test_published_release_catalog_validates_against_its_real_ontology():
+    config = json.loads(K12_RECIPE.read_bytes())
+    ontology = OntologyCatalog.load(config["ontology_version"])
+    catalog = LensCatalog.from_bytes(K12_CATALOG.read_bytes(), ontology, config["dataset"])
+    assert len(ontology.eligible_labels) == 1_340
     assert len(catalog.lenses) == 12 and len(catalog.members) == 101 and len(catalog.conflicts) == 3
     assert catalog.active_lenses(ontology.labels(["Addition", "ThreeOperands", "TwoDigitLargestOperand"])) == ("largestOperandDigits", "operandCount")
     assert "LargestOperandDigitCount" not in catalog.members

@@ -79,8 +79,10 @@ def execute_self_hosted(manifest_path: Path, code_commit: str, work: Path, engin
     rendered = render_prepared(run, config, examples, renderer)
     schema = json.loads((run / "closed_schema.json").read_text(encoding="utf-8"))
     train = [r for r in examples if r["split"] == "train"]
-    selection = [("validation", [r for r in examples if r["split"] == "validation"]),
-                 ("train_diagnostic", [r for r in train if r["train_diagnostic"]])]
+    selection = [("validation", [r for r in examples if r["split"] == "validation"])]
+    diagnostic = [r for r in train if r["train_diagnostic"]]
+    if diagnostic:
+        selection.append(("train_diagnostic", diagnostic))
     tracker = tracker_factory({**manifest, "execution_observed": runtime_details or {},
         "resume_from": {"run_id": state["source_run_id"], "epoch": state["epoch"], "step": state["step"]}}, resume=recovering)
     started = time.monotonic()

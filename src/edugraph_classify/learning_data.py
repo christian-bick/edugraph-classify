@@ -43,6 +43,27 @@ def safe_relative(value: str) -> str:
     return value
 
 
+def _validate_selection(selection: dict) -> None:
+    if not isinstance(selection, dict):
+        raise ValueError("selection must be an object")
+    for split in ("train", "validation"):
+        size = selection.get(split)
+        if size != "all" and (type(size) is not int or size <= 0 or size % 2):
+            raise ValueError(f"selection.{split} must be 'all' or a positive even integer")
+    diagnostic = selection.get("train_diagnostic")
+    final = selection.get("final_validation", 0)
+    for name, size in (("train_diagnostic", diagnostic), ("final_validation", final)):
+        if type(size) is not int or size < 0 or size % 2:
+            raise ValueError(f"selection.{name} must be a nonnegative even integer")
+    if selection["validation"] == "all" and final:
+        raise ValueError("all official validation rows leave no final_validation complement")
+    if selection["train"] != "all" and diagnostic > selection["train"]:
+        raise ValueError("training diagnostic must be a subset of training")
+    sampled = selection["train"] != "all" or selection["validation"] != "all" or diagnostic
+    if (sampled or "seed" in selection) and type(selection.get("seed")) is not int:
+        raise ValueError("selection.seed must be an integer for sampled cohorts")
+
+
 def load_recipe(path: Path, *, extra_fields: frozenset[str] = frozenset()) -> dict:
     config = json.loads(path.read_text(encoding="utf-8"))
     expected = {"run_id", "dataset", "ontology_version", "prompt_path", "schema_path", "model",
@@ -54,20 +75,13 @@ def load_recipe(path: Path, *, extra_fields: frozenset[str] = frozenset()) -> di
             raise ValueError("dataset and model must use immutable commit revisions")
     if config["dataset"]["label_field"] != "labels" or config["dataset"]["source_ontology_version"] != config["ontology_version"]:
         raise ValueError("dataset labels contract and ontology must match")
-    for section, names in (("selection", ("train", "validation", "train_diagnostic")),
-                           ("training", ("epochs", "batch_size", "rank", "alpha", "max_context_tokens")),
+    _validate_selection(config["selection"])
+    for section, names in (("training", ("epochs", "batch_size", "rank", "alpha", "max_context_tokens")),
                            ("evaluation", () if uses_multilabel(config) else ("max_tokens",))):
         for name in names:
             value = config[section][name]
             if type(value) is not int or value <= 0:
                 raise ValueError(f"{section}.{name} must be a positive integer")
-    final_validation = config["selection"].get("final_validation", 0)
-    if type(final_validation) is not int or final_validation < 0:
-        raise ValueError("selection.final_validation must be a nonnegative integer")
-    if any(config["selection"][k] % 2 for k in ("train", "validation", "train_diagnostic")) or final_validation % 2:
-        raise ValueError("balanced question/solution cohorts require even counts")
-    if config["selection"]["train_diagnostic"] > config["selection"]["train"]:
-        raise ValueError("training diagnostic must be a subset of training")
     if set(config["pricing"]) != {"compute_hour_usd", "disk_hour_usd", "estimated_hours"}:
         raise ValueError("pricing must specify Runpod compute, disk, and estimated hours")
     for value in (*config["pricing"].values(), config["estimated_cost_limit_usd"], config["training"]["learning_rate"]):
@@ -123,6 +137,42 @@ def select_cohort(rows: list[dict], count: int, seed: int) -> list[dict]:
     return sorted(selected, key=lambda row: row["file_name"])
 
 
+def _selection_policy(selection: dict) -> str:
+    sampled = "SHA256(seed:opaque_filename) within equally weighted question/solution strata"
+    parts = []
+    for split in ("train", "validation"):
+        policy = "all official rows in opaque filename order" if selection[split] == "all" else sampled
+        parts.append(f"{split}: {policy}")
+    parts.append(f"train_diagnostic: {sampled} from train using selection.seed + 1" if selection["train_diagnostic"] else
+                 "train_diagnostic: disabled")
+    parts.append(f"final_validation: {sampled} from the official validation complement using selection.seed + 2, excluded from checkpoint selection"
+                 if selection.get("final_validation") else "final_validation: disabled")
+    return ". ".join(parts) + "."
+
+
+def _verify_full_cohorts(manifest: dict, examples: list[dict], full_metadata: dict[str, list[dict]]) -> None:
+    """Compare the final prepared rows with the official metadata independently of selection."""
+    selection = manifest["recipe"]["selection"]
+    expected_counts = {split: selection[split] for split in ("train", "validation")}
+    expected_counts["final_validation"] = selection.get("final_validation", 0)
+    for split, metadata in full_metadata.items():
+        expected = sorted((f"{split}/{row['file_name']}", row["file_name"], row["solution"]) for row in metadata)
+        actual = [(row["id"], row["file_name"], row["solution"]) for row in examples if row["split"] == split]
+        if not expected or actual != expected:
+            raise ValueError(f"prepared {split} must include every official row exactly once in filename order")
+        if len(metadata) != manifest["metadata_rows_validated"][split]:
+            raise ValueError(f"official {split} metadata count differs from the manifest")
+        expected_counts[split] = len(metadata)
+    if len({row["id"] for row in examples}) != len(examples):
+        raise ValueError("prepared source IDs must be unique across cohorts")
+    if (Counter(row["split"] for row in examples) != Counter(expected_counts) or
+            manifest["cohort_counts"] != expected_counts or manifest["selected_images_validated"] != len(examples)):
+        raise ValueError("prepared cohort counts differ from the selected inputs")
+    diagnostic = [row for row in examples if row["train_diagnostic"]]
+    if len(diagnostic) != selection["train_diagnostic"] or any(row["split"] != "train" for row in diagnostic):
+        raise ValueError("training diagnostic differs from the selected inputs")
+
+
 def conflicting_duplicate_images(examples: list[dict], lenses=None) -> list[dict]:
     """Flag identical train images with distinct explicit gold sets without changing either row."""
     groups = {}
@@ -175,6 +225,8 @@ def prepare_learning(config: dict, root: Path, run: Path, processor: Path, code_
 
 def _write_prepared_run(config: dict, root: Path, run: Path, processor: Path, code_commit: str,
                         fetch, capabilities: dict, renderer_factory, runtime_packages) -> dict:
+    selection = config["selection"]
+    _validate_selection(selection)
     validate_supervision(config)
     catalog = OntologyCatalog.load(config["ontology_version"])
     run.mkdir()
@@ -206,20 +258,27 @@ def _write_prepared_run(config: dict, root: Path, run: Path, processor: Path, co
     renderer = renderer_factory(run / "processor", prompt)
     (run / "chat_template.jinja").write_text(renderer.export_template(), encoding="utf-8")
     (run / "images").mkdir()
-    final_validation = config["selection"].get("final_validation", 0)
+    final_validation = selection.get("final_validation", 0)
+    full_metadata = {}
     counts, selected = {}, []
     for split in ("train", "validation"):
         content = fetch(f"{base}/{split}/metadata.jsonl")
         (run / f"{split}-metadata.jsonl").write_bytes(content)
         rows = metadata_rows(content, catalog)
         counts[split] = len(rows)
-        cohort = select_cohort(rows, config["selection"][split], config["selection"]["seed"])
+        if selection[split] == "all":
+            if not rows:
+                raise ValueError(f"official {split} split is empty")
+            full_metadata[split] = rows
+            cohort = sorted(rows, key=lambda row: row["file_name"])
+        else:
+            cohort = select_cohort(rows, selection[split], selection["seed"])
         selected.extend({**row, "split": split} for row in cohort)
         if split == "validation" and final_validation:
             chosen = {row["file_name"] for row in cohort}
             remaining = [row for row in rows if row["file_name"] not in chosen]
             selected.extend({**row, "split": "final_validation"} for row in
-                            select_cohort(remaining, final_validation, config["selection"]["seed"] + 2))
+                            select_cohort(remaining, final_validation, selection["seed"] + 2))
 
     def convert(row):
         source_split = "validation" if row["split"] == "final_validation" else row["split"]
@@ -256,9 +315,11 @@ def _write_prepared_run(config: dict, root: Path, run: Path, processor: Path, co
         raise ValueError("identical image bytes cross selection and final validation cohorts")
     train = [row for row in examples if row["split"] == "train"]
     validation = [row for row in examples if row["split"] == "validation"]
-    diagnostic = select_cohort(train, config["selection"]["train_diagnostic"], config["selection"]["seed"] + 1)
+    diagnostic = (select_cohort(train, selection["train_diagnostic"], selection["seed"] + 1)
+                  if selection["train_diagnostic"] else [])
+    diagnostic_ids = {row["id"] for row in diagnostic}
     for row in examples:
-        row["train_diagnostic"] = row["id"] in {v["id"] for v in diagnostic}
+        row["train_diagnostic"] = row["id"] in diagnostic_ids
     write_json(run / "examples.json", examples)
     final = [row for row in examples if row["split"] == "final_validation"]
     sampling = validation + diagnostic
@@ -279,7 +340,7 @@ def _write_prepared_run(config: dict, root: Path, run: Path, processor: Path, co
         "duplicate_image_counts": {split: sum(n - 1 for n in Counter(r["image_sha256"] for r in examples if r["split"] == split).values()) for split in ("train", "validation", "final_validation")},
         "training_data_conflicts": conflicting_duplicate_images(examples, lenses),
         "split_policy": "Official train/validation split preserved; byte overlap checked on selected images. Public metadata has no task-group identity; semantic independence is not established.",
-        "selection_policy": "SHA256(seed:opaque_filename) within equally weighted question/solution strata; optional final_validation comes only from the official-validation complement and is excluded from checkpoint selection.",
+        "selection_policy": _selection_policy(selection),
         "cohort_counts": {split: sum(r["split"] == split for r in examples) for split in ("train", "validation", "final_validation")},
         "optimizer_steps": math.ceil(len(train) / config["training"]["batch_size"]) * config["training"]["epochs"],
         "token_budget": {"train": training_tokens, "prefill": prefill_tokens, "sample": output_tokens},
@@ -295,6 +356,8 @@ def _write_prepared_run(config: dict, root: Path, run: Path, processor: Path, co
                         train_lens_counts={name: sum(name in row["active_lenses"] for row in train)
                                            for name in lenses.lenses})
         manifest["template_export"] = "Encoder prompt provenance only; this checkpoint requires its multilabel head and cannot use a text-generation server."
+    if full_metadata:
+        _verify_full_cohorts(manifest, examples, full_metadata)
     write_json(run / "manifest.json", manifest)
     return manifest
 
@@ -313,8 +376,16 @@ def verify_prepared(path: Path, code_commit: str) -> tuple[dict, list[dict]]:
             raise ValueError("prepared artifact hash changed or path escaped run directory")
     if manifest["recipe"] != json.loads((path.parent / "recipe.json").read_text(encoding="utf-8")):
         raise ValueError("manifest recipe differs from its hashed prepared copy")
-    if uses_multilabel(manifest["recipe"]):
+    # Historical benchmark source manifests may only contain inference controls.
+    selection = manifest["recipe"].get("selection")
+    full_splits = [split for split in ("train", "validation")
+                   if isinstance(selection, dict) and selection.get(split) == "all"]
+    if full_splits:
+        _validate_selection(selection)
+    multilabel = uses_multilabel(manifest["recipe"])
+    if full_splits or multilabel:
         ontology = OntologyCatalog.load(manifest["recipe"]["ontology_version"])
+    if multilabel:
         lenses = load_prepared_lenses(path.parent, manifest, ontology)
         policy_path = path.parent / "multilabel.json"
         if "multilabel.json" not in manifest["files_sha256"]:
@@ -324,4 +395,12 @@ def verify_prepared(path: Path, code_commit: str) -> tuple[dict, list[dict]]:
                 policy.lens_catalog_sha256 != lenses.sha256 or
                 policy.threshold != manifest["recipe"]["evaluation"]["threshold"]):
             raise ValueError("prepared multilabel policy differs from its pinned inputs")
-    return manifest, json.loads((path.parent / "examples.json").read_text(encoding="utf-8"))
+    examples = json.loads((path.parent / "examples.json").read_text(encoding="utf-8"))
+    if full_splits:
+        required = {"recipe.json", "examples.json", *(f"{split}-metadata.jsonl" for split in full_splits)}
+        if not required.issubset(manifest["files_sha256"]):
+            raise ValueError("full-split selection must hash the recipe, examples and official metadata")
+        full_metadata = {split: metadata_rows((path.parent / f"{split}-metadata.jsonl").read_bytes(), ontology)
+                         for split in full_splits}
+        _verify_full_cohorts(manifest, examples, full_metadata)
+    return manifest, examples
