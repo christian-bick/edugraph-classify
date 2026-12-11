@@ -13,13 +13,13 @@ The first classifier trained on CCSS K–12 will establish the reference score f
 
 The December 5 run supplies the lens-aware training objective, checkpoint-selection rule, full-vocabulary predictor and evaluator. Its 95/128 result belongs to the historical K–6 experiment. [December checkpoint record](../history/artifacts/2026-12-05-lens-aware-checkpoint.md) · [Training policy](../runpod-training.md#pinned-training-policy) · [Scoring rules](../evaluation.md)
 
-The K–12 recipe pins ontology `0.40.0` and requests both official splits in full. Full-split preparation reads every metadata row directly. Validation contains 681 question and 681 solution images. [K–12 recipe](../../experiments/edugraph-20261211-qwen38-27b-ccss-k12-v1.json) · [Preparation and verification](../../src/edugraph_classify/learning_data.py)
+The K–12 recipe pins ontology `0.40.0` and requests both official splits in full. Full-split preparation reads every metadata row directly. Validation contains 681 question and 681 solution images. [K–12 recipe](../../experiments/edugraph-20261211-qwen38-27b-ccss-k12-epoch2-v1.json) · [Preparation and verification](../../src/edugraph_classify/learning_data.py)
 
 ## Release-to-assessment pipeline
 
 | Stage | Action | Output |
 | --- | --- | --- |
-| 1. Check the run | Run `runpod check-config` for the pinned K–12 recipe. It uses `masked_multilabel_v1`, threshold 0.5 and one fresh epoch. Review the budget before launch. | K–12 recipe and lockfile. |
+| 1. Check the run | Run `runpod check-config` for the pinned K–12 recipe. It uses `masked_multilabel_v1`, threshold 0.5 and two epochs in a single fresh run. Review the budget before launch. | K–12 recipe and lockfile. |
 | 2. Prepare the official splits | Run `runpod prepare` with the K–12 recipe. Verify the catalog, render and hash the images, and check train/validation overlap. Compare prepared IDs directly with each official metadata file and require exact coverage. | Manifest with all 6,002 train IDs and all 1,362 validation IDs, image hashes and rendered context lengths. |
 | 3. Check release compatibility | Verify the new ordered head has 1,340 eligible labels and exercise the supervision and checkpoint checks on the new pins. Start a fresh K–12 head. The December head has 1,311 columns and its resume identity binds its ontology, catalog and output order. | Passing local checks and a worker image matching the prepared commit. |
 | 4. Train and validate | After authorization, stage and launch the run. At each evaluated epoch, score the entire official validation split. Apply the existing checkpoint rule of lens-aware exact match, then micro-F1. | Selected checkpoint, epoch and full-validation predictions. |

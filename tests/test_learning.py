@@ -21,7 +21,7 @@ from edugraph_classify.qwen_rendering import IMAGE_MARKER, QwenVisionRenderer, f
 
 ROOT = Path(__file__).resolve().parents[1]
 RECIPE = ROOT / "experiments/edugraph-20261002-qwen38-27b-runpod-full-a40-v1.json"
-K12_RECIPE = ROOT / "experiments/edugraph-20261211-qwen38-27b-ccss-k12-v1.json"
+K12_RECIPE = ROOT / "experiments/edugraph-20261211-qwen38-27b-ccss-k12-epoch2-v1.json"
 K12_CATALOG = ROOT / "tests/fixtures/label-lenses-v0.40.0-01.json"
 GOLD = {"areas": ["Addition"], "scopes": [], "abilities": []}
 

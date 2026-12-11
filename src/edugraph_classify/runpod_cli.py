@@ -15,7 +15,7 @@ from .providers.runpod import RunpodClient, public_status, require_secure, check
 from .runpod_config import RUNTIME_PACKAGES, load_runpod_recipe, pod_request, manifest_identity
 from .self_hosted_run import verify_resume
 
-DEFAULT_RECIPE = "experiments/edugraph-20261211-qwen38-27b-ccss-k12-v1.json"
+DEFAULT_RECIPE = "experiments/edugraph-20261211-qwen38-27b-ccss-k12-epoch2-v1.json"
 
 
 def add_runpod_parser(commands):

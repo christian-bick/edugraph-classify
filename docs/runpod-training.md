@@ -1,6 +1,6 @@
 # Runpod Secure training with W&B
 
-The K–12 recipe applies the December 5 lens-aware method to both full official splits. Its worker trains a LoRA adapter and a classification head that must be loaded together. The October text-generation workflow remains available for historical recipes. [K–12 recipe](../experiments/edugraph-20261211-qwen38-27b-ccss-k12-v1.json) · [December checkpoint](history/artifacts/2026-12-05-lens-aware-checkpoint.md) · [K–12 adoption pipeline](plan/ccss-k12-dataset.md)
+The K–12 recipe applies the December 5 lens-aware method to both full official splits. Its worker trains a LoRA adapter and a classification head that must be loaded together. The October text-generation workflow remains available for historical recipes. [K–12 recipe](../experiments/edugraph-20261211-qwen38-27b-ccss-k12-epoch2-v1.json) · [December checkpoint](history/artifacts/2026-12-05-lens-aware-checkpoint.md) · [K–12 adoption pipeline](plan/ccss-k12-dataset.md)
 
 ## Pinned training policy
 
@@ -55,12 +55,12 @@ W&B receives pinned configuration, losses, gradient norms, generated-validation 
 
 ## Local preparation and explicit launch
 
-For K–12, use the [full-split recipe](../experiments/edugraph-20261211-qwen38-27b-ccss-k12-v1.json). In its `selection` section, `train` and `validation` are both `"all"`. Preparation enumerates the released rows in filename order and verifies their IDs against the metadata. Both `train_diagnostic` and `final_validation` are zero. Older numeric recipes retain their seeded, view-balanced selections. [K–12 measurement plan](plan/ccss-k12-dataset.md)
+For K–12, use the [full-split recipe](../experiments/edugraph-20261211-qwen38-27b-ccss-k12-epoch2-v1.json). In its `selection` section, `train` and `validation` are both `"all"`. Preparation enumerates the released rows in filename order and verifies their IDs against the metadata. Both `train_diagnostic` and `final_validation` are zero. Older numeric recipes retain their seeded, view-balanced selections. [K–12 measurement plan](plan/ccss-k12-dataset.md)
 
-The K–12 recipe budgets one fresh epoch on an A40. Its 12-hour estimate uses the December pricing assumptions and needs review before launch. A new experiment needs its own run ID, release pins and budget. Commit the recipe and any code or lockfile changes together, then prepare from that clean checkout.
+The first K–12 training run starts fresh and trains two epochs on one A40. It scores all 1,362 validation images before training and after each epoch. Its 24-hour allowance uses the December planning rates of $0.59/hour for compute and $0.024/hour for disk, or $14.74 if it uses the full allowance. The launcher checks the allocated compute rate against a $0.60/hour ceiling. Commit the recipe and any code or lockfile changes together, then prepare from that clean checkout.
 
 ```powershell
-$runId = 'edugraph-20261211-qwen38-27b-ccss-k12-v1'
+$runId = 'edugraph-20261211-qwen38-27b-ccss-k12-epoch2-v1'
 $recipe = "experiments/$runId.json"
 uv sync --locked --group training
 uv run --no-sync edugraph-classify runpod check-config --config $recipe

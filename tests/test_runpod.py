@@ -32,6 +32,7 @@ def test_default_config_checks_full_k12_reference_locally(monkeypatch, capsys):
     args = cli.build_parser().parse_args(["runpod", "check-config"])
     config = runpod_config.load_runpod_recipe(Path(args.config))
     assert config["training"]["objective"] == "masked_multilabel_v1"
+    assert config["training"]["epochs"] == 2
     assert config["dataset"]["release"] == "v0.40.0-01"
     assert config["selection"]["train"] == config["selection"]["validation"] == "all"
     assert "seed" not in config["selection"]
@@ -44,7 +45,7 @@ def test_default_config_checks_full_k12_reference_locally(monkeypatch, capsys):
     assert cli.main(["runpod", "check-config"]) == 0
     result = json.loads(capsys.readouterr().out)
     assert result["status"] == "valid"
-    assert result["run_id"] == "edugraph-20261211-qwen38-27b-ccss-k12-v1"
+    assert result["run_id"] == "edugraph-20261211-qwen38-27b-ccss-k12-epoch2-v1"
     assert result["gpu_fit_verified"] is False
 
 
