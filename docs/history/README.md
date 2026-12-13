@@ -19,6 +19,7 @@ Each numbered chapter describes one lasting change in classifier design, archite
 | Which model, ontology and application versions served each release? | [October 22 · First 27B defaults](artifacts/2026-10-22-imagine-rollout.md) · [October 26 · K–6 replacement](artifacts/2026-10-26-imagine-k6-rollout.md) |
 | Which K–6 run established the lens-aware method? | [December 5 · Corrected fraction annotations and selection results](004-lens-aware-classifier.md#december-5-k6-result) |
 | Which model established the full K–12 validation reference? | [December 13 · Adapter and classifier head, measurements and publication receipt](artifacts/2026-12-13-k12-baseline.md) |
+| What changed after K–12 GGUF conversion and quantization? | [December 13 · Matched H100 validation and Imagine response check](artifacts/2026-12-13-k12-gguf-validation.md) |
 
 ## Archive a completed plan
 
