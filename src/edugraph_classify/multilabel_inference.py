@@ -87,10 +87,9 @@ class MultilabelPredictor:
         return json.loads(self.predict_record(image)["text"])
 
 
-def load_predictor(model_dir: Path, engine_factory=None,
-                   renderer_factory=QwenVisionRenderer.load) -> MultilabelPredictor:
-    """Verify a selected export before any model download or GPU allocation."""
-    directory = Path(model_dir).resolve()
+def verify_multilabel_export(directory: Path) -> tuple[dict, OutputPolicy, int]:
+    """Verify the native export before inference or conversion to a serving format."""
+    directory = Path(directory).resolve()
     manifest = _json(_local_file(directory, "manifest.json"))
     if not isinstance(manifest, dict) or not uses_multilabel(manifest.get("recipe", {})):
         raise ValueError("local multilabel inference requires a masked multilabel model export")
@@ -121,13 +120,21 @@ def load_predictor(model_dir: Path, engine_factory=None,
         raise ValueError("model export base revision must be an immutable commit")
     for name in ("classifier_head.safetensors", POLICY_FILE, "adapter_config.json", "adapter_model.safetensors"):
         _local_file(directory, "adapter/" + name)
-    adapter = directory / "adapter"
-    _verify_adapter(adapter, policy, model, hidden_size)
+    _verify_adapter(directory / "adapter", policy, model, hidden_size)
+    return manifest, policy, hidden_size
+
+
+def load_predictor(model_dir: Path, engine_factory=None,
+                   renderer_factory=QwenVisionRenderer.load) -> MultilabelPredictor:
+    """Verify a selected export before any model download or GPU allocation."""
+    directory = Path(model_dir).resolve()
+    manifest, policy, _ = verify_multilabel_export(directory)
+    config = manifest["recipe"]
     prompt, schema = _json(directory / "prompt.json"), _json(directory / "closed_schema.json")
     renderer = renderer_factory(directory / "processor", prompt)
     if engine_factory is None:
         from .multilabel_training import load_multilabel
         engine_factory = load_multilabel
     engine = engine_factory(manifest, renderer)
-    engine.load_adapter(adapter)
+    engine.load_adapter(directory / "adapter")
     return MultilabelPredictor(engine, renderer, config, policy, schema)

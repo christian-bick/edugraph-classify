@@ -8,7 +8,7 @@ Use this contract to select a checkpoint, compare serving candidates, or interpr
 
 Record the hypothesis, official split, example IDs, image hashes, views and intended use of each cohort. For a sampled cohort, also record the selection seed. For a full-split measurement, verify exactly one saved prediction for every official metadata ID. Keep every rendering of the same underlying task in one split. Use the supported task identity where available. If a release supplies only image identities, report the limits on task independence. Equal label sets and filename patterns do not establish group identity.
 
-The first K–12 reference measures the selected checkpoint on the complete official validation split. Report it as a validation score and record the epoch and selection rule. Grade and view breakdowns describe the same scored rows. [K–12 measurement plan](plan/ccss-k12-dataset.md)
+The first K–12 reference measures the selected checkpoint on the complete official validation split. Report it as a validation score and record the epoch and selection rule. Grade and view breakdowns describe the same scored rows. [K–12 reference and grade-band mapping](history/artifacts/2026-12-13-k12-baseline.md)
 
 For studies that claim an independent final assessment, reserve those examples before selecting or tuning the model. Once their errors influence a decision, reuse measures regression for that decision. The October A40 run scored 181/250 on its original final assessment. Later methods motivated by those 250 images need fresh confirmation. [A40 run record](history/artifacts/2026-10-03-runpod-a40-training.md)
 

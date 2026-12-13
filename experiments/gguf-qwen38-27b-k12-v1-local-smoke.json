@@ -1,0 +1,100 @@
+{
+  "base_model": {
+    "repository": "Qwen/Qwen3.8-27B",
+    "revision": "1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0"
+  },
+  "classifier_files_sha256": {
+    "gguf_export.py": "8752136d5750f0f5df511018269684ad0607fedd585ab66fe27202aa5f87c977",
+    "inference_benchmark.py": "191b93f802622ec0c93dcc207cb3295394e5c7c9ce9f3d3654fd2fdcceb45678",
+    "multilabel_gguf.py": "366e120c255030b553faa73c5a5278d0a2b471600999a65194dd7bd07e6d854f",
+    "multilabel_head.py": "7aeb14bd0118f4bcea50d9d1703a2a868275e2b9e11442c723fbff8dfdb92eaa",
+    "multilabel_inference.py": "125b2a071543fafad427acf3571d020caadf77a4652d96eaaec9ce841ae40708",
+    "qwen_rendering.py": "aa233f85461f9b7243d87940f770b6be1e9693dc35b12d9b53ef6ba5c92240e4"
+  },
+  "dataset_revision": "745936e690348c90dc1880035b1ab0cf18064bdc",
+  "date": "2026-12-13",
+  "files": {
+    "mmproj-BF16.gguf": {
+      "sha256": "f38eda26dfb4434cf5497d532154469ed05d0f33c52711ac15cc89896630a3e7",
+      "size": 931145664
+    },
+    "model-BF16.gguf": {
+      "sha256": "48d29fbd2a78f93a24c778c947a5cb9638cc40b376ef2acf78bcc2b3d8af011b",
+      "size": 53808281888
+    },
+    "model-Q4_K_M.gguf": {
+      "sha256": "6ed875e445fd1a924ea5fb9d0ba3abfa87428cbd7887eac2eb2dfe1261cea1a1",
+      "size": 16547399968
+    },
+    "source/adapter/classifier_head.safetensors": {
+      "sha256": "6663eafeebe77c5cc323f2df153073dfadbc216614d2a323e6b8fe0008e77f35",
+      "size": 27448712
+    }
+  },
+  "full_validation_completed": false,
+  "imagine_compatibility_verified": false,
+  "local_export_sha256": "1b3d2a31e8663f00fd41808554f21d8402bcfbe14ff1d4f75f97e6c3eab2cce5",
+  "merge": {
+    "build_script_sha256": "3d02a77e608ec875d719fa97c161243c3de734be82101cb14eef691c053ff4d1",
+    "method": "PEFT safe_merge per linear layer, FP32 adapter delta cast to BF16 before addition",
+    "target_modules": 496,
+    "weight_shards": 18
+  },
+  "native_predictions_sha256": "8f24dfceaa62928d7b04ca6ef4a9cc13b62e4e3015899e11e26ac0ee9c3cf5eb",
+  "native_repository": "christian-bick/EduGraph-Classifier-Qwen3.8-27B",
+  "native_revision": "ba3b86bb338b40a25d79fcd96ebbbd92bb21d9b4",
+  "ontology_version": "0.40.0",
+  "output_policy_sha256": "db416351d4fff097aa1bb1ad8b191710e50a3707e81f464d8ea80c5cfc33e1ec",
+  "runtime": {
+    "device": "CPU",
+    "embd_normalize": -1,
+    "endpoint": "/v1/embeddings",
+    "llama_cpp_commit": "0faee5004297c3bcfa40b7bf11750127b8c1fd7d",
+    "llama_server_sha256": "a7674cf9cf5156cdcc40553148067d6144140661ee500d26627609c19542abc2",
+    "max_context_tokens": 4096,
+    "os": "Windows x86_64",
+    "parallel": 1,
+    "pooling": "last",
+    "precision": "Q4_K_M",
+    "prompt_template": "native",
+    "threshold": 0.5,
+    "ubatch_size": 512
+  },
+  "source_model_sha256": "2ceeb150e0d737c6c863dce7484699ee99b4dc74c4cca90653a572ec4b7cbb1f",
+  "status": "local_smoke_only",
+  "tested_images": [
+    {
+      "candidate_assessed_match": true,
+      "elapsed_seconds": 10.61,
+      "id": "validation/arithmetic-ops-four/2-NBT-B-6-four-addends-96418dcd_arithmetic-ops-four_operations-vertical-inversion_inst-0_mode-S.png",
+      "image_sha256": "0bc195c2bdc9ba89fc8c59ac372ca1545c8c2b26c9cae1b2f9094c65c6f08187",
+      "native_assessed_match": true,
+      "prompt_tokens": 131,
+      "raw_delta": {
+        "added": [],
+        "dropped": [
+          "ThreeDigitDividend"
+        ]
+      },
+      "report_sha256": "e6b865f44aa77e84192076cb841e3638544e01e8d55b55ab7e3e3c98cc6be73c",
+      "smoke_input": "shortest"
+    },
+    {
+      "candidate_assessed_match": true,
+      "elapsed_seconds": 40.984,
+      "id": "validation/integer-add-subtract-strategies/1-OA-C-6-addition-near-doubles-ec3d8e77_integer-add-subtract-strategies_operations-add-subtract-strategy-understanding_inst-0_mode-Q.png",
+      "image_sha256": "89ada3dee2d78bd708a9df1dcb7e7daa1ce42686f9ccd80ab95948cc5db520f3",
+      "native_assessed_match": true,
+      "prompt_tokens": 525,
+      "raw_delta": {
+        "added": [
+          "SingleDigitDividend",
+          "SingleDigitDivisor"
+        ],
+        "dropped": []
+      },
+      "report_sha256": "d90d9f37cee08a3e5ae5d86d480c6a16e8e73259a932ac18d8585808a1d93eb9",
+      "smoke_input": "model_card_example"
+    }
+  ]
+}

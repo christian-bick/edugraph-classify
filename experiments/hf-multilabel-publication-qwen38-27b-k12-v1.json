@@ -1,0 +1,124 @@
+{
+  "anonymous_verification": "passed",
+  "code_commit": "9a6da76b8705ab3495e4d63ebebf30b00af716b9",
+  "dataset_revision": "745936e690348c90dc1880035b1ab0cf18064bdc",
+  "files": {
+    "LICENSE": {
+      "sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a",
+      "size": 11544
+    },
+    "README.md": {
+      "sha256": "4ba1be60ed0964c360f251e65068872ff7429ba705fc581da4a5a1839acc46b4",
+      "size": 7959
+    },
+    "adapter/adapter_config.json": {
+      "sha256": "891695c8a2e0d4b9662511bf3675b9d9302aacb3109c3a0a01172722e85c5317",
+      "size": 1271
+    },
+    "adapter/adapter_model.safetensors": {
+      "sha256": "60799c1c87bf3640bbf9e2545630606b8226b1f0c6f198d080a1c78df1b1ccb5",
+      "size": 233605480
+    },
+    "adapter/classifier_head.safetensors": {
+      "sha256": "6663eafeebe77c5cc323f2df153073dfadbc216614d2a323e6b8fe0008e77f35",
+      "size": 27448712
+    },
+    "adapter/multilabel.json": {
+      "sha256": "f673b5fc45edfc742a713d720b65770dcf571a23694d934b9fc6ff1c15998e07",
+      "size": 102065
+    },
+    "chat_template.jinja": {
+      "sha256": "519a0ca768d9fcc99c1f3276fbf63e95001840d2572dffdb6313fe15fc9b98eb",
+      "size": 9736
+    },
+    "closed_schema.json": {
+      "sha256": "a9d062bf3cb278efd625abff20b9cef2f56cc81e3ffdf1201198956a30c59966",
+      "size": 43995
+    },
+    "evaluation.json": {
+      "sha256": "b0efbc0cb22419fd5d41a7a983f2b913eeadd500df0323c39fa6aeeeb03406e9",
+      "size": 6449
+    },
+    "example.json": {
+      "sha256": "726dd85a69ea278b71ced2054b25e807840a1287a5d6e7690f08e81c36be7dd8",
+      "size": 1136
+    },
+    "label-lenses.json": {
+      "sha256": "7a36e45ad0f18755d6c5c7ab15cc98afb0899646f3c2f5ce3a1613dd91de8bac",
+      "size": 8963
+    },
+    "manifest.json": {
+      "sha256": "d4c4df8be33253f0bc2e8fabd70a0cbec6423ce8417378f2c3089684a696ce63",
+      "size": 117997
+    },
+    "multilabel.json": {
+      "sha256": "ee7b4a2e73e700bd925d7339fe09e8822010f1a8c722784538773045648ae79a",
+      "size": 107437
+    },
+    "processor/chat_template.jinja": {
+      "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041",
+      "size": 8952
+    },
+    "processor/config.json": {
+      "sha256": "191e0af232104ed8b65258cf3fb2b842e288008baca7633c11b82a1ac7203aab",
+      "size": 4312
+    },
+    "processor/merges.txt": {
+      "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+      "size": 3353259
+    },
+    "processor/preprocessor_config.json": {
+      "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+      "size": 390
+    },
+    "processor/tokenizer.json": {
+      "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3",
+      "size": 12809320
+    },
+    "processor/tokenizer_config.json": {
+      "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27",
+      "size": 17928
+    },
+    "processor/video_preprocessor_config.json": {
+      "sha256": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13",
+      "size": 385
+    },
+    "processor/vocab.json": {
+      "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+      "size": 6722759
+    },
+    "prompt.json": {
+      "sha256": "7582e08fb7adfb7012e9362f7b8c9067b62e3c181bdbb45664b763c8e3d05d7f",
+      "size": 357
+    },
+    "provenance.json": {
+      "sha256": "0d27cc020af43461f7169631d3dce1a9b9b8027d1014440c8b21336eb3e9d186",
+      "size": 5350
+    },
+    "result.json": {
+      "sha256": "6e3e142f8e11a65a78778447ef06ba1d379c4b41538ab026faaa8145963dc665",
+      "size": 435
+    },
+    "schema.json": {
+      "sha256": "ff8dd8862e9b105e09c34dde7a25bd90f26f32636498dc12330e1576dffeb16b",
+      "size": 723
+    }
+  },
+  "format": "NF4 base at load time, language LoRA adapter and FP32 multilabel classification head",
+  "license": "apache-2.0",
+  "model_card": "https://huggingface.co/christian-bick/EduGraph-Classifier-Qwen3.8-27B/blob/ba3b86bb338b40a25d79fcd96ebbbd92bb21d9b4/README.md",
+  "ontology_version": "0.40.0",
+  "repository": "christian-bick/EduGraph-Classifier-Qwen3.8-27B",
+  "revision": "ba3b86bb338b40a25d79fcd96ebbbd92bb21d9b4",
+  "source_manifest_sha256": "4a94fe324a0e98a34650b7cedd11827a02556efaeb184e76421e3ced834634af",
+  "source_model_sha256": "2ceeb150e0d737c6c863dce7484699ee99b4dc74c4cca90653a572ec4b7cbb1f",
+  "tag": "k12-v1",
+  "validation": {
+    "aggregation": "gold-active lenses with all unlensed labels",
+    "exact": 1153,
+    "micro_f1": 0.9881593927893738,
+    "n": 1362,
+    "raw_exact_set_match": 0.0,
+    "split": "validation"
+  }
+}

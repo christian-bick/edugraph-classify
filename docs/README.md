@@ -1,15 +1,15 @@
 # Classifier contributor guide
 
-A release of the dataset supplies atomic task images, explicit gold labels, and official splits. The pinned ontology supplies eligible labels and relations. This repository converts those inputs to training and evaluation records, trains a checkpoint, compares its predictions with serving exports, and prepares model artifacts for publication. The Imagine server and web repositories own deployment and browser cutover. [Dataset contract](upstream-dataset.md) · [Ontology contract](upstream-ontology.md) · [Model to production](model-to-production.md)
+A release of the dataset supplies atomic task images, explicit gold labels, and official splits. The pinned ontology supplies eligible labels and relations. This repository converts those inputs to training and evaluation records, trains a classifier, compares its predictions with serving exports, and prepares model artifacts for publication. The Imagine server and web repositories own deployment and browser cutover. [Dataset contract](upstream-dataset.md) · [Ontology contract](upstream-ontology.md) · [Model to production](model-to-production.md)
 
 ## Choose a task
 
 | Task | Read first | First check |
 | --- | --- | --- |
-| Adopt a dataset or ontology release | [CCSS K–12 migration plan](plan/ccss-k12-dataset.md), [dataset contract](upstream-dataset.md), [ontology contract](upstream-ontology.md) | Check immutable release pins, label fields, lens supervision, eligibility, and atomic-task grouping. Exercise [ingestion tests](../tests/test_learning.py) and [ontology tests](../tests/test_ontology.py). |
+| Adopt a dataset or ontology release | [Dataset contract](upstream-dataset.md), [ontology contract](upstream-ontology.md), [K–12 migration](history/005-full-split-k12.md) | Check immutable release pins, label fields, lens supervision, eligibility, and atomic-task grouping. Exercise [ingestion tests](../tests/test_learning.py) and [ontology tests](../tests/test_ontology.py). |
 | Change a prompt, output schema, or image rendering | [Training policy](runpod-training.md#pinned-training-policy), [ontology contract](upstream-ontology.md) | Exercise `tests/test_contracts.py` and `tests/test_prepared_rendering.py` against the pinned model inputs. |
 | Prepare training or change the worker image | [Runpod training](runpod-training.md), [container images](container-images.md), [experiment preparation skill](../.agents/skills/prepare-classifier-experiment/SKILL.md) | Run `edugraph-classify runpod check-config --config <recipe>`. Match the image build revision to the prepared manifest before launch. |
-| Investigate a difference between the training checkpoint and serving export | [Evaluation rules and audit](evaluation.md), [evaluation review skill](../.agents/skills/review-classifier-evaluation/SKILL.md), [inference benchmark](runpod-inference-benchmark.md) | Check validation IDs and artifact hashes before comparing predictions. |
+| Investigate a difference between the trained model and serving export | [Evaluation rules and audit](evaluation.md), [evaluation review skill](../.agents/skills/review-classifier-evaluation/SKILL.md), [inference benchmark](runpod-inference-benchmark.md) | Check validation IDs and artifact hashes before comparing predictions. |
 | Publish a GGUF or hand off to Imagine | [Model handoff](model-to-production.md), [Hub release guide](huggingface-gguf-release.md), [promotion skill](../.agents/skills/promote-imagine-model/SKILL.md) | Verify the model bundle and its matched validation report. See the [Imagine history](history/003-imagine-rollout.md) for the October 22 and 26 releases and their receipts. |
 | Investigate a missing label or disputed range | [Evaluation rules](evaluation.md), [A40 baseline and annotation findings](history/001-full-training-baseline.md) | Inspect the task image and pinned release before assigning the issue to the classifier, dataset, or ontology. |
 | Review documentation or retire a plan | [Documentation review skill](../.agents/skills/review-docs/SKILL.md), [archival skill](../.agents/skills/archive-plan/SKILL.md) | Trace a task through the index and match completed work to its Git or run evidence. |
@@ -46,4 +46,4 @@ uv build
 
 ## Existing decisions and evidence
 
-The [project history](history/README.md) traces the October K–6 training and Imagine releases and the [December transition to lens-aware training and evaluation](history/004-lens-aware-classifier.md). Each chapter links its measurements and release receipts.
+The [project history](history/README.md) traces the October K–6 training and Imagine releases, the [December transition to lens-aware supervision](history/004-lens-aware-classifier.md), and the [first K–12 reference](history/005-full-split-k12.md). Each chapter links its measurements and release receipts.

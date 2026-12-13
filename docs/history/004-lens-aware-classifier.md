@@ -4,4 +4,6 @@ The October classifiers learned to generate the full gold label set as JSON. Whe
 
 The December experiments trained a single-pass classifier with one output per eligible label. The released catalog and each image’s gold determine which outputs receive supervision. Checkpoint selection applies the same rule to exact-set match and micro-F1. Inference still scores every eligible label and returns the three explicit dimension arrays. The classifier head travels with its language adapters. [Training policy](../runpod-training.md#pinned-training-policy) · [Evaluation contract](../evaluation.md#eval-2--score-explicit-dimension-aware-sets)
 
-The December 5 run established the lens-aware method on K–6 and preserved a reproducible checkpoint and selection result. The first K–12 run carries that method forward and will establish its own reference on the complete official validation split. [December 5 checkpoint and evidence](artifacts/2026-12-05-lens-aware-checkpoint.md) · [K–12 pipeline](../plan/ccss-k12-dataset.md)
+## December 5 K–6 result
+
+The December 5 run established the lens-aware method on K–6 and preserved a reproducible checkpoint and selection result. The [December 5 record](artifacts/2026-12-05-lens-aware-checkpoint.md) covers the corrected fraction annotations and 128 selection images. The [K–12 reference](005-full-split-k12.md) carried the method forward to a different ontology and validation cohort.

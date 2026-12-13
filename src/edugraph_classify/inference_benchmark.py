@@ -69,7 +69,7 @@ def _free_local_port() -> int:
 class LlamaServer:
     """One local llama.cpp process; rebuilt for each concurrency setting."""
 
-    def __init__(self, *, model: Path, mmproj: Path, chat_template: Path,
+    def __init__(self, *, model: Path, mmproj: Path, chat_template: Path | None,
                  parallel: int, context_per_slot: int, ubatch_size: int, log_path: Path,
                  stop_requested=lambda: False, binary: Path = Path("/opt/llama.cpp/build/bin/llama-server"),
                  request_timeout_seconds: float = 300):
@@ -83,11 +83,19 @@ class LlamaServer:
         self.log = None
         self.startup_seconds = None
 
+    def _mode_args(self) -> list[str]:
+        if self.chat_template is not None:
+            return ["--jinja", "--chat-template-file", str(self.chat_template)]
+        # K–12 supplies its own fully rendered prompt. Match the released
+        # processor's pixel bounds at 32 x 32 pixels per merged image token.
+        return ["--embeddings", "--pooling", "last", "--embd-normalize", "-1",
+                "--image-min-tokens", "64", "--image-max-tokens", "16384", "--no-ui"]
+
     def __enter__(self):
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
         self.log = self.log_path.open("wb")
         command = [str(self.binary), "-m", str(self.model), "--mmproj", str(self.mmproj),
-                   "--jinja", "--chat-template-file", str(self.chat_template),
+                   *self._mode_args(),
                    "--ctx-size", str(self.context_per_slot * self.parallel),
                    "--ubatch-size", str(self.ubatch_size),
                    "--parallel", str(self.parallel), "--n-gpu-layers", "all",

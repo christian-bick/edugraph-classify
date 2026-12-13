@@ -2,7 +2,38 @@
 
 For text-generation checkpoints, this repository verifies the GGUF export and supplies Imagine’s model and request contract. The Imagine repositories own deployment, traffic, rollback and browser release. The October 22 and 26 records show which evidence came from each stage. [Imagine rollout history](history/003-imagine-rollout.md)
 
-The December lens-aware checkpoint uses a language adapter and a classification head. Use `multilabel predict` to check the pair locally. Promoting this format requires a serving integration that loads both artifacts. [Multilabel prediction and diagnostics](commands.md#multilabel-prediction-and-diagnostics)
+The [K–12 release](history/artifacts/2026-12-13-k12-baseline.md) uses a language adapter and a classification head. Use [multilabel predict](commands.md#multilabel-prediction-and-diagnostics) to check the native pair. The existing text-generation benchmark and Hub publisher cannot evaluate or publish this format. The [K–12 serving plan](plan/k12-gguf.md) tracks the remaining compatibility checks.
+
+## Local K–12 GGUF comparison
+
+Start with a clean copy of the native release. Verify every file against the [publication receipt](../experiments/hf-multilabel-publication-qwen38-27b-k12-v1.json). Cache the exact BF16 base revision from `manifest.json` in advance. Use the training and inference-benchmark dependency groups and the [pinned llama.cpp build](../containers/runpod-inference-benchmark/Dockerfile) with a converter, quantizer and server. Allow space for the base, merged shards, BF16 GGUF, Q4_K_M GGUF and vision projector together.
+
+```python
+import json
+from pathlib import Path
+from edugraph_classify.gguf_export import export_multilabel_gguf, file_sha256
+from edugraph_classify.multilabel_gguf import gguf_predictor
+
+source = Path("artifacts/hf-k12-multilabel-v1")
+receipt = json.loads(Path("experiments/hf-multilabel-publication-qwen38-27b-k12-v1.json").read_bytes())
+for name, entry in receipt["files"].items():
+    path = source / name
+    if path.stat().st_size != entry["size"] or file_sha256(path) != entry["sha256"]:
+        raise ValueError(f"Release file differs: {name}")
+
+llama = Path("/opt/llama.cpp")
+candidate = Path("artifacts/k12-gguf-candidate")
+export_multilabel_gguf(source, candidate, llama_dir=llama)
+for precision in ("BF16", "Q4_K_M"):
+    with gguf_predictor(candidate, precision=precision, binary=llama / "build/bin/llama-server",
+                        log_path=Path(f"reports/k12-{precision}.log")) as model:
+        record = model.predict_record(Path("task.png").read_bytes())
+        print(precision, record["text"])
+```
+
+The export merges LoRA once and keeps the FP32 head, label order, native processor and policy under `source/`. The comparison verifies the chosen weights and controls against `export.json`, starts a loopback-only server, and requests an unnormalized final prompt-token vector. The native renderer supplies the prompt and JPEG. The client decodes and resizes the JPEG with the pinned processor, then sends those RGB pixels losslessly. The head applies the original bias, sigmoid and threshold across the entire vocabulary. Save each full prediction record with its validation ID and image digest for [paired evaluation](evaluation.md). Keep the export marked unvalidated until that comparison and the application smoke test have been reviewed.
+
+The following steps describe the text-generation release workflow used for K–6.
 
 ## 1. Select and verify the training export
 
