@@ -2,7 +2,23 @@
 
 For text-generation checkpoints, this repository verifies the GGUF export and supplies Imagine’s model and request contract. The Imagine repositories own deployment, traffic, rollback and browser release. The October 22 and 26 records show which evidence came from each stage. [Imagine rollout history](history/003-imagine-rollout.md)
 
-The [K–12 release](history/artifacts/2026-12-13-k12-baseline.md) uses a language adapter and a classification head. Use [multilabel predict](commands.md#multilabel-prediction-and-diagnostics) to check the native pair. The existing text-generation benchmark and Hub publisher cannot evaluate or publish this format. The [K–12 serving plan](plan/k12-gguf.md) tracks the remaining compatibility checks.
+The [K–12 release](history/artifacts/2026-12-13-k12-baseline.md) uses a language adapter and a classification head. Use [multilabel predict](commands.md#multilabel-prediction-and-diagnostics) to check the native pair. The [matched comparison](history/artifacts/2026-12-13-k12-gguf-validation.md) and [head-aware release guide](huggingface-gguf-release.md#k12-classifier-with-a-separate-head) cover K–12. The October text-generation workflow remains available for earlier models.
+
+## Serve K–12 to Imagine
+
+Start with Python 3.12, a complete copy of the K–12 Hub revision and llama.cpp at `0faee5004297c3bcfa40b7bf11750127b8c1fd7d`. Follow the [container instructions](../containers/gcp-gguf-inference/k12.md) to verify a curated directory or build the L4 image. For local inference, use the same release files and point the wrapper at the matching binary.
+
+```sh
+uv sync --locked --group training --group inference-benchmark --group serving
+uv run --no-sync hf download christian-bick/EduGraph-Classifier-Qwen3.8-27B-GGUF \
+  --revision 279e5f24ec21065a4fbbba9605bd339c0029062e --local-dir ./edugraph-gguf
+uv run --no-sync python -m edugraph_classify.imagine_predictor \
+  --model-directory ./edugraph-gguf --binary ./llama.cpp/build/bin/llama-server --port 18623
+```
+
+The [wrapper](../src/edugraph_classify/imagine_predictor.py) listens on loopback by default. It owns one persistent llama.cpp process with a 4,096-token context, microbatch 512 and one slot. `GET /health` checks that process. The Imagine server profile `qwen38_gguf_k12_v1` sends one bounded RGB PNG, the pinned user prompt and closed schema to `POST /v1/chat/completions`. The classifier renders the JPEG once. A successful response has one assistant message, `finish_reason=stop`, zero completion tokens and a JSON string containing every thresholded area, scope and ability. Concurrent inference receives HTTP 503 for retry.
+
+Point the local Imagine backend at `http://127.0.0.1:18623/v1/chat/completions`, select `edugraph_v040` and start it on port 18624. Use the public `example.json` to verify the Grade 7 image hash. Run the K–12 web smoke against that backend and check all returned URIs in the matching ontology. The [rollout plan](plan/k12-gguf.md) keeps production traffic and rollback decisions separate.
 
 ## Local K–12 GGUF comparison
 

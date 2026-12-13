@@ -1,0 +1,185 @@
+{
+  "anonymous_verification": {
+    "git_files_read": 26,
+    "lfs_files_checked_by_sha256_and_size": 5,
+    "previous_revision_verified": true,
+    "status": "passed",
+    "tag_verified": true
+  },
+  "base_model": {
+    "repository": "Qwen/Qwen3.8-27B",
+    "revision": "1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0"
+  },
+  "classifier_revision": "95943f2e75b42a06c342cde154fb9d3559a4a042",
+  "dataset_revision": "745936e690348c90dc1880035b1ab0cf18064bdc",
+  "example": {
+    "image_sha256": "1e5d66c2ea65ee19575881ab5361a9346c1cc1f63ac2ad76af9645e6d92e595f",
+    "output_policy_sha256": "db416351d4fff097aa1bb1ad8b191710e50a3707e81f464d8ea80c5cfc33e1ec",
+    "predicted": {
+      "abilities": [
+        "ProcedureExecution",
+        "ProcedureIdentification"
+      ],
+      "areas": [
+        "Division",
+        "InverseElement",
+        "Multiplication"
+      ],
+      "scopes": [
+        "ArabicNumerals",
+        "Base10",
+        "NumbersSmaller5",
+        "NumbersWithNegatives",
+        "NumbersWithoutZero",
+        "RationalNumbers",
+        "SingleDigitDivisor",
+        "SingleDigitSmallestOperand",
+        "TwoOperands"
+      ]
+    },
+    "usage": {
+      "completion_tokens": 0,
+      "prompt_tokens": 242
+    }
+  },
+  "files": {
+    "LICENSE": {
+      "sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a",
+      "size": 11544
+    },
+    "README.md": {
+      "sha256": "3579378db250f4d1a8f1eedb4e3d779fc8946ad0ea294096c1724f59dcbe33b3",
+      "size": 6899
+    },
+    "chat_template.jinja": {
+      "sha256": "519a0ca768d9fcc99c1f3276fbf63e95001840d2572dffdb6313fe15fc9b98eb",
+      "size": 9736
+    },
+    "closed_schema.json": {
+      "sha256": "a9d062bf3cb278efd625abff20b9cef2f56cc81e3ffdf1201198956a30c59966",
+      "size": 43995
+    },
+    "evaluation.json": {
+      "sha256": "4f96160054b7af7953ff97d4dc71ea681c88f832781bd7ebe652d59c61c0ff16",
+      "size": 6284
+    },
+    "example.json": {
+      "sha256": "b6daabc6dff1ac8f4a2ca9d7eaead13b14bdf9ea90d94aaf0da095115e3ff9ea",
+      "size": 1089
+    },
+    "export.json": {
+      "sha256": "24ab89fcadb2f8ec17f1e813f2351704c38f9733c8ed4f03a5c80224ee0e50d1",
+      "size": 2772
+    },
+    "mmproj-BF16.gguf": {
+      "sha256": "f38eda26dfb4434cf5497d532154469ed05d0f33c52711ac15cc89896630a3e7",
+      "size": 931145664
+    },
+    "model-Q4_K_M.gguf": {
+      "sha256": "6ed875e445fd1a924ea5fb9d0ba3abfa87428cbd7887eac2eb2dfe1261cea1a1",
+      "size": 16547399968
+    },
+    "prompt.json": {
+      "sha256": "7582e08fb7adfb7012e9362f7b8c9067b62e3c181bdbb45664b763c8e3d05d7f",
+      "size": 357
+    },
+    "provenance.json": {
+      "sha256": "e18fb0c078798fe20dd474012af528a23b66461306e11d549a9839fdf195dbcf",
+      "size": 2206
+    },
+    "source/adapter/adapter_config.json": {
+      "sha256": "891695c8a2e0d4b9662511bf3675b9d9302aacb3109c3a0a01172722e85c5317",
+      "size": 1271
+    },
+    "source/adapter/adapter_model.safetensors": {
+      "sha256": "60799c1c87bf3640bbf9e2545630606b8226b1f0c6f198d080a1c78df1b1ccb5",
+      "size": 233605480
+    },
+    "source/adapter/classifier_head.safetensors": {
+      "sha256": "6663eafeebe77c5cc323f2df153073dfadbc216614d2a323e6b8fe0008e77f35",
+      "size": 27448712
+    },
+    "source/adapter/multilabel.json": {
+      "sha256": "f673b5fc45edfc742a713d720b65770dcf571a23694d934b9fc6ff1c15998e07",
+      "size": 102065
+    },
+    "source/chat_template.jinja": {
+      "sha256": "519a0ca768d9fcc99c1f3276fbf63e95001840d2572dffdb6313fe15fc9b98eb",
+      "size": 9736
+    },
+    "source/closed_schema.json": {
+      "sha256": "a9d062bf3cb278efd625abff20b9cef2f56cc81e3ffdf1201198956a30c59966",
+      "size": 43995
+    },
+    "source/label-lenses.json": {
+      "sha256": "7a36e45ad0f18755d6c5c7ab15cc98afb0899646f3c2f5ce3a1613dd91de8bac",
+      "size": 8963
+    },
+    "source/manifest.json": {
+      "sha256": "d4c4df8be33253f0bc2e8fabd70a0cbec6423ce8417378f2c3089684a696ce63",
+      "size": 117997
+    },
+    "source/multilabel.json": {
+      "sha256": "ee7b4a2e73e700bd925d7339fe09e8822010f1a8c722784538773045648ae79a",
+      "size": 107437
+    },
+    "source/processor/chat_template.jinja": {
+      "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041",
+      "size": 8952
+    },
+    "source/processor/config.json": {
+      "sha256": "191e0af232104ed8b65258cf3fb2b842e288008baca7633c11b82a1ac7203aab",
+      "size": 4312
+    },
+    "source/processor/merges.txt": {
+      "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+      "size": 3353259
+    },
+    "source/processor/preprocessor_config.json": {
+      "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+      "size": 390
+    },
+    "source/processor/tokenizer.json": {
+      "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3",
+      "size": 12809320
+    },
+    "source/processor/tokenizer_config.json": {
+      "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27",
+      "size": 17928
+    },
+    "source/processor/video_preprocessor_config.json": {
+      "sha256": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13",
+      "size": 385
+    },
+    "source/processor/vocab.json": {
+      "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+      "size": 6722759
+    },
+    "source/prompt.json": {
+      "sha256": "7582e08fb7adfb7012e9362f7b8c9067b62e3c181bdbb45664b763c8e3d05d7f",
+      "size": 357
+    },
+    "source/result.json": {
+      "sha256": "6e3e142f8e11a65a78778447ef06ba1d379c4b41538ab026faaa8145963dc665",
+      "size": 435
+    },
+    "source/schema.json": {
+      "sha256": "ff8dd8862e9b105e09c34dde7a25bd90f26f32636498dc12330e1576dffeb16b",
+      "size": 723
+    }
+  },
+  "hub_gitattributes": {
+    "sha256": "c8166a8a3d7fcb949baa02abcf35596f77d4ffccbe452c747d2f3ab51d2490c2",
+    "size": 1694
+  },
+  "license": "apache-2.0",
+  "llama_cpp_commit": "0faee5004297c3bcfa40b7bf11750127b8c1fd7d",
+  "native_revision": "ba3b86bb338b40a25d79fcd96ebbbd92bb21d9b4",
+  "ontology_version": "0.40.0",
+  "output_policy_sha256": "db416351d4fff097aa1bb1ad8b191710e50a3707e81f464d8ea80c5cfc33e1ec",
+  "previous_revision": "140480b1d3893f0fb678a6f2d0f92103a60a936b",
+  "repository": "christian-bick/EduGraph-Classifier-Qwen3.8-27B-GGUF",
+  "revision": "279e5f24ec21065a4fbbba9605bd339c0029062e",
+  "tag": "k12-v1",
+  "validation_receipt": "gguf-qwen38-27b-k12-v1-runpod.json"
+}

@@ -6,7 +6,9 @@ EduGraph Classify trains and evaluates vision-language models that assign ontolo
 
 **CCSS K–12 reference.** The [Qwen3.8-27B adapter and classifier head](https://huggingface.co/christian-bick/EduGraph-Classifier-Qwen3.8-27B/tree/ba3b86bb338b40a25d79fcd96ebbbd92bb21d9b4) work together with the pinned Qwen base model. The classifier trained on all 6,002 images in the official training split of `v0.40.0-01`. It matched the assessed labels exactly on **1,153/1,362 validation images (84.65%)**. The same full split guided model selection. [Validation results and limitations](docs/history/artifacts/2026-12-13-k12-baseline.md)
 
-**Imagine K–6 release.** Imagine still uses the [Q4_K_M GGUF and BF16 vision projector](https://huggingface.co/christian-bick/EduGraph-Classifier-Qwen3.8-27B-GGUF/tree/140480b1d3893f0fb678a6f2d0f92103a60a936b) trained on `v0.31.0-01`. This model generates JSON and uses a different evaluation cohort. [October 26 rollout and scores](docs/history/artifacts/2026-10-26-imagine-k6-rollout.md)
+**CCSS K–12 GGUF.** The [Q4_K_M release](https://huggingface.co/christian-bick/EduGraph-Classifier-Qwen3.8-27B-GGUF/tree/279e5f24ec21065a4fbbba9605bd339c0029062e) matched **1,139/1,362 assessed sets (83.63%)** on the same validation split. Download the whole repository. The [predictor](docs/model-to-production.md#serve-k12-to-imagine) uses the BF16 projector and applies the FP32 classifier head to the final prompt token. Loading the two GGUF files alone bypasses the classifier. [Matched comparison](docs/history/artifacts/2026-12-13-k12-gguf-validation.md)
+
+**Imagine production.** The [K–6 revision](https://huggingface.co/christian-bick/EduGraph-Classifier-Qwen3.8-27B-GGUF/tree/140480b1d3893f0fb678a6f2d0f92103a60a936b) remains the deployed model. It generates JSON and uses an earlier ontology and evaluation cohort. [October 26 rollout and scores](docs/history/artifacts/2026-10-26-imagine-k6-rollout.md) · [K–12 rollout plan](docs/plan/k12-gguf.md)
 
 ## Get started
 

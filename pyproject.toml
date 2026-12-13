@@ -32,6 +32,9 @@ dev = [
 inference-benchmark = [
     "sentencepiece>=0.2,<0.3",
 ]
+serving = [
+    "waitress>=3.0.1,<4",
+]
 training = [
     "accelerate==1.14.0",
     "bitsandbytes==0.50.1",

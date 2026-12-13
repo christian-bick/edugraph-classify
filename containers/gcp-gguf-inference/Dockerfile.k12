@@ -1,0 +1,75 @@
+# syntax=docker/dockerfile:1.7
+# Build from the repository root with the separate k12-release context in k12.md.
+FROM nvidia/cuda:12.6.3-cudnn-devel-ubuntu24.04@sha256:50efab398f76258daa91ceebb33b6467e40217c67ea44fb5a2cebc6be7d9cce3 AS llama-build
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends ca-certificates cmake g++ git libgomp1 ninja-build \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+RUN git clone --depth 1 --branch b11384 https://github.com/ggml-org/llama.cpp.git llama.cpp \
+    && test "$(git -C llama.cpp rev-parse HEAD)" = "0faee5004297c3bcfa40b7bf11750127b8c1fd7d"
+
+WORKDIR /src/llama.cpp
+RUN cmake -S . -B build -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_CUDA_ARCHITECTURES=89 \
+        -DGGML_NATIVE=OFF \
+        -DGGML_CUDA=ON \
+        -DGGML_BACKEND_DL=ON \
+        -DLLAMA_CURL=OFF \
+        -DLLAMA_BUILD_TESTS=OFF \
+        -DLLAMA_BUILD_TOOLS=ON \
+        -DLLAMA_BUILD_SERVER=ON \
+    && cmake --build build --config Release --target llama-server -j 2 \
+    && mkdir -p /out/bin \
+    && cp -a build/bin/llama-server /out/bin/ \
+    && find build -name '*.so*' -exec cp -P {} /out/bin/ \;
+
+FROM nvidia/cuda:12.6.3-cudnn-runtime-ubuntu24.04@sha256:23debbe74125dc84df96df79cff42079b3b15265c27140714fd27b5aa718faa4
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_LINK_MODE=copy \
+    UV_NO_CACHE=1 \
+    PATH="/opt/uv/bin:$PATH" \
+    LD_LIBRARY_PATH=/opt/llama.cpp/build/bin:/usr/local/nvidia/lib:/usr/local/nvidia/lib64
+
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends ca-certificates libgomp1 python3.12 python3.12-venv \
+    && rm -rf /var/lib/apt/lists/* \
+    && python3.12 -m venv /opt/uv \
+    && /opt/uv/bin/pip install --no-cache-dir uv==0.7.12
+
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --group training --group inference-benchmark --group serving \
+    --no-install-project --python /usr/bin/python3.12
+COPY README.md LICENSE ./
+COPY src ./src
+RUN uv sync --frozen --no-dev --group training --group inference-benchmark --group serving --python /usr/bin/python3.12
+
+COPY --from=llama-build /src/llama.cpp/LICENSE /opt/llama.cpp/LICENSE
+COPY --from=llama-build /out/bin /opt/llama.cpp/build/bin
+COPY containers/gcp-gguf-inference/verify_k12.py ./
+COPY experiments/hf-gguf-publication-qwen38-27b-k12-v1.json ./publication.json
+ENV HOME=/tmp HF_HOME=/tmp/huggingface HF_HUB_OFFLINE=1 PORT=8080
+USER 10001:10001
+RUN --network=none .venv/bin/python -m edugraph_classify.imagine_predictor --help \
+    && /opt/llama.cpp/build/bin/llama-server --help 2>&1 | grep -q -- '--embd-normalize'
+
+# Keep the model layer independent from application code. The receipt travels
+# with the reviewed classifier commit, outside the downloaded model directory.
+COPY --link --from=k12-release / /model/
+ARG MODEL_HF_REVISION
+RUN --network=none .venv/bin/python verify_k12.py /model publication.json "$MODEL_HF_REVISION" \
+    && .venv/bin/python -c "from pathlib import Path; from edugraph_classify.multilabel_inference import verify_multilabel_export; verify_multilabel_export(Path('/model/source'))"
+
+LABEL org.opencontainers.image.title="EduGraph K–12 Q4_K_M classifier" \
+      org.opencontainers.image.source="https://github.com/christian-bick/edugraph-classify" \
+      org.opencontainers.image.model.revision="$MODEL_HF_REVISION"
+
+EXPOSE 8080
+ENTRYPOINT ["/app/.venv/bin/python", "-m", "edugraph_classify.imagine_predictor", "--model-directory", "/model", "--binary", "/opt/llama.cpp/build/bin/llama-server", "--host", "0.0.0.0"]
