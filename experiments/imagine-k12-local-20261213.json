@@ -1,0 +1,120 @@
+{
+  "browser_ontology": {
+    "canonicalSha256": "96f9f6bd35943b2636b4660d6c8746e730f4a278684af41413ab4547461077ed",
+    "counts": {
+      "Ability": 130,
+      "Area": 961,
+      "Scope": 433
+    }
+  },
+  "cases": {
+    "question": {
+      "all_raw_uris_match_local_predictor": true,
+      "all_returned_uris_resolved": true,
+      "assessed_exact": true,
+      "assessed_gold": {
+        "abilities": [
+          "ProcedureExecution",
+          "ProcedureIdentification"
+        ],
+        "areas": [
+          "Division",
+          "InverseElement",
+          "Multiplication"
+        ],
+        "scopes": [
+          "NumbersSmaller5",
+          "NumbersWithNegatives",
+          "NumbersWithoutZero",
+          "RationalNumbers",
+          "TwoOperands"
+        ]
+      },
+      "dataset_path": "validation/rational-property-relations/7-NS-A-2c-apply-multiplicative-properties-759a10c0_rational-property-relations_rational-property-strategy_inst-0_mode-Q.png",
+      "image_sha256": "1e5d66c2ea65ee19575881ab5361a9346c1cc1f63ac2ad76af9645e6d92e595f",
+      "raw_matches_h100": true,
+      "raw_output_counts": {
+        "abilities": 2,
+        "areas": 3,
+        "scopes": 9
+      },
+      "tested_through": "Chrome",
+      "usage": {
+        "completion_tokens": 0,
+        "prompt_tokens": 242,
+        "total_tokens": 242
+      }
+    },
+    "solution": {
+      "all_raw_uris_match_local_predictor": true,
+      "all_returned_uris_resolved": true,
+      "assessed_exact": true,
+      "assessed_gold": {
+        "abilities": [
+          "ConceptSpecification",
+          "TextualArticulation"
+        ],
+        "areas": [
+          "Line",
+          "PerpendicularityRelation",
+          "RightAngle"
+        ],
+        "scopes": []
+      },
+      "dataset_path": "validation/geometry-primitives/G-CO-A-1-define-perpendicular-b94a06a7_geometry-primitives_euclidean-definition-writing_inst-0_mode-S.png",
+      "image_sha256": "7c34c817dd1ed93248b3596d8ae1db22c4fba41fbb04f17596b6fa52709511b3",
+      "raw_difference": {
+        "assessed": false,
+        "cpu_probability": 0.46342459321022034,
+        "h100_probability": 0.5030423402786255,
+        "label": "CommonNumerator",
+        "lens": "numberKind",
+        "threshold": 0.5
+      },
+      "raw_matches_h100": false,
+      "raw_output_counts": {
+        "abilities": 2,
+        "areas": 3,
+        "scopes": 60
+      },
+      "tested_through": "Imagine API",
+      "usage": {
+        "completion_tokens": 0,
+        "prompt_tokens": 258,
+        "total_tokens": 258
+      }
+    }
+  },
+  "commits": {
+    "edugraph-classify": "11006a8fbc0e01462fdedf05e55ff8cf11959286",
+    "imagine-server": "613f7fa1c84cac234112865c6efc3e6ea2c0a3f5",
+    "imagine-web": "aaa684a297f316852cff78ce8de7aa8572696f2d"
+  },
+  "dataset_revision": "745936e690348c90dc1880035b1ab0cf18064bdc",
+  "date": "2026-12-13",
+  "docker_buildx_check": "passed",
+  "environment": "Local Windows CPU, loopback HTTP, Chrome, no deployment",
+  "hub_revision": "279e5f24ec21065a4fbbba9605bd339c0029062e",
+  "input_jpeg_parity": 1362,
+  "l4_image_built": false,
+  "llama_cpp_commit": "0faee5004297c3bcfa40b7bf11750127b8c1fd7d",
+  "llama_server_sha256": "a7674cf9cf5156cdcc40553148067d6144140661ee500d26627609c19542abc2",
+  "ontology_rdf_sha256": "a38478eac8cb2606610056b5a783fab6709facdde63fbc94cccf672cd8088e55",
+  "ontology_version": "0.40.0",
+  "production_traffic_changed": false,
+  "profile": "qwen38_gguf_k12_v1",
+  "publication_receipt": "hf-gguf-publication-qwen38-27b-k12-v1.json",
+  "uv_lock_sha256": "972618c969d7a1fc71b94683ba211d6aa99cf75d87b3cff32686e89c3609ad8e",
+  "validation_response_replay": {
+    "BF16": {
+      "accepted": 1362,
+      "legacy_rejected": 275,
+      "sha256": "4034afe274f5f75d3be3fe13da98b6e19bfc76390af748470915e213a22b71a8"
+    },
+    "Q4_K_M": {
+      "accepted": 1362,
+      "legacy_rejected": 281,
+      "sha256": "7ce15320a7b567bfcc925db1078f374e73ce497ff09c04ecd3fc78d330022133"
+    }
+  }
+}

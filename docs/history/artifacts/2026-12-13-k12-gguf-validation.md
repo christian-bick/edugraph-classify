@@ -1,6 +1,6 @@
 # December 13, 2026 · K–12 GGUF validation on one H100 SXM
 
-The [native adapter and head](2026-12-13-k12-baseline.md) matched 1,153 of 1,362 assessed label sets. BF16 GGUF matched 1,145 and Q4_K_M matched 1,139. All three produced valid K–12 outputs on every image. **The existing Imagine K–6 schema rejected 281 Q4_K_M responses in an offline check.** The public GGUF and application stayed on K–6.
+The [native adapter and head](2026-12-13-k12-baseline.md) matched 1,153 of 1,362 assessed label sets. BF16 GGUF matched 1,145 and Q4_K_M matched 1,139. All three produced valid K–12 outputs on every image. **The existing Imagine K–6 schema rejected 281 Q4_K_M responses in an offline check.** The [subsequent publication and local integration](2026-12-13-k12-imagine-local.md) addressed the schema gap.
 
 ## What changed on the same images
 
@@ -39,6 +39,6 @@ Follow the [offline comparison procedure](../../runpod-inference-benchmark.md#k1
 
 ## Imagine compatibility
 
-At Imagine server revision `f651c0810b13c365b4876adfa6c19dcf334f193f`, the `qwen38_gguf_k6_v1` profile uses ontology 0.31.0. Its schema lacks 80 areas and 13 scopes in the K–12 vocabulary. Passing each decoded raw response through `normalize_response` from `src/imagine/models/classification/benchmark_contract.py` with that profile's pinned test fixtures rejected 270 native, 275 BF16 and 281 Q4_K_M outputs. This check covered response validation only. The [serving plan](../../plan/k12-gguf.md) tracks the request path and ontology lookup.
+At Imagine server revision `f651c0810b13c365b4876adfa6c19dcf334f193f`, the `qwen38_gguf_k6_v1` profile uses ontology 0.31.0. Its schema lacks 80 areas and 13 scopes in the K–12 vocabulary. Passing each decoded raw response through `normalize_response` from `src/imagine/models/classification/benchmark_contract.py` with that profile's pinned test fixtures rejected 270 native, 275 BF16 and 281 Q4_K_M outputs. This check covered response validation only.
 
 The receipt’s `smoke_candidate` identifies a Grade 7 rational properties question with `InverseElement` in its gold. All three routes returned the same raw labels and matched the assessed set. The K–6 schema excludes that area, making this a useful check of K–12 support.
