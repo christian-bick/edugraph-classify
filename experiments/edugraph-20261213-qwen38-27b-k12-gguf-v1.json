@@ -1,0 +1,31 @@
+{
+  "run_id": "edugraph-20261213-qwen38-27b-k12-gguf-v1",
+  "root_uri": "gs://edugraph-classify/runpod",
+  "credentials_secret": "edugraph-gcs",
+  "source_run_id": "edugraph-20261213-qwen38-27b-ccss-k12-epoch4-v1",
+  "source_manifest_sha256": "4a94fe324a0e98a34650b7cedd11827a02556efaeb184e76421e3ced834634af",
+  "native_release": "ba3b86bb338b40a25d79fcd96ebbbd92bb21d9b4",
+  "dataset_revision": "745936e690348c90dc1880035b1ab0cf18064bdc",
+  "ontology_version": "0.40.0",
+  "validation_count": 1362,
+  "output_policy_sha256": "db416351d4fff097aa1bb1ad8b191710e50a3707e81f464d8ea80c5cfc33e1ec",
+  "uv_lock_sha256": "f38fb0d61910e6aa0ab80bad905ab55b432b1e23ad7762ce54cb973220626673",
+  "ontology_wheel_sha256": "59ed04e658c110991ba1ad96816ce9462857d3ee281196e3a26f282060628a73",
+  "image": {
+    "uri": "ghcr.io/christian-bick/edugraph-classify-inference-benchmark@sha256:8b01e636ab99b396c86577bfcb840acd5486db576acf1a2af1f8f1cdd48310cf",
+    "commit": "43fb369a737e7a4a725e00ad13a4c48691643020",
+    "lock_sha256": "10bca27f32cfa8d0714bcc6f6c21a1459fbefb5181fdee5796fca07a4d0df90a",
+    "llama_cpp_commit": "0faee5004297c3bcfa40b7bf11750127b8c1fd7d"
+  },
+  "execution": {
+    "gpu_type": "NVIDIA H100 PCIe",
+    "gpu_count": 1,
+    "minimum_vram_gib": 75,
+    "minimum_ram_gib": 48,
+    "minimum_vcpus": 8,
+    "container_disk_gb": 40,
+    "volume_gb": 100,
+    "max_compute_hour_usd": 2.89,
+    "max_hours": 2
+  }
+}
