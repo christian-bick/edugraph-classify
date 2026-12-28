@@ -12,7 +12,9 @@ RUN git clone --depth 1 --branch b11384 https://github.com/ggml-org/llama.cpp.gi
     && test "$(git -C llama.cpp rev-parse HEAD)" = "0faee5004297c3bcfa40b7bf11750127b8c1fd7d"
 
 WORKDIR /src/llama.cpp
-RUN cmake -S . -B build -G Ninja \
+ARG LLAMA_BUILD_JOBS=2
+# Imagine only uses the API. Avoid falling back to an unpinned UI asset bundle.
+RUN --network=none cmake -S . -B build -G Ninja \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_CUDA_ARCHITECTURES=89 \
         -DGGML_NATIVE=OFF \
@@ -22,7 +24,9 @@ RUN cmake -S . -B build -G Ninja \
         -DLLAMA_BUILD_TESTS=OFF \
         -DLLAMA_BUILD_TOOLS=ON \
         -DLLAMA_BUILD_SERVER=ON \
-    && cmake --build build --config Release --target llama-server -j 2 \
+        -DLLAMA_BUILD_UI=OFF \
+        -DLLAMA_USE_PREBUILT_UI=OFF \
+    && cmake --build build --config Release --target llama-server -j "$LLAMA_BUILD_JOBS" \
     && mkdir -p /out/bin \
     && cp -a build/bin/llama-server /out/bin/ \
     && find build -name '*.so*' -exec cp -P {} /out/bin/ \;
