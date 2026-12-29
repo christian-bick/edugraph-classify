@@ -9,6 +9,7 @@ Each numbered chapter describes one lasting change in classifier design, archite
 | 2026-10-22 and 2026-10-26 | [003 · Moving Imagine to the 27B classifier and its K–6 successor](003-imagine-rollout.md) |
 | 2026-12-05 | [004 · Selecting models with partial label supervision](004-lens-aware-classifier.md) |
 | 2026-12-11 to 2026-12-13 | [005 · Establishing the K–12 reference on the full validation split](005-full-split-k12.md) |
+| 2026-12-28 | [006 · Serving the K–12 classifier head in Imagine](006-imagine-k12.md) |
 
 ## Dated evidence
 
@@ -21,6 +22,7 @@ Each numbered chapter describes one lasting change in classifier design, archite
 | Which model established the full K–12 validation reference? | [December 13 · Adapter and classifier head, measurements and publication receipt](artifacts/2026-12-13-k12-baseline.md) |
 | What changed after K–12 GGUF conversion and quantization? | [December 13 · Matched H100 validation and Imagine response check](artifacts/2026-12-13-k12-gguf-validation.md) |
 | Which K–12 GGUF was published and how did Imagine handle it? | [December 13 · Publication and local browser and API verification](artifacts/2026-12-13-k12-imagine-local.md) |
+| What changed on the production L4 and which versions went live? | [December 28 · K–12 blue-green rollout and rollback targets](artifacts/2026-12-28-imagine-k12-rollout.md) |
 
 ## Archive a completed plan
 

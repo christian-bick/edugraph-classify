@@ -19,4 +19,4 @@ Both requests used zero generated tokens. The geometry image had no gold scopes.
 
 The new validator accepted all 1,362 saved outputs from each GGUF precision. The previous validator rejected 281 Q4_K_M and 275 BF16 responses. On all 1,362 images the lossless backend transport followed by the classifier’s JPEG render produced identical bytes to rendering directly. The backend resolved all 1,340 eligible labels in an ontology with 961 areas, 433 scopes and 130 abilities.
 
-These are full-split response and rendering checks plus two real inference cases. Only the Grade 7 case went through Chrome. Docker Buildx checked the image definition. The [deployment plan](../../plan/k12-gguf.md) retains the GPU build, hosted verification and traffic decisions.
+These are full-split response and rendering checks plus two real inference cases. Only the Grade 7 case went through Chrome. Docker Buildx checked the image definition. The [December 28 rollout](2026-12-28-imagine-k12-rollout.md) records the subsequent L4 build, hosted checks and traffic switch.

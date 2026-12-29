@@ -1,0 +1,450 @@
+{
+  "status": "live_verified",
+  "verified_utc": "2026-12-28T23:55:18.705426+00:00",
+  "region": "europe-west4",
+  "project": "edugraph-438718",
+  "inputs": {
+    "backend_smoke_sha256": "00641a5a5a5e48f26e489a7bbcb47ff3f75b664f250eace2a4c448d65fc6d57c",
+    "dataset_revision": "745936e690348c90dc1880035b1ab0cf18064bdc",
+    "h100_sha256": "7ce15320a7b567bfcc925db1078f374e73ce497ff09c04ecd3fc78d330022133",
+    "hub_revision": "279e5f24ec21065a4fbbba9605bd339c0029062e",
+    "lens_sha256": "7a36e45ad0f18755d6c5c7ab15cc98afb0899646f3c2f5ce3a1613dd91de8bac",
+    "ontology_version": "0.40.0",
+    "profile": "qwen38_gguf_k12_v1",
+    "model": "christian-bick/EduGraph-Classifier-Qwen3.8-27B-GGUF",
+    "precision": "Q4_K_M",
+    "head": "FP32",
+    "threshold": 0.5,
+    "inference_masking": false,
+    "publication": {
+      "file": "hf-gguf-publication-qwen38-27b-k12-v1.json",
+      "sha256": "8b411d579251a41918a130b4dcc1742bcf4259390916c2de34fdf8d8cd5231b8"
+    },
+    "validation": {
+      "file": "gguf-qwen38-27b-k12-v1-runpod.json",
+      "sha256": "acd027791cc7d95554648e7cfa18bdbeff9903e9475a27d6fb24334181f95f1c"
+    },
+    "local": {
+      "file": "imagine-k12-local-20261213.json",
+      "sha256": "7ca199cec3bcc54b94210e45378f71af5a56438721e61acc945e6f1116de4d51"
+    }
+  },
+  "predictor": {
+    "revision": "edugraph-predict-k12-279e5f24",
+    "image": "europe-west4-docker.pkg.dev/edugraph-438718/edugraph-predict/qwen38-27b-gguf@sha256:90cf62a8f3eb5b4e32a61bf6d577068046985a3d38381983dc10ff1be6f9b688",
+    "default_percent": 100,
+    "update_time": "2026-12-28T23:52:56.277506Z",
+    "concurrency": 1,
+    "max_instances": 1,
+    "min_instances": 0,
+    "source_commit": "6ee8f9dcc700cb12ec20798a395d9791fd98cf04",
+    "llama_cpp": "0faee5004297c3bcfa40b7bf11750127b8c1fd7d",
+    "build_jobs": 6,
+    "accelerator": "nvidia-l4",
+    "limits": {
+      "cpu": "4",
+      "memory": "16Gi",
+      "nvidia.com/gpu": "1"
+    }
+  },
+  "backend": {
+    "revision": "imagine-server-k12-613f7fa",
+    "image": "europe-west4-docker.pkg.dev/edugraph-438718/imagine-server/imagine-server@sha256:6759660b0c392fd816352cae28120211a4c0a28cf8d09fab70fb6b34d8caaa61",
+    "default_percent": 100,
+    "update_time": "2026-12-28T23:52:41.489373Z",
+    "concurrency": 1,
+    "max_instances": 1,
+    "min_instances": 0,
+    "origin": "https://api.edugraph.io",
+    "manifest": {
+      "assets": {
+        "closed_schema.json": "a9d062bf3cb278efd625abff20b9cef2f56cc81e3ffdf1201198956a30c59966",
+        "core-ontology-math.rdf": "a38478eac8cb2606610056b5a783fab6709facdde63fbc94cccf672cd8088e55",
+        "prompt.json": "7582e08fb7adfb7012e9362f7b8c9067b62e3c181bdbb45664b763c8e3d05d7f"
+      },
+      "base_image": "ghcr.io/astral-sh/uv:0.9.5-python3.12-bookworm@sha256:54a94ac94ebedd2fd1ce7b55b82ae91044f987e4b3e57672e93ba588c6871d51",
+      "ontology_contract": "edugraph_v040",
+      "prediction_contract": "qwen38_gguf_k12_v1",
+      "schema_version": 1,
+      "search_mode": "disabled",
+      "source_commit": "613f7fa1c84cac234112865c6efc3e6ea2c0a3f5"
+    },
+    "manifest_sha256": "b3e03d1c3a10665dc6b237b0ac3dfb5e00353173f88f146761d3a5992c6f42a8",
+    "predict_endpoint": "https://k12-279e5f24---edugraph-predict-6ikwdry2zq-ez.a.run.app/v1/chat/completions",
+    "ontology": {
+      "canonical_sha256": "96f9f6bd35943b2636b4660d6c8746e730f4a278684af41413ab4547461077ed",
+      "counts": {
+        "Ability": 130,
+        "Area": 961,
+        "Scope": 433
+      }
+    }
+  },
+  "web": {
+    "source_commit": "642452e758ddbfa5db082ad63dc278498dbffb19",
+    "origin": "https://demo.edugraph.io",
+    "manifest_sha256": "4e4e58c3e096e95b522855d38698d57af06fb67dcd88bc2317c19da1f16c8a19",
+    "js_path": "/assets/index-uxg0fRWm.js",
+    "preview_release": "sites/imagine-web/channels/k12-model-20261228/releases/1798501918330000",
+    "temporary_preview_removed": true,
+    "release": "sites/imagine-web/channels/live/releases/1798502013048000",
+    "sha256": "87b2204f9df2d44fa813cf2ff85dc945884303ada5776c39755746f4fab4f9ad",
+    "time": "2026-12-28T23:53:33.048Z",
+    "version": "sites/imagine-web/versions/ba025d20f72f1e49"
+  },
+  "rollback": {
+    "original_defaults_dry_run": "passed",
+    "review_after_utc": "2026-12-30T00:00:00Z",
+    "previous_hosting": "sites/imagine-web/versions/1df2038228449e23",
+    "prior_backend": "imagine-server-k6-default-27374a7",
+    "pinned_backend": "imagine-server-k6-27374a7",
+    "backend_image": "europe-west4-docker.pkg.dev/edugraph-438718/imagine-server/imagine-server@sha256:a752811efb320192eb0047f911a38a78f30333d0360905db251d934f6b7f7409",
+    "predictor": "edugraph-predict-k6-140480b1",
+    "predictor_image": "europe-west4-docker.pkg.dev/edugraph-438718/edugraph-predict/qwen38-27b-gguf@sha256:f3077e15d5a04aea3c51deea341384592d6e407242f5d9c59478e7ce8d59027d",
+    "paired_smoke": {
+      "image": "europe-west4-docker.pkg.dev/edugraph-438718/imagine-server/imagine-server@sha256:a752811efb320192eb0047f911a38a78f30333d0360905db251d934f6b7f7409",
+      "origin": "https://k6-27374a7---imagine-server-6ikwdry2zq-ez.a.run.app",
+      "predictor": "https://k6-140480b1---edugraph-predict-6ikwdry2zq-ez.a.run.app/v1/chat/completions",
+      "seconds": 42.094,
+      "smoke": {
+        "classification": {
+          "Ability": [
+            "http://edugraph.io/edu/ConceptClassification"
+          ],
+          "Area": [
+            "http://edugraph.io/edu/StatisticalQuestion"
+          ],
+          "Scope": []
+        },
+        "image_sha256": "8f18da8ba86f57e91610f277e061ab31e0f3add7602fa846140257b544c40774",
+        "status": "passed"
+      },
+      "utc": "2026-12-28T22:21:00.208367+00:00"
+    },
+    "order": "Restore predictor before prior backend. The pinned K–6 backend can use the K–6 predictor tag directly. Restore previous Hosting version and repeat K–6 checks."
+  },
+  "browser_checks": {
+    "tagged_api_with_local_bundle": [
+      "question"
+    ],
+    "preview_and_live": [
+      "addition_01",
+      "question"
+    ],
+    "http_status": 200,
+    "visible_labels": true,
+    "model_link": true,
+    "session_key": "classification-storage-v040-279e5f24",
+    "errors": [],
+    "ontology_sha256": "96f9f6bd35943b2636b4660d6c8746e730f4a278684af41413ab4547461077ed"
+  },
+  "probes": {
+    "timings": {
+      "first_tagged": {
+        "start_utc": "2026-12-28T23:49:49.379682+00:00",
+        "client_ms": {
+          "addition_01": 9633.127,
+          "question": 2378.033,
+          "solution": 10396.07
+        },
+        "overlap_ms": 9633.02,
+        "check": "failed"
+      },
+      "repeat_tagged": {
+        "start_utc": "2026-12-28T23:51:05.301857+00:00",
+        "client_ms": {
+          "addition_01": 9017.374,
+          "question": 811.108,
+          "solution": 9764.87
+        },
+        "overlap_ms": 9017.27,
+        "check": "passed"
+      },
+      "public": {
+        "start_utc": "2026-12-28T23:54:03.080069+00:00",
+        "client_ms": {
+          "addition_01": 8959.414,
+          "question": 807.26,
+          "solution": 9709.852
+        },
+        "overlap_ms": 8959.303,
+        "check": "passed"
+      }
+    },
+    "ordered_first": "question",
+    "overlapping_pair": [
+      "addition_01",
+      "solution"
+    ],
+    "retries": 0,
+    "all_classifications_http": 200,
+    "taxonomy_matches_ontology": true,
+    "disabled_search_http": 503,
+    "raw_responses_identical_across_probes": true,
+    "first_check_failure": "The geometry output differed from both reference devices. All changes were unassessed scopes. Repeat and public checks also required exact agreement with the first L4 response."
+  },
+  "cases": {
+    "addition_01": {
+      "source": "public/examples/addition_01.jpg",
+      "image_sha256": "82784a73467c422f6e2fc73e802cc326457bbe7fab35aaaa8d0734a429aa074f",
+      "raw": {
+        "abilities": [
+          "ProcedureExecution"
+        ],
+        "areas": [
+          "Addition"
+        ],
+        "scopes": [
+          "ArabicNumerals",
+          "Base10",
+          "IntegerNumbers",
+          "NumbersSmaller10",
+          "NumbersWithoutNegatives",
+          "NumbersWithoutZero",
+          "PhysicalNumbers",
+          "ReferenceFrameComplexity",
+          "SingleDigitDividend",
+          "SingleDigitDivisor",
+          "SingleDigitLargestOperand",
+          "SingleDigitSmallestOperand",
+          "TwoOperands"
+        ]
+      },
+      "all_uris_resolved": true,
+      "assessed_exact": null,
+      "response_sha256": "bfc02cd4b92297ab3cfb00e88ad87f4c4912aac1b1078d2f3b6052ac5edaa888"
+    },
+    "question": {
+      "source": "validation/rational-property-relations/7-NS-A-2c-apply-multiplicative-properties-759a10c0_rational-property-relations_rational-property-strategy_inst-0_mode-Q.png",
+      "image_sha256": "1e5d66c2ea65ee19575881ab5361a9346c1cc1f63ac2ad76af9645e6d92e595f",
+      "raw": {
+        "abilities": [
+          "ProcedureExecution",
+          "ProcedureIdentification"
+        ],
+        "areas": [
+          "Division",
+          "InverseElement",
+          "Multiplication"
+        ],
+        "scopes": [
+          "ArabicNumerals",
+          "Base10",
+          "NumbersSmaller5",
+          "NumbersWithNegatives",
+          "NumbersWithoutZero",
+          "RationalNumbers",
+          "SingleDigitDivisor",
+          "SingleDigitSmallestOperand",
+          "TwoOperands"
+        ]
+      },
+      "all_uris_resolved": true,
+      "assessed_exact": true,
+      "scored": {
+        "abilities": [
+          "ProcedureExecution",
+          "ProcedureIdentification"
+        ],
+        "areas": [
+          "Division",
+          "InverseElement",
+          "Multiplication"
+        ],
+        "scopes": [
+          "NumbersSmaller5",
+          "NumbersWithNegatives",
+          "NumbersWithoutZero",
+          "RationalNumbers",
+          "TwoOperands"
+        ]
+      },
+      "active_lenses": [
+        "numberKind",
+        "operandCount",
+        "range",
+        "sign",
+        "zero"
+      ],
+      "diff_vs_local": {
+        "added": [],
+        "missing": []
+      },
+      "diff_vs_h100": {
+        "added": [],
+        "missing": []
+      },
+      "response_sha256": "204da68aca70a57065e2ec52caa31a431a7735d871682c9fea96323ac6a34acc",
+      "unassessed_count": 4
+    },
+    "solution": {
+      "source": "validation/geometry-primitives/G-CO-A-1-define-perpendicular-b94a06a7_geometry-primitives_euclidean-definition-writing_inst-0_mode-S.png",
+      "image_sha256": "7c34c817dd1ed93248b3596d8ae1db22c4fba41fbb04f17596b6fa52709511b3",
+      "raw": {
+        "abilities": [
+          "ConceptSpecification",
+          "TextualArticulation"
+        ],
+        "areas": [
+          "Line",
+          "PerpendicularityRelation",
+          "RightAngle"
+        ],
+        "scopes": [
+          "Abacus",
+          "ArabicNumerals",
+          "AreaModel",
+          "BarModel",
+          "Base10",
+          "Base16",
+          "Base2",
+          "Base8",
+          "BaseTenBlocks",
+          "ComplexNumbers",
+          "CountingSymbols",
+          "EighthFractions",
+          "FourOperands",
+          "HundredthDecimals",
+          "LinkingCubes",
+          "MixedNumbers",
+          "MultipleDigitDivisor",
+          "NumberArray",
+          "NumberRepresentation",
+          "NumberTiles",
+          "Numberline",
+          "NumbersLarger10",
+          "NumbersLarger10000",
+          "NumbersLarger100000",
+          "NumbersLarger5",
+          "NumbersLargerZero",
+          "NumbersSmaller10",
+          "NumbersSmaller100",
+          "NumbersSmaller100000",
+          "NumbersSmaller120",
+          "NumbersWithNegatives",
+          "NumbersWithZero",
+          "Numerals",
+          "NumericBase",
+          "NumericRange",
+          "NumericSign",
+          "NumericZero",
+          "OperandCardinality",
+          "PhysicalNumbers",
+          "ProperFractions",
+          "ReferenceFrameComplexity",
+          "RelatedFractions",
+          "RodNumerals",
+          "RomanNumerals",
+          "SingleFrameOfReference",
+          "SpatialNumbers",
+          "TenFrame",
+          "TenthDecimals",
+          "TenthFractions",
+          "ThousandthDecimals",
+          "ThreeDigitDividend",
+          "ThreeOperands",
+          "TwoDigitDividend",
+          "TwoDigitDivisor",
+          "TwoDigitLargestOperand",
+          "TwoDigitSmallestOperand",
+          "TwoOperands",
+          "UnitFractions"
+        ]
+      },
+      "all_uris_resolved": true,
+      "assessed_exact": true,
+      "scored": {
+        "abilities": [
+          "ConceptSpecification",
+          "TextualArticulation"
+        ],
+        "areas": [
+          "Line",
+          "PerpendicularityRelation",
+          "RightAngle"
+        ],
+        "scopes": []
+      },
+      "active_lenses": [],
+      "diff_vs_local": {
+        "added": [],
+        "missing": [
+          [
+            "scopes",
+            "MultipleDigitLargestOperand"
+          ],
+          [
+            "scopes",
+            "NumbersSmaller1000000"
+          ]
+        ]
+      },
+      "diff_vs_h100": {
+        "added": [],
+        "missing": [
+          [
+            "scopes",
+            "CommonNumerator"
+          ],
+          [
+            "scopes",
+            "MultipleDigitLargestOperand"
+          ],
+          [
+            "scopes",
+            "NumbersSmaller1000000"
+          ]
+        ]
+      },
+      "response_sha256": "3368b0a420acbe941c58a947cd8b5c4550a9c83e8dbca599159c8186f26710e6",
+      "unassessed_count": 58
+    }
+  },
+  "monitoring": {
+    "start": "2026-12-28T23:35:20Z",
+    "end": "2026-12-28T23:55:58.795460Z",
+    "predictor": {
+      "requests": {
+        "POST /v1/chat/completions 200": 14
+      },
+      "latency_seconds": {
+        "POST /v1/chat/completions 200": {
+          "max": 9.154069163,
+          "n": 14,
+          "p50": 0.695630611,
+          "p95": 9.154069163
+        }
+      },
+      "startup_seconds": 110.000715,
+      "sampled_max_host_gib": 2.072365
+    },
+    "backend": {
+      "requests": {
+        "GET / 200": 3,
+        "GET /ontology 200": 8,
+        "GET /taxonomy 200": 3,
+        "POST /classify 200": 14,
+        "POST other 503": 6
+      },
+      "latency_seconds": {
+        "POST /classify 200": {
+          "max": 9.50010292,
+          "n": 14,
+          "p50": 0.748287198,
+          "p95": 9.50010292
+        }
+      },
+      "startup_seconds": null,
+      "sampled_max_host_gib": 0.101521
+    },
+    "gpu_gib": {
+      "latest": "2026-12-28T23:55:00Z",
+      "mean": 14.694196,
+      "observations": 7,
+      "sampled_max": 17.177734,
+      "unit": "GiB"
+    },
+    "max_concurrency": 1.0,
+    "limits": "Sampled memory and bounded requests on one instance. This does not measure sustained throughput or a full L4 validation split."
+  }
+}
