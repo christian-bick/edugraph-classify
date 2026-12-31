@@ -1,4 +1,4 @@
-"""Released lens membership and gold-presence supervision; no inference controls.
+"""Released lens membership and per-image supervision; no inference controls.
 
 The dataset owns family boundaries. This loader validates the released snapshot
 against the pinned ontology without rebuilding families through graph traversal.
@@ -17,6 +17,8 @@ from types import MappingProxyType
 
 from .contracts import LabelSet
 from .ontology import OntologyCatalog
+
+SUPERVISION_FILE = "lens-supervision.json"
 
 
 class LensCatalogError(ValueError):
@@ -105,7 +107,7 @@ class LensCatalog:
                    dataset_config: Mapping, expected_pins: Mapping | None = None) -> LensCatalog:
         """Validate exact release bytes before exposing any supervision membership.
 
-        ``dataset.revision`` in the sidecar is its release tag; the recipe's
+        ``dataset.revision`` in the sidecar identifies its release. The recipe's
         immutable HF commit is the download revision. ``source.sha`` identifies
         dataset source, independently of the classifier's conversion commit.
         The upstream policy hash also binds ontology assertions and is opaque
@@ -127,13 +129,19 @@ class LensCatalog:
         except (UnicodeDecodeError, json.JSONDecodeError) as error:
             raise LensCatalogError("catalog must be valid UTF-8 JSON") from error
         release = _object(value, {"schema_version", "dataset", "source", "ontology",
-                                  "lens_policy_hash", "catalog"}, "catalog release")
-        if type(release["schema_version"]) is not int or release["schema_version"] != 1:
+                                  "lens_policy_hash", "catalog", "supervision"}, "catalog release")
+        if type(release["schema_version"]) is not int or release["schema_version"] != 2:
             raise LensCatalogError("unsupported lens catalog release schema")
+        binding = _object(release["supervision"], {"filename", "schema_version"}, "supervision binding")
+        if (binding["filename"] != SUPERVISION_FILE or type(binding["schema_version"]) is not int
+                or binding["schema_version"] != 1 or pins["path"] == SUPERVISION_FILE):
+            raise LensCatalogError("invalid supervision companion binding")
         repository = _text(dataset_config.get("repository"), "dataset repository",
                            r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*")
         revision = _text(dataset_config.get("revision"), "immutable dataset revision", r"[a-f0-9]{40}")
-        tag = _text(dataset_config.get("release"), "dataset release", r"v\d+\.\d+\.\d+(?:-\d+)?")
+        tag = _text(dataset_config.get("release"), "dataset release")
+        if tag != revision and not re.fullmatch(r"v\d+\.\d+\.\d+(?:-\d+)?", tag):
+            raise LensCatalogError("dataset release must be a version tag or the pinned revision")
         dataset = _object(release["dataset"], {"repository", "revision"}, "catalog dataset")
         if dataset != {"repository": repository, "revision": tag}:
             raise LensCatalogError("catalog dataset differs from the pinned release")
@@ -142,11 +150,13 @@ class LensCatalog:
             raise LensCatalogError("catalog source or policy differs from its pins")
         provenance = _object(release["ontology"], {"package", "version", "dependency", "resolved", "integrity"},
                              "catalog ontology provenance")
+        version_pattern = r"\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?"
         expected_version = _text(dataset_config.get("source_ontology_version"), "dataset ontology version",
-                                 r"\d+\.\d+\.\d+")
-        released_version = _text(provenance["version"], "catalog ontology version", r"v?\d+\.\d+\.\d+").removeprefix("v")
+                                 version_pattern)
+        released_version = _text(provenance["version"], "catalog ontology version", "v?" + version_pattern).removeprefix("v")
         if (provenance["package"] != "edugraph-ts" or released_version != expected_version
-                or ontology.package_version != expected_version or tag[1:].split("-")[0] != expected_version):
+                or ontology.package_version != expected_version
+                or (tag != revision and tag[1:].split("-")[0] != expected_version)):
             raise LensCatalogError("catalog, dataset and installed ontology versions must agree")
         for name in ("dependency", "resolved"):
             _text(provenance[name], f"ontology {name}")
@@ -201,9 +211,11 @@ class LensCatalog:
             conflict_ids.add(conflict_id)
         if [rule.id for rule in conflicts] != sorted(conflict_ids):
             raise LensCatalogError("conflict IDs must be sorted")
-        identity = {**pins, "schema_version": 1, "catalog_version": 1,
+        identity = {**pins, "schema_version": 2, "catalog_version": 1,
                     "dataset": {"repository": repository, "release": tag, "revision": revision},
                     "ontology": dict(provenance)}
+        if "lens_supervision" in dataset_config:
+            identity["lens_supervision"] = supervision_pins(dataset_config)
         return cls(MappingProxyType(lenses), MappingProxyType(membership), frozenset(membership),
                    tuple(conflicts), digest, json.dumps(identity, sort_keys=True), ontology,
                    MappingProxyType(names_by_iri))
@@ -227,27 +239,68 @@ class LensCatalog:
             normalized.append(name)
         return tuple(normalized)
 
-    def active_lenses(self, gold: Iterable[str] | LabelSet) -> tuple[str, ...]:
-        """Presence in released gold activates the whole family's supervision."""
+    def supplied_lenses(self, gold: Iterable[str] | LabelSet) -> tuple[str, ...]:
+        """Identify supplied families for consistency checks only."""
         return tuple(sorted({self.lens_by_label[label] for label in self._normalize(gold)
                              if label in self.lens_by_label}))
 
-    def supervision_mask(self, gold: Iterable[str] | LabelSet, vocabulary: Iterable[str]) -> tuple[bool, ...]:
-        """Mask head columns: unlensed labels and every active-family member count.
+    def validate_active(self, gold: Iterable[str] | LabelSet, active: object) -> tuple[str, ...]:
+        ids = _strings(active, "supervision active lens IDs", minimum=0)
+        if set(ids) - self.lenses.keys() or not set(self.supplied_lenses(gold)).issubset(ids):
+            raise LensCatalogError("supervision contains unknown lenses or suppresses supplied gold")
+        return ids
 
-        No prediction or Area-based heuristic can activate supervision. Absent
-        families have zero weight for both positive and negative feedback.
-        """
-        active = frozenset(self.active_lenses(gold))
+    def supervision_mask(self, gold: Iterable[str] | LabelSet, vocabulary: Iterable[str],
+                         active_lenses: list[str]) -> tuple[bool, ...]:
+        """Every member of an active empty family is a supervised negative."""
+        active = frozenset(self.validate_active(gold, active_lenses))
         names = self._normalize(vocabulary)
         if len(set(names)) != len(names):
             raise LensCatalogError("supervision vocabulary repeats a label")
         return tuple(label not in self.lens_by_label or self.lens_by_label[label] in active for label in names)
 
-    def project(self, predicted: Iterable[str] | LabelSet, gold: Iterable[str] | LabelSet) -> tuple[str, ...]:
-        """Gold-masked evaluation projection, separate from raw model output."""
-        predicted = tuple(sorted(set(self._normalize(predicted))))
-        return tuple(label for label, supervised in zip(predicted, self.supervision_mask(gold, predicted)) if supervised)
+
+def supervision_pins(dataset: Mapping) -> dict[str, str]:
+    keys = {"sha256", "evidence_sha256", "supervision_policy_hash"}
+    pins = _object(dataset.get("lens_supervision"), keys, "lens supervision pins")
+    return {key: _text(pins[key], key, r"[a-f0-9]{64}") for key in sorted(keys)}
+
+
+def supervision_rows(content: bytes, dataset: Mapping, catalog: LensCatalog,
+                     metadata: Mapping[str, list[dict]]) -> dict[str, list[str]]:
+    """Bind the whole release before sampling, including unselected renderings."""
+    pins = supervision_pins(dataset)
+    if hashlib.sha256(content).hexdigest() != pins["sha256"]:
+        raise LensCatalogError("supervision SHA256 differs from its pinned bytes")
+    identity = catalog.identity
+    header = {
+        "schema_version": 1,
+        "dataset": {"repository": identity["dataset"]["repository"], "revision": identity["dataset"]["release"]},
+        "source": {"sha": identity["source_sha"]},
+        "ontology": identity["ontology"],
+        "catalog_sha256": catalog.sha256,
+        "evidence_sha256": pins["evidence_sha256"],
+        "supervision_policy_hash": pins["supervision_policy_hash"],
+    }
+    try:
+        decoded = json.loads(content.decode("utf-8"), object_pairs_hook=_unique_object)
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise LensCatalogError("supervision must be valid UTF-8 JSON") from error
+    value = _object(decoded, {*header, "rows"}, "supervision release")
+    if (type(value["schema_version"]) is not int or any(value[k] != v for k, v in header.items())
+            or not isinstance(value["rows"], list)):
+        raise LensCatalogError("supervision release differs from catalog or pinned provenance")
+    gold = {(split, row["file_name"]): row["labels"] for split, rows in metadata.items() for row in rows}
+    if len(value["rows"]) != len(gold):
+        raise LensCatalogError("supervision must cover all official metadata rows")
+    result = {}
+    for entry, key in zip(value["rows"], sorted(gold), strict=True):
+        row = _object(entry, {"split", "file_name", "active_lens_ids"}, "supervision row")
+        if (row["split"], row["file_name"]) != key:
+            raise LensCatalogError(f"expected unique sorted supervision row for {key}")
+        result["/".join(key)] = list(catalog.validate_active(gold[key], row["active_lens_ids"]))
+    return result
+
 
 def load_prepared_lenses(run: Path, manifest: Mapping, ontology: OntologyCatalog) -> LensCatalog | None:
     """Reload pinned supervision from a prepared run, without fetching anything."""

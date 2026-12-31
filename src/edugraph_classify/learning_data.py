@@ -23,7 +23,8 @@ from .ontology import OntologyCatalog
 from .output_contract import closed_vocabulary_schema
 from .qwen_training_policy import audit_qwen_language_targets
 from .qwen_rendering import QwenVisionRenderer
-from .label_lenses import LensCatalog, lens_catalog_pins, load_prepared_lenses
+from .label_lenses import (SUPERVISION_FILE, LensCatalog, lens_catalog_pins, load_prepared_lenses,
+                           supervision_pins, supervision_rows)
 from .multilabel import OutputPolicy, uses_multilabel, validate_supervision
 
 RUNTIME_PACKAGES = ("torch", "torchvision", "transformers", "accelerate", "peft", "bitsandbytes",
@@ -186,17 +187,17 @@ def conflicting_duplicate_images(examples: list[dict], lenses=None) -> list[dict
         b = {name for labels in right["gold"].values() for name in labels}
         if a - lenses.members != b - lenses.members:
             return True
-        return any(a & lens.members != b & lens.members for lens in lenses.lenses.values()
-                   if a & lens.members and b & lens.members)
+        return any(a & lens.members != b & lens.members for name, lens in lenses.lenses.items()
+                   if name in left["active_lenses"] and name in right["active_lenses"])
     return [{"image_sha256": digest,
              "examples": [{"id": row["id"], "gold": row["gold"]} for row in sorted(rows, key=lambda item: item["id"])]}
             for digest, rows in sorted(groups.items())
             if any(disagree(left, right) for i, left in enumerate(rows) for right in rows[i + 1:])]
 
 
-def render_multilabel(renderer, image, gold, config, policy, lenses):
+def render_multilabel(renderer, image, gold, config, policy, lenses, active_lenses):
     """Gold determines supervision vectors only; the encoder sees the image prompt."""
-    targets, mask = policy.supervision(gold, lenses)
+    targets, mask = policy.supervision(gold, lenses, active_lenses)
     example = renderer.render(image, None, max_tokens=config["training"]["max_context_tokens"], max_output=0)
     return replace(example, label_targets=targets, label_mask=mask)
 
@@ -236,6 +237,7 @@ def _write_prepared_run(config: dict, root: Path, run: Path, processor: Path, co
     lenses, policy = None, None
     pins = lens_catalog_pins(dataset)
     if pins:
+        supervision_pins(dataset)
         content = fetch(f"{base}/{pins['path']}")
         lenses = LensCatalog.from_bytes(content, catalog, dataset)
         (run / pins["path"]).parent.mkdir(parents=True, exist_ok=True)
@@ -259,17 +261,17 @@ def _write_prepared_run(config: dict, root: Path, run: Path, processor: Path, co
     (run / "chat_template.jinja").write_text(renderer.export_template(), encoding="utf-8")
     (run / "images").mkdir()
     final_validation = selection.get("final_validation", 0)
-    full_metadata = {}
+    metadata = {}
     counts, selected = {}, []
     for split in ("train", "validation"):
         content = fetch(f"{base}/{split}/metadata.jsonl")
         (run / f"{split}-metadata.jsonl").write_bytes(content)
         rows = metadata_rows(content, catalog)
+        metadata[split] = rows
         counts[split] = len(rows)
         if selection[split] == "all":
             if not rows:
                 raise ValueError(f"official {split} split is empty")
-            full_metadata[split] = rows
             cohort = sorted(rows, key=lambda row: row["file_name"])
         else:
             cohort = select_cohort(rows, selection[split], selection["seed"])
@@ -279,6 +281,11 @@ def _write_prepared_run(config: dict, root: Path, run: Path, processor: Path, co
             remaining = [row for row in rows if row["file_name"] not in chosen]
             selected.extend({**row, "split": "final_validation"} for row in
                             select_cohort(remaining, final_validation, selection["seed"] + 2))
+
+    if policy:
+        companion = fetch(f"{base}/{SUPERVISION_FILE}")
+        active = supervision_rows(companion, dataset, lenses, metadata)
+        (run / SUPERVISION_FILE).write_bytes(companion)
 
     def convert(row):
         source_split = "validation" if row["split"] == "final_validation" else row["split"]
@@ -293,7 +300,7 @@ def _write_prepared_run(config: dict, root: Path, run: Path, processor: Path, co
         image_path = f"images/{hashlib.sha256(source.encode()).hexdigest()}.png"
         (run / image_path).write_bytes(data)
         gold = catalog.labels(row["labels"])
-        rendered = (render_multilabel(renderer, data, gold, config, policy, lenses) if policy else
+        rendered = (render_multilabel(renderer, data, gold, config, policy, lenses, active[source]) if policy else
                     renderer.render(data, gold.to_json(), max_tokens=config["training"]["max_context_tokens"], max_output=config["evaluation"]["max_tokens"]))
         result = {"id": source, "file_name": row["file_name"], "split": row["split"], "solution": row["solution"],
                 "image_path": image_path, "image_sha256": digest, "image_size": size,
@@ -301,7 +308,7 @@ def _write_prepared_run(config: dict, root: Path, run: Path, processor: Path, co
                 "training_tokens": rendered.training_tokens, "prompt_tokens": rendered.prompt_tokens,
                 "image_tokens": rendered.image_tokens, "supervised_tokens": len(rendered.completion)}
         if policy:
-            result.update(active_lenses=list(lenses.active_lenses(gold)), supervised_labels=sum(rendered.label_mask))
+            result.update(active_lenses=active[source], supervised_labels=sum(rendered.label_mask))
         return result
 
     with ThreadPoolExecutor(max_workers=8) as pool:
@@ -352,14 +359,36 @@ def _write_prepared_run(config: dict, root: Path, run: Path, processor: Path, co
     }
     if policy:
         manifest.update(lens_catalog=lenses.identity, multilabel_policy=policy.to_mapping(),
-                        supervision_policy="Gold-present lenses are complete; absent lenses have zero loss. Unlensed labels are fully supervised.",
+                        supervision_policy="Released active lenses and unlensed labels are fully supervised. Inactive lenses have zero loss.",
                         train_lens_counts={name: sum(name in row["active_lenses"] for row in train)
                                            for name in lenses.lenses})
         manifest["template_export"] = "Encoder prompt provenance only; this checkpoint requires its multilabel head and cannot use a text-generation server."
+    full_metadata = {k: v for k, v in metadata.items() if selection[k] == "all"}
     if full_metadata:
         _verify_full_cohorts(manifest, examples, full_metadata)
     write_json(run / "manifest.json", manifest)
     return manifest
+
+
+def verify_supervision(run: Path, manifest: dict, ontology: OntologyCatalog, lenses: LensCatalog,
+                       examples: list[dict]) -> dict[str, list[dict]]:
+    """Check selected masks against the original split and gold, including reserved validation rows."""
+    required = {SUPERVISION_FILE, "examples.json", "train-metadata.jsonl", "validation-metadata.jsonl"}
+    if not required.issubset(manifest["files_sha256"]):
+        raise ValueError("prepared supervision requires hashed examples, metadata and companion")
+    metadata = {split: metadata_rows((run / f"{split}-metadata.jsonl").read_bytes(), ontology)
+                for split in ("train", "validation")}
+    active = supervision_rows((run / SUPERVISION_FILE).read_bytes(), manifest["recipe"]["dataset"], lenses, metadata)
+    official = {f"{split}/{item['file_name']}": item for split, rows in metadata.items() for item in rows}
+    for row in examples:
+        split = "validation" if row["split"] == "final_validation" else row["split"]
+        key = f"{split}/{row['file_name']}"
+        source = official.get(key)
+        if (source is None or row["id"] != key or row.get("active_lenses") != active[key]
+                or row["solution"] != source["solution"]
+                or row["gold"] != ontology.labels(source["labels"]).to_mapping()):
+            raise ValueError("supervision differs from the prepared manifest")
+    return metadata
 
 
 def verify_prepared(path: Path, code_commit: str) -> tuple[dict, list[dict]]:
@@ -396,11 +425,15 @@ def verify_prepared(path: Path, code_commit: str) -> tuple[dict, list[dict]]:
                 policy.threshold != manifest["recipe"]["evaluation"]["threshold"]):
             raise ValueError("prepared multilabel policy differs from its pinned inputs")
     examples = json.loads((path.parent / "examples.json").read_text(encoding="utf-8"))
+    metadata = {}
+    if multilabel:
+        metadata = verify_supervision(path.parent, manifest, ontology, lenses, examples)
     if full_splits:
         required = {"recipe.json", "examples.json", *(f"{split}-metadata.jsonl" for split in full_splits)}
         if not required.issubset(manifest["files_sha256"]):
             raise ValueError("full-split selection must hash the recipe, examples and official metadata")
-        full_metadata = {split: metadata_rows((path.parent / f"{split}-metadata.jsonl").read_bytes(), ontology)
-                         for split in full_splits}
-        _verify_full_cohorts(manifest, examples, full_metadata)
+        if not multilabel:
+            metadata = {split: metadata_rows((path.parent / f"{split}-metadata.jsonl").read_bytes(), ontology)
+                        for split in full_splits}
+        _verify_full_cohorts(manifest, examples, {split: metadata[split] for split in full_splits})
     return manifest, examples

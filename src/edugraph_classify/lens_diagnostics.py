@@ -1,4 +1,4 @@
-"""Offline, gold-masked diagnostics over saved predictions; no model execution.
+"""Offline, release-masked diagnostics over saved predictions; no model execution.
 
 These supplemental reports do not alter checkpoint selection or infer the truth
 of unannotated labels. Question/solution slices are descriptive, not matched tasks.
@@ -10,7 +10,7 @@ import math
 from collections import Counter
 
 from .contracts import LabelSet
-from .evaluation import assess_prediction, label_pairs
+from .evaluation import assess_prediction, label_pairs, lens_breakdown
 
 
 def _indexed(records, context):
@@ -60,7 +60,8 @@ def _rows(examples, predictions, catalog, lenses):
         if type(example.get("solution")) is not bool:
             raise ValueError("examples require a boolean solution view")
         gold = label_pairs(_gold(example["gold"], catalog).to_mapping())
-        parsed = assess_prediction(outputs[identifier]["text"], example["gold"], catalog, lenses)
+        parsed = assess_prediction(outputs[identifier]["text"], example["gold"], catalog, lenses,
+                                   example.get("active_lenses"))
         active = parsed["active_lens_ids"]
         observed = unlensed | frozenset(name for lens in active for name in lenses.lenses[lens].members)
         rows.append({"id": identifier, "solution": example["solution"], "gold": gold,
@@ -135,7 +136,8 @@ def build_lens_diagnostics(examples, predictions, training, catalog, lens_catalo
     rows = _rows(examples, predictions, catalog, lens_catalog)
     train_gold = [_gold(row["gold"], catalog) for row in training]
     positive = Counter(name for gold in train_gold for _, name in label_pairs(gold.to_mapping()))
-    train_active = Counter(lens for gold in train_gold for lens in lens_catalog.active_lenses(gold))
+    train_active = Counter(lens for row, gold in zip(training, train_gold, strict=True)
+                           for lens in lens_catalog.validate_active(gold, row.get("active_lenses")))
     per_label = {}
     for name in sorted(catalog.eligible_labels):
         lens = lens_catalog.lens_by_label.get(name)
@@ -170,7 +172,9 @@ def build_lens_diagnostics(examples, predictions, training, catalog, lens_catalo
                         "per_view": _views(selected, members), "gold_present": _metrics(gold_present, members),
                         "gold_present_per_view": _views(gold_present, members)}
     result = {"schema_version": 1, "lens_catalog": lens_catalog.identity,
-              "semantics": {"scoring": "Gold-active lenses only; unlensed labels always supervised.",
+              "lens_diagnostics": lens_breakdown(
+                  ((r["active"], r["gold"], r["predicted"] | r["ignored"]) for r in rows), lens_catalog),
+              "semantics": {"scoring": "Released active lenses and all unlensed labels are supervised.",
                             "undefined_metrics": "Null when their denominator is zero.",
                             "exact_validity": "Exact metrics require whole scored-output validity, matching official evaluation.",
                             "range_bounds": "Lower/upper decisions include absent bound labels within active range lenses; gold_present excludes those negatives.",

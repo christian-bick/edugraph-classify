@@ -35,7 +35,7 @@ def _check_data_change(parent, child, old_rows, new_rows):
         raise ValueError("the child must be a distinct masked multilabel run")
     if new["dataset"]["revision"] == old["dataset"]["revision"]:
         raise ValueError("a dataset fork needs two distinct immutable releases")
-    pins = {"revision", "release", "lens_catalog"}
+    pins = {"revision", "release", "lens_catalog", "lens_supervision"}
     if _except(old["dataset"], pins) != _except(new["dataset"], pins):
         raise ValueError("dataset repository, label contract or ontology changed")
     controlled = ("model", "ontology_version", "selection", "evaluation", "prompt_path", "schema_path")
@@ -53,7 +53,7 @@ def _check_data_change(parent, child, old_rows, new_rows):
             raise ValueError("a matched fork needs consistent manifests and selection-only data")
     def controls(manifest):
         variable = {"examples.json", "train-metadata.jsonl", "validation-metadata.jsonl", "recipe.json",
-                    "multilabel.json", manifest["recipe"]["dataset"]["lens_catalog"]["path"]}
+                    "multilabel.json", "lens-supervision.json", manifest["recipe"]["dataset"]["lens_catalog"]["path"]}
         return {name: digest for name, digest in manifest["files_sha256"].items()
                 if name not in variable and not name.startswith("images/")}
     if controls(parent) != controls(child):

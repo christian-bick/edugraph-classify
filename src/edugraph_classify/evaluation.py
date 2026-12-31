@@ -48,8 +48,8 @@ def parse_prediction(text: str, catalog: OntologyCatalog) -> dict:
 
 
 def assess_prediction(text: str, gold: dict, catalog: OntologyCatalog,
-                      lens_catalog: LensCatalog | None = None) -> dict:
-    """Score only gold-supervised families, retaining every raw prediction diagnostic.
+                      lens_catalog: LensCatalog | None = None, active_lenses: list[str] | None = None) -> dict:
+    """Score only release-supervised families, retaining every raw prediction diagnostic.
 
     Family-local errors are judged after masking: inactive duplicate or misplaced
     family members cannot invalidate the scored result. Unknown labels, unlensed
@@ -59,7 +59,7 @@ def assess_prediction(text: str, gold: dict, catalog: OntologyCatalog,
     raw = _assess_structure(structure, catalog)
     if lens_catalog is None:
         return raw
-    active = lens_catalog.active_lenses(LabelSet.from_mapping(gold))
+    active = lens_catalog.validate_active(LabelSet.from_mapping(gold), active_lenses)
     active_set = set(active)
     ignored = {field: [] for field in DIMENSIONS}
     scored_structure = None
@@ -123,6 +123,45 @@ def _metrics(rows: list[dict], dimension: str | None = None, allowed: set | None
             **counts_metrics(tp, fp, fn)}
 
 
+def lens_breakdown(records, catalog):
+    """Count image-family decisions separately from individual dimension-label pairs."""
+    totals = Counter()
+    families = {name: Counter() for name in sorted(catalog.lenses)}
+    for active, gold, predictions in records:
+        for name, counts in families.items():
+            members = catalog.lenses[name].members
+            expected = {pair for pair in gold if pair[1] in members}
+            emitted = {pair for pair in predictions if pair[1] in members}
+            if name not in active:
+                counts["inactive"] += 1
+                counts["inactive_hits"] += bool(emitted)
+                counts["unassessed"] += len(emitted)
+            elif expected:
+                counts["annotated"] += 1
+                counts["gold"] += len(expected)
+                counts["tp"] += len(expected & emitted)
+            else:
+                counts["empty"] += 1
+                counts["empty_hits"] += bool(emitted)
+                counts["fp"] += len(emitted)
+
+    def summary(c):
+        return {
+            "active_empty": {"decisions": c["empty"], "with_predictions": c["empty_hits"],
+                             "false_positive_labels": c["fp"],
+                             "prediction_rate": c["empty_hits"] / c["empty"] if c["empty"] else None},
+            "annotated": {"decisions": c["annotated"], "gold_labels": c["gold"], "true_positives": c["tp"],
+                          "recall": c["tp"] / c["gold"] if c["gold"] else None},
+            "inactive": {"decisions": c["inactive"], "with_predictions": c["inactive_hits"],
+                         "unassessed_labels": c["unassessed"],
+                         "prediction_rate": c["inactive_hits"] / c["inactive"] if c["inactive"] else None},
+        }
+
+    for counts in families.values():
+        totals.update(counts)
+    return {"overall": summary(totals), "per_lens": {name: summary(c) for name, c in families.items()}}
+
+
 def evaluate(examples: list[dict], predictions: list[dict], training: list[dict], catalog: OntologyCatalog,
              lens_catalog: LensCatalog | None = None) -> dict:
     expected = [row["id"] for row in examples]
@@ -133,7 +172,7 @@ def evaluate(examples: list[dict], predictions: list[dict], training: list[dict]
     rows, canonical_rows, assessments, raw_rows, raw_canonical_rows = [], [], [], [], []
     for example in examples:
         result = by_id[example["id"]]
-        parsed = assess_prediction(result["text"], example["gold"], catalog, lens_catalog)
+        parsed = assess_prediction(result["text"], example["gold"], catalog, lens_catalog, example.get("active_lenses"))
         pairs = label_pairs(parsed["canonical"]) if parsed["canonical"] else set()
         # Unknown/misdimensioned labels remain false positives; unparseable JSON
         # supplies no usable labels and misses every gold label.
@@ -172,6 +211,9 @@ def evaluate(examples: list[dict], predictions: list[dict], training: list[dict]
     if lens_catalog is not None:
         report.update({
             "lens_catalog": lens_catalog.identity,
+            "lens_diagnostics": lens_breakdown(
+                ((a["active_lens_ids"], r["gold_pairs"], r["pred_pairs"])
+                 for a, r in zip(assessments, raw_rows, strict=True)), lens_catalog),
             "scored_invalid_output_rate": sum(not r["valid"] for r in rows) / len(rows) if rows else None,
             "unmasked": {"explicit": _metrics(raw_rows), "canonical": _metrics(raw_canonical_rows)},
             "active_lens_counts": {lens_id: sum(lens_id in row["active_lens_ids"] for row in assessments)

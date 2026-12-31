@@ -21,7 +21,7 @@ def pair(prepare, tmp_path, monkeypatch):
     child_recipe["training"]["epochs"] += 1
     dataset = child_recipe["dataset"]
     dataset.update(revision="3" * 40, release="v0.40.0-02")
-    release = json.loads(prep.CATALOG.read_bytes())
+    release = json.loads(prep.CATALOG)
     release["dataset"]["revision"] = dataset["release"]
     release["source"]["sha"] = dataset["lens_catalog"]["source_sha"] = "4" * 40
     release["lens_policy_hash"] = dataset["lens_catalog"]["lens_policy_hash"] = "5" * 64
@@ -29,7 +29,7 @@ def pair(prepare, tmp_path, monkeypatch):
     write_json(new_catalog, release)
     dataset["lens_catalog"]["sha256"] = file_sha256(new_catalog)
     monkeypatch.setattr(prep, "head_recipe", lambda *args: child_recipe)
-    monkeypatch.setattr(prep, "CATALOG", new_catalog)
+    monkeypatch.setattr(prep, "CATALOG", new_catalog.read_bytes())
     child = prepare("child", golds=[["Addition", "HalfFractions"], *prep.GOLDS[1:]])
     return parent, child
 
@@ -134,6 +134,11 @@ def test_fork_rejects_changed_lens_semantics_and_unfinished_parent(pair, tmp_pat
     child.manifest["lens_catalog"]["sha256"] = sha
     child.manifest["multilabel_policy"]["lens_catalog_sha256"] = sha
     child.config["dataset"]["lens_catalog"]["sha256"] = sha
+    companion = child.run / "lens-supervision.json"
+    write_json(companion, {**json.loads(companion.read_bytes()), "catalog_sha256": sha})
+    child.manifest["files_sha256"][companion.name] = file_sha256(companion)
+    child.config["dataset"]["lens_supervision"]["sha256"] = file_sha256(companion)
+    child.manifest["lens_catalog"]["lens_supervision"] = child.config["dataset"]["lens_supervision"]
     for name, value in (("multilabel.json", child.manifest["multilabel_policy"]), ("recipe.json", child.config)):
         write_json(child.run / name, value)
         child.manifest["files_sha256"][name] = file_sha256(child.run / name)

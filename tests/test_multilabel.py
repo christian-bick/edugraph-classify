@@ -10,14 +10,15 @@ from edugraph_classify.contracts import LabelSet
 from edugraph_classify.label_lenses import LensCatalog
 from edugraph_classify.multilabel import OBJECTIVE, OutputPolicy, require_generative, uses_multilabel
 from edugraph_classify.ontology import OntologyCatalog
-from test_learning import K12_CATALOG, K12_RECIPE
+from test_learning import K12_RECIPE
+from test_label_lenses import schema_two_catalog
 
 
 @pytest.fixture(scope="module")
 def semantics():
     config = json.loads(K12_RECIPE.read_bytes())
     ontology = OntologyCatalog.load(config["ontology_version"])
-    lenses = LensCatalog.from_bytes(K12_CATALOG.read_bytes(), ontology, config["dataset"])
+    lenses = LensCatalog.from_bytes(schema_two_catalog(config["dataset"]), ontology, config["dataset"])
     return ontology, lenses
 
 
@@ -51,10 +52,10 @@ def test_policy_roundtrip_and_hash_bind_every_semantic_setting(policy, semantics
     assert policy.to_mapping()["labels"][0]["name"] != "mutated"
 
 
-def test_gold_presence_masks_whole_families_and_keeps_all_unlensed_columns(policy, semantics):
+def test_released_activation_masks_whole_families_and_keeps_all_unlensed_columns(policy, semantics):
     _, lenses = semantics
     gold = LabelSet(areas=("Addition",), scopes=("ThreeOperands", "TwoDigitLargestOperand"))
-    targets, mask = policy.supervision(gold, lenses)
+    targets, mask = policy.supervision(gold, lenses, ["largestOperandDigits", "operandCount"])
     columns = {name: (target, observed) for name, target, observed in zip(policy.labels, targets, mask)}
     assert columns["Addition"] == (1.0, True)
     assert columns["ThreeOperands"] == (1.0, True)
@@ -64,7 +65,7 @@ def test_gold_presence_masks_whole_families_and_keeps_all_unlensed_columns(polic
     assert columns["SingleDigitSmallestOperand"] == (0.0, False)  # Independent role is not activated.
     assert columns["SingleDigitDivisor"] == (0.0, False)
     assert columns["NumbersWithNegatives"] == (0.0, False)
-    active = set(lenses.active_lenses(gold))
+    active = set(lenses.supplied_lenses(gold))
     assert mask == tuple(name not in lenses.members or lenses.lens_by_label[name] in active for name in policy.labels)
     assert sum(targets) == 3
     assert all(observed for name, observed in zip(policy.labels, mask) if name not in lenses.members)
@@ -72,7 +73,7 @@ def test_gold_presence_masks_whole_families_and_keeps_all_unlensed_columns(polic
 
 def test_empty_gold_ignores_every_lens_but_supervises_unlensed_negatives(policy, semantics):
     _, lenses = semantics
-    targets, mask = policy.supervision(LabelSet(), lenses)
+    targets, mask = policy.supervision(LabelSet(), lenses, [])
     assert not any(targets)
     assert mask == tuple(name not in lenses.members for name in policy.labels)
     assert any(mask) and not all(mask)
@@ -81,9 +82,9 @@ def test_empty_gold_ignores_every_lens_but_supervises_unlensed_negatives(policy,
 def test_supervision_rejects_another_catalog_and_outside_gold(policy, semantics):
     _, lenses = semantics
     with pytest.raises(ValueError, match="catalog"):
-        policy.supervision(LabelSet(), replace(lenses, sha256="a" * 64))
+        policy.supervision(LabelSet(), replace(lenses, sha256="a" * 64), [])
     with pytest.raises(ValueError, match="outside"):
-        policy.supervision(LabelSet(scopes=("UnknownDescriptor",)), lenses)
+        policy.supervision(LabelSet(scopes=("UnknownDescriptor",)), lenses, [])
 
 
 def test_decoding_is_single_pass_over_all_labels_without_lens_arguments(policy, semantics):

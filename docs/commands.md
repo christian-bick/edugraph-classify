@@ -6,7 +6,7 @@ Run commands from the repository root with the locked environment installed. Pre
 
 | Command | Options | Effect |
 | --- | --- | --- |
-| `runpod check-config` | [`--config`] | Validate the local recipe and print its execution and tracking settings. Defaults to the [K–12 full-split recipe](../experiments/edugraph-20261211-qwen38-27b-ccss-k12-epoch2-v1.json). |
+| `runpod check-config` | [`--config`] | Validate local recipe settings and report whether per-image supervision is pinned. Historical multilabel recipes without these pins cannot be prepared. Defaults to the [K–12 full-split recipe](../experiments/edugraph-20261211-qwen38-27b-ccss-k12-epoch2-v1.json). |
 | `runpod prepare` | `--config` [`--runs-root`] | Download pinned public processor and dataset inputs, convert them locally, and write the manifest under the run ID. |
 | `runpod stage` | `--manifest` `--confirm-run-id` [`--env-file`] | Upload the verified prepared bundle to GCS and save its reference to `staged.json`. |
 | `runpod render` | `--manifest` `--image` [`--env-file`] [`--resume-reference`] [`--attempt`] | Read the staged reference and write a local `pod-request.json` for review. |
@@ -21,7 +21,7 @@ Use a new run ID for a new recipe. For recovery, `--resume-reference` takes a lo
 | Command | Options | Effect |
 | --- | --- | --- |
 | `multilabel predict` | `--model-directory` `--image` | Load an unpacked, verified adapter and head with their pinned backbone and processor. Classify one image across the full output vocabulary. |
-| `multilabel diagnose` | `--prepared-directory` `--predictions` `--output` [`--previous-predictions`] | Replay saved full-vocabulary probabilities against the original selection preparation. Write lens and view diagnostics, optionally paired with an earlier prediction file. |
+| `multilabel diagnose` | `--prepared-directory` `--predictions` `--output` [`--previous-predictions`] | Replay saved full-vocabulary probabilities against the original selection preparation. Report active-empty false positives, annotated recall, inactive emissions and view diagnostics, optionally paired with earlier predictions. |
 
 For `diagnose`, use a preparation containing selection and training data only. Keep the output outside the prepared directory and separate from the raw predictions. The training worker scores a reserved final cohort separately. [Scoring rules](evaluation.md) · [December 5 replay inputs](history/artifacts/2026-12-05-lens-aware-checkpoint.md)
 

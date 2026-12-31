@@ -39,7 +39,8 @@ def _exact_by_id(examples: list[dict], predictions: list[dict],
     indexed = _by_id(predictions)
     return {
         row["id"]: prediction_is_exact(
-            assess_prediction(indexed[row["id"]]["text"], row["gold"], catalog, lens_catalog), row["gold"])
+            assess_prediction(indexed[row["id"]]["text"], row["gold"], catalog, lens_catalog,
+                              row.get("active_lenses")), row["gold"])
         for row in examples
     }
 
@@ -58,7 +59,7 @@ def _summary(metrics: dict) -> dict:
         "per_view": metrics["per_view"],
     }
     if "lens_catalog" in metrics:
-        summary.update(lens_catalog=metrics["lens_catalog"],
+        summary.update(lens_catalog=metrics["lens_catalog"], lens_diagnostics=metrics["lens_diagnostics"],
                        scored_invalid_count=round(metrics["scored_invalid_output_rate"] * explicit["n"]),
                        unmasked=metrics["unmasked"])
     return summary

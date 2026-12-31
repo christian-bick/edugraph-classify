@@ -14,7 +14,7 @@ For studies that claim an independent final assessment, reserve those examples b
 
 ### EVAL-2 — Score explicit, dimension-aware sets
 
-Keep exactly one full prediction per example ID. For lens-aware runs, derive the scored labels from that image’s released gold. A single gold member makes its entire family observable. Count a missing member or an extra member in that family as an error. Ignore predictions within absent families for the primary metric. Every eligible label outside the lens catalog stays observable. The dataset applies its dependency rules when authoring gold. Model predictions never activate a family. [Dataset contract](upstream-dataset.md) · [Catalog resolution](../src/edugraph_classify/label_lenses.py)
+Keep exactly one full prediction per example ID. For lens-aware runs, score each image using its [released active lens IDs](upstream-dataset.md#per-image-lens-supervision). A missing or extra member in an active family is an error. When the family is active and empty, every predicted member is a false positive. Ignore inactive families for the primary metric. Every eligible label outside the lens catalog stays observable. Predictions never activate a family. [Catalog resolution](../src/edugraph_classify/label_lenses.py)
 
 Select by exact match of the valid scored set, breaking ties with scored micro-F1. Compare explicit dimension–label pairs independent of order. Preserve all head probabilities, thresholded raw predictions, raw validity findings and unmasked explicit and canonical metrics alongside the scored results. The October recipes without a catalog retain full explicit-set scoring. The December selection result uses gold-active families. [December checkpoint](history/artifacts/2026-12-05-lens-aware-checkpoint.md)
 
@@ -32,11 +32,13 @@ For text generation, use `inference-benchmark compare` with the original prepare
 
 Report the numerator and denominator for exact match, label micro precision/recall/F1, macro-F1, invalid-output rate, and breakdowns by dimension, question/solution view and training-label frequency. The evaluator's frequency buckets are unseen, 1–4, and 5 or more training occurrences. Its macro-F1 averages over eligible labels that occur in the evaluation gold or predictions. Frequency buckets describe labels and an example can contribute to more than one bucket.
 
+Epoch metrics and `multilabel diagnose` include `lens_diagnostics` overall and per lens. One decision means one image and one family. For `active_empty`, report false-positive label counts and the fraction of decisions with any prediction. For `annotated`, report micro recall over explicit dimension–label pairs. For `inactive`, report unassessed label counts and the fraction of decisions with any prediction. A zero denominator gives null. The offline report identifies inactive emissions by image and label for mixed-domain review. Keep raw validity separate from these canonicalized counts.
+
 For follow-up studies, derive per-label support and label-cardinality slices from the saved rows. Include positive controls as well as regressions. Report latency with its measurement boundary, batch size or concurrency, hardware and runtime. The evaluator records median and p95 latency and token totals. Use the run receipt for measured cost and distinguish it from a budget estimate. [Inference measurements](runpod-inference-benchmark.md) · [Cost records](training-costs.md)
 
 ## Audit
 
 - **EVAL-1**. Identify the measured split and its role in checkpoint selection. Verify coverage of that split and identify any separately reserved assessment.
-- **EVAL-2**. Replay saved outputs by example ID. Verify gold-active families, unlensed labels and invalid predictions. Retain scored and full-output results with the catalog and output-policy identities.
+- **EVAL-2**. Replay saved outputs by example ID. Verify released active families, including empty ones, unlensed labels and invalid predictions. Retain scored and full-output results with the catalog and output-policy identities.
 - **EVAL-3**. Verify manifest and bundle identities, compare the same validation IDs and list corrections, regressions and changed conditions.
 - **EVAL-4**. Include denominators, slices, invalid outputs, latency and cost with their sources. State when small or overlapping cohorts limit an interpretation.

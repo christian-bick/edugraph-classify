@@ -19,11 +19,12 @@ from edugraph_classify.label_lenses import load_prepared_lenses
 from edugraph_classify.multilabel import OBJECTIVE, OutputPolicy
 from edugraph_classify.ontology import OntologyCatalog
 from edugraph_classify.prepared_rendering import render_prepared
-from test_learning import K12_CATALOG, K12_RECIPE, ROOT, png, recipe, renderer_factory
+from test_label_lenses import companion, schema_two_catalog
+from test_learning import K12_RECIPE, ROOT, png, recipe, renderer_factory
 from test_runpod import Engine, Store
 
 COMMIT = "a" * 40
-CATALOG = K12_CATALOG
+CATALOG = schema_two_catalog(json.loads(K12_RECIPE.read_bytes())["dataset"])
 GOLDS = [
     ["Addition"],
     ["Addition", "ThreeOperands"],
@@ -36,7 +37,7 @@ def head_recipe(catalog_path="label-lenses.json"):
     config = recipe()
     config["run_id"] = "tiny-multilabel-preparation"
     config["dataset"] = json.loads(K12_RECIPE.read_bytes())["dataset"]
-    config["dataset"]["lens_catalog"]["path"] = catalog_path
+    config["dataset"]["lens_catalog"].update(path=catalog_path, sha256=hashlib.sha256(CATALOG).hexdigest())
     config["training"].update(objective=OBJECTIVE, epochs=2, batch_size=2, max_context_tokens=50000)
     config["evaluation"].update(output_mode="multilabel", max_tokens=0, threshold=.5)
     config["execution"]["checkpoint_steps"] = 1
@@ -57,10 +58,23 @@ def prepare(tmp_path, monkeypatch):
             config["selection"].update(selection)
         records = [{"file_name": f"{i}.png", "labels": labels, "solution": bool(i % 2)}
                    for i, labels in enumerate(golds or GOLDS)]
+        membership = {iri.rsplit("/", 1)[-1]: lens["id"] for lens in json.loads(CATALOG)["catalog"]["lenses"]
+                      for iri in lens["members"]}
+        masks = []
+        for split in ("train", "validation"):
+            for record in records:
+                active = {membership[label] for label in record["labels"] if label in membership}
+                if split == "train":
+                    active.add("divisorDigits")
+                masks.append({"split": split, "file_name": record["file_name"], "active_lens_ids": sorted(active)})
+        supervision = companion(config["dataset"], CATALOG, masks)
+
         def fetch(url):
             calls.append(url)
             if url.endswith(catalog_path):
-                return CATALOG.read_bytes()
+                return CATALOG
+            if url.endswith("/lens-supervision.json"):
+                return supervision
             if url.endswith("metadata.jsonl"):
                 return "\n".join(json.dumps(row) for row in records).encode()
             index = int(url.rsplit("/", 1)[-1].split(".")[0])
@@ -124,7 +138,13 @@ def test_prepare_verify_replay_keep_gold_out_of_inputs_and_pin_masks(prepare, tm
         assert example.sampling_tokens().count(example.image_marker_id) == 1
         assert len(example.label_targets) == len(example.label_mask) == len(policy.labels)
         assert example.fingerprint() == row["render_sha256"]
-        assert row["active_lenses"] == list(lenses.active_lenses(LabelSet.from_mapping(row["gold"])))
+        expected = set(lenses.supplied_lenses(LabelSet.from_mapping(row["gold"])))
+        if row["split"] == "train":
+            expected.add("divisorDigits")
+        assert row["active_lenses"] == sorted(expected)
+        divisor = policy.labels.index("SingleDigitDivisor")
+        assert example.label_mask[divisor] == (row["split"] == "train")
+        assert example.label_targets[divisor] == 0
         assert row["supervised_labels"] == sum(example.label_mask)
         assert example.label_mask[indices["Addition"]] and example.label_mask[indices["EvenNumbers"]]
         assert example.label_targets[indices["Addition"]] == 1
@@ -146,8 +166,8 @@ def test_same_image_and_prompt_have_identical_forward_tokens_for_different_gold(
     prepared = prepare()
     _, lenses, policy = policy_for(prepared)
     renderer = renderer_factory()
-    one = learning_data.render_multilabel(renderer, png(), LabelSet(areas=("Addition",)), prepared.config, policy, lenses)
-    two = learning_data.render_multilabel(renderer, png(), LabelSet(areas=("Addition",), scopes=("ThreeOperands",)), prepared.config, policy, lenses)
+    one = learning_data.render_multilabel(renderer, png(), LabelSet(areas=("Addition",)), prepared.config, policy, lenses, [])
+    two = learning_data.render_multilabel(renderer, png(), LabelSet(areas=("Addition",), scopes=("ThreeOperands",)), prepared.config, policy, lenses, ["operandCount"])
     assert one.sampling_tokens() == two.sampling_tokens() and one.image == two.image
     assert one.completion == two.completion == ()
     assert one.fingerprint() != two.fingerprint()
@@ -161,7 +181,7 @@ def test_verify_rejects_catalog_and_policy_tampering_even_after_file_rehash(prep
     prepared = prepare()
     manifest = deepcopy(prepared.manifest)
     if mutation == "catalog_bytes":
-        (prepared.run / "label-lenses.json").write_bytes(CATALOG.read_bytes() + b" ")
+        (prepared.run / "label-lenses.json").write_bytes(CATALOG + b" ")
         manifest["files_sha256"]["label-lenses.json"] = file_sha256(prepared.run / "label-lenses.json")
     elif mutation == "catalog_identity":
         manifest["lens_catalog"]["source_sha"] = "f" * 40
@@ -216,6 +236,37 @@ def test_partial_lens_duplicate_annotations_are_compatible_but_active_conflicts_
     golds[0] = ["Subtraction"]
     unlensed = prepare("unlensed-conflict", golds=golds, duplicate=True)
     assert len(unlensed.manifest["training_data_conflicts"]) == 1
+
+
+def test_active_empty_conflicts_with_a_positive_on_identical_bytes(prepare):
+    golds = deepcopy(GOLDS)
+    golds[1] = ["Addition", "SingleDigitDivisor"]
+    prepared = prepare(golds=golds, duplicate=True)
+    assert len(prepared.manifest["training_data_conflicts"]) == 1
+
+
+@pytest.mark.parametrize("mutation", ["mask", "gold", "unhashed", "companion"])
+def test_verify_rejects_rehashed_supervision_changes(prepare, mutation):
+    prepared = prepare()
+    files = prepared.manifest["files_sha256"]
+    name = "lens-supervision.json"
+    if mutation == "unhashed":
+        del files[name]
+    elif mutation == "companion":
+        path = prepared.run / name
+        path.write_bytes(path.read_bytes() + b" ")
+        files[name] = file_sha256(path)
+    else:
+        if mutation == "mask":
+            prepared.examples[0]["active_lenses"] = []
+        else:
+            prepared.examples[0]["gold"]["scopes"] = ["SingleDigitDivisor"]
+        path = prepared.run / "examples.json"
+        learning_data.write_json(path, prepared.examples)
+        files[path.name] = file_sha256(path)
+    learning_data.write_json(prepared.path, prepared.manifest)
+    with pytest.raises(ValueError, match="supervision"):
+        learning_data.verify_prepared(prepared.path, COMMIT)
 
 
 class HeadEngine(Engine):
@@ -277,7 +328,7 @@ def test_head_selection_uses_mask_and_exports_all_required_controls(prepare, tmp
     assert all("ProperFractions" in json.loads(row["text"])["scopes"] for row in predictions)
     assert all(len(row["probabilities"]) == len(engine.policy.labels) for row in predictions)
     export = work / "export"
-    assert (export / catalog_path).read_bytes() == CATALOG.read_bytes()
+    assert (export / catalog_path).read_bytes() == CATALOG
     assert json.loads((export / "multilabel.json").read_text()) == prepared.manifest["multilabel_policy"]
     assert (export / "adapter/classifier_head.safetensors").read_bytes() == b"offline-fake-head"
     assert json.loads((export / "adapter/weights.json").read_text())["steps"] == 2
@@ -353,7 +404,7 @@ def test_worker_dispatches_to_head_loader_without_loading_any_model(prepare, tmp
 
 
 SUPERVISION_ERRORS = (
-    "unknown_objective", "missing_catalog", "causal_with_catalog", "null_catalog",
+    "bad_companion", "unknown_objective", "missing_catalog", "causal_with_catalog", "null_catalog",
     "zero_threshold", "one_threshold", "boolean_threshold", "nan_threshold",
     "generated_tokens", "boolean_tokens", "wrong_output_mode", "missing_output_mode",
 )
@@ -361,7 +412,9 @@ SUPERVISION_ERRORS = (
 
 def invalid_supervision(config, mutation):
     value = deepcopy(config)
-    if mutation == "unknown_objective":
+    if mutation == "bad_companion":
+        value["dataset"]["lens_supervision"] = {}
+    elif mutation == "unknown_objective":
         value["training"]["objective"] = "silently_unmasked"
     elif mutation == "missing_catalog":
         value["dataset"].pop("lens_catalog")
@@ -422,6 +475,9 @@ def test_manifest_head_policy_cannot_be_reinterpreted_as_legacy_sft(prepare):
     config = manifest["recipe"]
     config["training"]["objective"] = "causal_lm"
     config["dataset"].pop("lens_catalog")
+    with pytest.raises(ValueError, match="require a lens catalog"):
+        runpod_config.validate_runpod_recipe(config)
+    config["dataset"].pop("lens_supervision")
     config["evaluation"].update(output_mode="json_schema", max_tokens=512)
     learning_data.write_json(prepared.run / "recipe.json", config)
     manifest["files_sha256"]["recipe.json"] = file_sha256(prepared.run / "recipe.json")

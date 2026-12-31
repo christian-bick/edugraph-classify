@@ -4,7 +4,20 @@ This document transports the stable consumer-facing contract of [`edugraph-datas
 
 The pinned upstream release remains authoritative. If this summary and a released artifact disagree, the released artifact and its documentation win.
 
-For lens-aware training, the dataset owns the catalog and its annotation dependencies. A gold member activates its entire family for that image. Each member then counts as a positive or negative according to the gold. An absent family is unobserved, and labels outside the catalog receive ordinary supervision. Preparation verifies the released catalog against its digest, source, upstream policy and pinned ontology. [Catalog loader](../src/edugraph_classify/label_lenses.py) · [December 5 baseline](history/artifacts/2026-12-05-lens-aware-checkpoint.md) · [K–12 migration](history/005-full-split-k12.md)
+## Per-image lens supervision
+
+For masked multilabel runs, consume [the dataset classifier contract](https://github.com/christian-bick/edugraph-dataset#label-lenses-for-classifiers). Download both files from the same immutable dataset revision as the split metadata. The dataset owns the mathematical rules and evaluates them before releasing each rendering.
+
+| File | Recipe pins under `dataset` | Purpose |
+| --- | --- | --- |
+| `label-lenses.json` (schema 2) | `path`, `sha256`, `source_sha`, `lens_policy_hash` within `lens_catalog` | Maps eligible ontology labels to disjoint families and declares the companion. |
+| `lens-supervision.json` (companion schema 1) | `sha256`, `evidence_sha256`, `supervision_policy_hash` within `lens_supervision` | Lists sorted `active_lens_ids` for each official split and file name. Use the release binding's `sha256`, `evidenceSha256` and `policyHash` respectively. |
+
+Validate file hashes, catalog binding, dataset, source and ontology provenance, and exact coverage of both split metadata files even for sampled runs. Reject unknown, unsorted or duplicate IDs and supplied members in inactive families. Keep the official validation key for reserved final examples. Question and solution masks can differ. The prepared manifest binds both files and the selected examples record their released IDs in `active_lenses`. Replay checks those IDs against the companion.
+
+Every active family is complete for that image. Its explicit members are positive and every other member is negative, including **all** members of an active empty family. Inactive families receive zero weight. Every unlensed label is supervised. Use the same decisions for [evaluation](evaluation.md#eval-2--score-explicit-dimension-aware-sets). Neither the image prompt nor inference requires supervision rows.
+
+Catalog schema 1 is unsupported in this checkout. Use the recorded classifier revision to reproduce the [historical K–12 release](history/005-full-split-k12.md). [Loader](../src/edugraph_classify/label_lenses.py)
 
 **October 3 text-generation baseline.** v0.30.0-03 at `9b509867e898490615be3f59bc2f31fac429389c`, aligned with ontology v0.30.0. Its 1,654 train and 314 validation metadata rows are byte-identical to v0.30.0-02 and still use `labels`; two formerly identical training images with conflicting gold sets now have distinct bytes. The [full Secure A40 run](history/artifacts/2026-10-03-runpod-a40-training.md) used all released images, splitting official validation into 64 selection and 250 final-assessment images. The earlier Fireworks 160-image learning smoke remains pinned to v0.30.0-02 at `c1a474c2ed2c8b8b959d3205483ec32a3108c52d`; its preparation checked 224 selected images, not full-release image integrity. The [A40 label audit](https://github.com/christian-bick/edugraph-classify/blob/c9fe8106f0ed0585f2f4ffdf319c2f3383af4552/docs/LABEL-CONVENTION-AUDIT-20261003.md#measured-impact) records subsequent findings. The [open-work index](plan/README.md) tracks follow-up questions. The older full-release audit below remains specific to v0.26.0-01.
 

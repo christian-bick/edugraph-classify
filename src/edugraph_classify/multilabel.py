@@ -8,7 +8,7 @@ import math
 from dataclasses import dataclass
 
 from .contracts import LabelSet
-from .label_lenses import lens_catalog_pins
+from .label_lenses import lens_catalog_pins, supervision_pins
 
 OBJECTIVE = "masked_multilabel_v1"
 
@@ -25,6 +25,10 @@ def validate_supervision(config: dict) -> None:
     pins = lens_catalog_pins(config.get("dataset", {}))
     if bool(pins) != uses_multilabel(config):
         raise ValueError("masked multilabel training and the released lens catalog must be enabled together")
+    if "lens_supervision" in config.get("dataset", {}):
+        if not pins:
+            raise ValueError("lens supervision pins require a lens catalog")
+        supervision_pins(config["dataset"])
     if uses_multilabel(config):
         evaluation = config.get("evaluation", {})
         threshold = evaluation.get("threshold")
@@ -115,7 +119,7 @@ class OutputPolicy:
     def sha256(self):
         return hashlib.sha256(json.dumps(self.to_mapping(), sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
-    def supervision(self, gold: LabelSet, lenses):
+    def supervision(self, gold: LabelSet, lenses, active_lenses):
         if lenses.sha256 != self.lens_catalog_sha256:
             raise ValueError("supervision catalog differs from the output policy")
         dimensions = dict(zip(self.labels, self.dimensions))
@@ -126,7 +130,7 @@ class OutputPolicy:
                 for dimension, labels in gold.to_mapping().items() for name in labels)):
             raise ValueError("gold labels must be unique and in their ontology dimensions")
         names = set(flattened)
-        return tuple(float(name in names) for name in self.labels), lenses.supervision_mask(gold, self.labels)
+        return tuple(float(name in names) for name in self.labels), lenses.supervision_mask(gold, self.labels, active_lenses)
 
     def decode(self, probabilities):
         scores = tuple(probabilities)

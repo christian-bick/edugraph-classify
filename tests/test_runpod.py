@@ -47,6 +47,9 @@ def test_default_config_checks_full_k12_reference_locally(monkeypatch, capsys):
     assert result["status"] == "valid"
     assert result["run_id"] == "edugraph-20261211-qwen38-27b-ccss-k12-epoch2-v1"
     assert result["gpu_fit_verified"] is False
+    assert result["lens_supervision_pinned"] is False
+    with pytest.raises(ValueError, match="supervision pins"):
+        runpod_cli.prepare_runpod(config, Path("unused"), "a" * 40)
 
 
 @pytest.fixture

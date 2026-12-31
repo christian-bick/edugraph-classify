@@ -1,7 +1,7 @@
 """One image forward pass with a versioned head and partially observed BCE loss.
 
 Only observed label decisions enter the loss. Shared language adapters can still
-transfer learning between tasks; an absent lens contributes no data-loss term.
+transfer learning between tasks; an inactive lens contributes no data-loss term.
 """
 from __future__ import annotations
 

@@ -12,7 +12,7 @@ import pytest
 
 from edugraph_classify.contracts import LabelSet
 from edugraph_classify.label_lenses import (
-    LensCatalog, LensCatalogError, lens_catalog_pins, load_prepared_lenses,
+    LensCatalog, LensCatalogError, lens_catalog_pins, load_prepared_lenses, supervision_rows,
 )
 from edugraph_classify.ontology import OntologyCatalog
 from test_learning import K12_CATALOG, K12_RECIPE
@@ -31,7 +31,8 @@ def tiny_ontology():
 
 def payload():
     return {
-        "schema_version": 1,
+        "schema_version": 2,
+        "supervision": {"filename": "lens-supervision.json", "schema_version": 1},
         "dataset": {"repository": "owner/data", "revision": "v0.37.0-02"},
         "source": {"sha": "b" * 40},
         "ontology": {"package": "edugraph-ts", "version": "v0.37.0", "dependency": "pinned-dependency",
@@ -59,19 +60,17 @@ def load(value=None):
     return LensCatalog.from_bytes(content, tiny_ontology(), configured(content))
 
 
-def test_presence_supervises_every_member_only_in_annotated_families():
+def test_released_active_set_supervises_even_empty_families():
     catalog = load()
     vocabulary = ["Addition", "Interpretation", "Negative", "Nonnegative", "OneDigit", "TwoDigits", "Unlensed"]
     gold = LabelSet(areas=("Addition",), scopes=("OneDigit",))
-    assert catalog.active_lenses(gold) == ("digits",)
-    assert catalog.active_lenses([IRI + "Negative", "OneDigit"]) == ("digits", "sign")
-    assert catalog.supervision_mask(gold, vocabulary) == (True, True, False, False, True, True, True)
-    assert catalog.supervision_mask([], vocabulary) == (True, True, False, False, False, False, True)
-    assert catalog.supervision_mask(["Negative", "TwoDigits"], vocabulary) == (True,) * len(vocabulary)
-    # The incorrect active-family prediction remains scored; an absent family is ignored.
-    assert catalog.project(["TwoDigits", "Negative", "Unlensed", "Addition"], gold) == ("Addition", "TwoDigits", "Unlensed")
-    assert catalog.project(["Negative"], ["OneDigit"]) == ()
-    assert catalog.active_lenses(["Unlensed"]) == ()
+    assert catalog.supplied_lenses(gold) == ("digits",)
+    assert catalog.supplied_lenses([IRI + "Negative", "OneDigit"]) == ("digits", "sign")
+    assert catalog.supervision_mask(gold, vocabulary, ["digits"]) == (True, True, False, False, True, True, True)
+    assert catalog.supervision_mask([], vocabulary, []) == (True, True, False, False, False, False, True)
+    assert catalog.supervision_mask(["Negative", "TwoDigits"], vocabulary, ["digits", "sign"]) == (True,) * len(vocabulary)
+    assert catalog.supervision_mask([], vocabulary, ["digits", "sign"]) == (True,) * len(vocabulary)
+    assert catalog.supplied_lenses(["Unlensed"]) == ()
 
 
 def test_catalog_is_immutable_and_preserves_independent_provenance():
@@ -167,7 +166,9 @@ def test_rejects_mismatched_download_release_source_and_policy(mutation):
 
 @pytest.mark.parametrize("mutation", [
     lambda p: p.update(extra=True), lambda p: p.update(schema_version=True),
-    lambda p: p.update(schema_version=2), lambda p: p.update(catalog=[]),
+    lambda p: p["supervision"].update(filename="../lens-supervision.json"),
+    lambda p: p["supervision"].update(schema_version=True),
+    lambda p: p.update(schema_version=1), lambda p: p.update(catalog=[]),
     lambda p: p["dataset"].update(extra=True), lambda p: p["source"].update(extra=True),
     lambda p: p["ontology"].update(package="edugraph-py"),
     lambda p: p["ontology"].update(version="v0.36.0"), lambda p: p["ontology"].update(version="latest"),
@@ -221,12 +222,12 @@ def test_rejects_installed_ontology_mismatch_and_release_alignment():
 @pytest.mark.parametrize("values", ["OneDigit", b"OneDigit", None, {"OneDigit": True}, [None], ["Missing"], ["Digits"], ["https://elsewhere/OneDigit"]])
 def test_supervision_does_not_hide_invalid_ontology_labels(values):
     with pytest.raises(LensCatalogError):
-        load().active_lenses(values)
+        load().supplied_lenses(values)
 
 
 def test_head_columns_cannot_alias_the_same_label():
     with pytest.raises(LensCatalogError, match="repeats"):
-        load().supervision_mask([], ["OneDigit", IRI + "OneDigit"])
+        load().supervision_mask([], ["OneDigit", IRI + "OneDigit"], [])
 
 
 def prepared(tmp_path):
@@ -277,16 +278,84 @@ def test_historical_catalog_cannot_be_used_with_current_ontology():
                "lens_catalog": {"path": "label-lenses.json", "sha256": "a464d009cc98accbc8a55daf0512b3a888f98c224b99fe7955ee5afe2ecdb439",
                                 "source_sha": "81625da4c9df9909a1e213c917597fa833466823",
                                 "lens_policy_hash": "c0365efc1ac19049892b9b11cd327cd350b694c1b0fb509575c3d8b72f648913"}}
-    with pytest.raises(LensCatalogError, match="versions must agree"):
+    with pytest.raises(LensCatalogError, match="catalog release"):
         LensCatalog.from_bytes(content, OntologyCatalog.load("0.40.0"), dataset)
 
 
-def test_published_release_catalog_validates_against_its_real_ontology():
+def test_schema_two_fixture_against_pinned_ontology():
     config = json.loads(K12_RECIPE.read_bytes())
     ontology = OntologyCatalog.load(config["ontology_version"])
-    catalog = LensCatalog.from_bytes(K12_CATALOG.read_bytes(), ontology, config["dataset"])
+    catalog = LensCatalog.from_bytes(schema_two_catalog(config["dataset"]), ontology, config["dataset"])
     assert len(ontology.eligible_labels) == 1_340
     assert len(catalog.lenses) == 12 and len(catalog.members) == 101 and len(catalog.conflicts) == 3
-    assert catalog.active_lenses(ontology.labels(["Addition", "ThreeOperands", "TwoDigitLargestOperand"])) == ("largestOperandDigits", "operandCount")
+    assert catalog.supplied_lenses(ontology.labels(["Addition", "ThreeOperands", "TwoDigitLargestOperand"])) == ("largestOperandDigits", "operandCount")
     assert "LargestOperandDigitCount" not in catalog.members
-    assert catalog.supervision_mask(["ThreeOperands"], ["TwoOperands", "ThreeOperands", "SingleDigitDivisor", "Addition"]) == (True, True, False, True)
+    assert catalog.supervision_mask(["ThreeOperands"], ["TwoOperands", "ThreeOperands", "SingleDigitDivisor", "Addition"], ["operandCount"]) == (True, True, False, True)
+
+
+def schema_two_catalog(dataset):
+    """Synthetic schema 2 envelope around the pinned test ontology's membership."""
+    value = json.loads(K12_CATALOG.read_bytes())
+    value.update(schema_version=2, supervision={"filename": "lens-supervision.json", "schema_version": 1})
+    content = json.dumps(value).encode()
+    dataset["lens_catalog"]["sha256"] = hashlib.sha256(content).hexdigest()
+    return content
+
+
+def companion(dataset, content, rows):
+    release = json.loads(content)
+    data = {field: release[field] for field in ("dataset", "source", "ontology")}
+    data.update(schema_version=1, catalog_sha256=hashlib.sha256(content).hexdigest(),
+                evidence_sha256="e" * 64, supervision_policy_hash="f" * 64, rows=rows)
+    raw = json.dumps(data).encode()
+    dataset["lens_supervision"] = {"sha256": hashlib.sha256(raw).hexdigest(),
+                                   "evidence_sha256": "e" * 64, "supervision_policy_hash": "f" * 64}
+    return raw
+
+
+@pytest.mark.parametrize("mutation", [
+    lambda v: v.update(schema_version=True),
+    lambda v: v.update(catalog_sha256="b" * 64),
+    lambda v: v.update(supervision_policy_hash="b" * 64),
+    lambda v: v.update(evidence_sha256="b" * 64),
+    lambda v: v["source"].update(sha="a" * 40),
+    lambda v: v["ontology"].update(version="v0.38.0"),
+    lambda v: v["dataset"].update(revision="v0.37.0-03"),
+    lambda v: v["rows"].pop(),
+    lambda v: v["rows"].reverse(),
+    lambda v: v["rows"][1].update(split="train"),
+    lambda v: v["rows"][0].update(file_name="../x.png"),
+    lambda v: v["rows"][0].update(active_lens_ids=[]),
+    lambda v: v["rows"][0].update(active_lens_ids=["digits", "unknown"]),
+    lambda v: v["rows"][0].update(active_lens_ids=["digits", "digits"]),
+    lambda v: v["rows"][0].update(active_lens_ids=["sign", "digits"]),
+])
+def test_rejects_bad_companion_even_with_matching_file_digest(mutation):
+    content = json.dumps(payload()).encode()
+    dataset = configured(content)
+    metadata = {split: [{"file_name": "x.png", "labels": ["OneDigit"]}] for split in ("train", "validation")}
+    value = json.loads(companion(dataset, content, [
+        {"split": split, "file_name": "x.png", "active_lens_ids": ["digits"]} for split in metadata]))
+    mutation(value)
+    raw = json.dumps(value).encode()
+    dataset["lens_supervision"]["sha256"] = hashlib.sha256(raw).hexdigest()
+    with pytest.raises(LensCatalogError):
+        supervision_rows(raw, dataset, load(), metadata)
+
+
+def test_companion_pins_and_immutable_revision():
+    dataset = configured()
+    dataset["release"] = dataset["revision"]
+    value = payload()
+    value["dataset"]["revision"] = dataset["release"]
+    content = json.dumps(value).encode()
+    dataset["lens_catalog"]["sha256"] = hashlib.sha256(content).hexdigest()
+    catalog = LensCatalog.from_bytes(content, tiny_ontology(), dataset)
+    with pytest.raises(LensCatalogError, match="pins"):
+        supervision_rows(b"", dataset, catalog, {})
+    raw = companion(dataset, content, [])
+    with pytest.raises(LensCatalogError, match="SHA256"):
+        supervision_rows(raw + b" ", dataset, catalog, {})
+    dataset["lens_supervision"]["sha256"] = hashlib.sha256(b"{").hexdigest()
+    with pytest.raises(LensCatalogError, match="UTF-8 JSON"):
+        supervision_rows(b"{", dataset, catalog, {})

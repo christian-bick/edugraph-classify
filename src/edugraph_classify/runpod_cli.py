@@ -10,6 +10,7 @@ import httpx
 
 from .checkpoint_storage import GcsBundles, pack_files, unpack_verified
 from .configuration import load_local_environment
+from .label_lenses import supervision_pins
 from .learning_data import prepare_learning, verify_prepared, write_json
 from .providers.runpod import RunpodClient, public_status, require_secure, checked_hourly_rate
 from .runpod_config import RUNTIME_PACKAGES, load_runpod_recipe, pod_request, manifest_identity
@@ -47,6 +48,8 @@ def add_runpod_parser(commands):
 def prepare_runpod(config, run, commit):
     from huggingface_hub import snapshot_download
 
+    if "lens_catalog" in config["dataset"]:
+        supervision_pins(config["dataset"])
     model = config["model"]
     processor = Path("temp") / f"processor-{model['hf_revision']}"
     snapshot_download(model["hf_repository"], revision=model["hf_revision"], token=False,
@@ -108,6 +111,7 @@ def run_runpod_command(args, code_commit):
         config = load_runpod_recipe(Path(args.config))
         if args.action == "check-config":
             return 0, {"status": "valid", "run_id": config["run_id"], "execution": config["execution"],
+                       "lens_supervision_pinned": "lens_supervision" in config["dataset"],
                        "tracking": config["tracking"], "gpu_fit_verified": False}
         if not code_commit:
             raise ValueError("preparation requires a clean code commit")

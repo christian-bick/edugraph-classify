@@ -16,11 +16,14 @@ def labels(*scopes, areas=("Addition",)):
     return {"areas": list(areas), "scopes": list(scopes), "abilities": []}
 
 
+FAMILIES = {"range": ("NumbersLarger5", "NumbersLarger10", "NumbersSmaller10", "NumbersSmaller100"),
+            "divisorDigits": ("SingleDigitDivisor", "TwoDigitDivisor"),
+            "referenceFrames": ("SingleFrameOfReference", "MultipleFramesOfReference")}
+
+
 @pytest.fixture
 def catalogs():
-    families = {"range": ("NumbersLarger5", "NumbersLarger10", "NumbersSmaller10", "NumbersSmaller100"),
-                "divisorDigits": ("SingleDigitDivisor", "TwoDigitDivisor"),
-                "referenceFrames": ("SingleFrameOfReference", "MultipleFramesOfReference")}
+    families = FAMILIES
     dimensions = {"Addition": "areas", "Triangle": "areas", "Interpretation": "abilities",
                   **{name: "scopes" for values in families.values() for name in values}}
     iris = {name: "http://edugraph.io/edu/" + name for name in dimensions}
@@ -35,7 +38,9 @@ def catalogs():
 
 
 def inputs(golds, outputs):
-    examples = [{"id": str(i), "gold": gold, "solution": bool(i % 2)} for i, gold in enumerate(golds)]
+    examples = [{"id": str(i), "gold": gold, "solution": bool(i % 2),
+                 "active_lenses": sorted(k for k, members in FAMILIES.items() if set(members) & set(gold["scopes"]))}
+                for i, gold in enumerate(golds)]
     predictions = [{"id": str(i), "text": output if isinstance(output, str) else json.dumps(output),
                     "latency_seconds": 1} for i, output in enumerate(outputs)]
     return examples, predictions
@@ -48,13 +53,40 @@ def score(predictions, catalog, value):
     return predictions
 
 
+def test_identical_gold_can_have_different_supervision_and_attribution(catalogs):
+    ontology, lenses = catalogs
+    examples, predictions = inputs(
+        [labels(), labels(), labels(), labels("SingleDigitDivisor"), labels("TwoDigitDivisor")],
+        [labels("SingleDigitDivisor", "TwoDigitDivisor"), labels("SingleDigitDivisor"),
+         labels(), labels("SingleDigitDivisor"), labels()])
+    for i in (0, 2):
+        examples[i]["active_lenses"] = ["divisorDigits"]
+    report = evaluate(examples, predictions[::-1], examples, ontology, lenses)
+    offline = build_lens_diagnostics(examples, predictions, examples, ontology, lenses)
+    assert report["explicit"]["fp"] == 2
+    assert report["explicit"]["exact_set_match"] == 3 / 5
+    assert report["lens_diagnostics"] == offline["lens_diagnostics"]
+    divisor = report["lens_diagnostics"]["per_lens"]["divisorDigits"]
+    assert divisor["active_empty"] == {
+        "decisions": 2, "with_predictions": 1, "false_positive_labels": 2, "prediction_rate": .5}
+    assert divisor["annotated"] == {"decisions": 2, "gold_labels": 2, "true_positives": 1, "recall": .5}
+    assert divisor["inactive"] == {
+        "decisions": 1, "with_predictions": 1, "unassessed_labels": 1, "prediction_rate": 1}
+    assert offline["per_label"]["SingleDigitDivisor"]["train_supervised_negative"] == 3
+    assert offline["per_label"]["SingleDigitDivisor"]["train_unobserved"] == 1
+    assert report["lens_diagnostics"]["per_lens"]["range"]["annotated"]["recall"] is None
+    examples[0].pop("active_lenses")
+    with pytest.raises(ValueError, match="supervision"):
+        evaluate(examples, predictions, examples, ontology, lenses)
+
+
 def test_active_lens_views_bound_negatives_and_unscored_outputs(catalogs):
     ontology, lenses = catalogs
     golds = [labels("NumbersLarger5", "NumbersSmaller100"), labels("NumbersSmaller100"), labels()]
     examples, predictions = inputs(golds, [labels("NumbersLarger10", "NumbersSmaller100"),
                                            labels("NumbersSmaller100", "SingleDigitDivisor"),
                                            labels("NumbersSmaller10", "SingleDigitDivisor")])
-    training = examples + [{"gold": labels("SingleDigitDivisor")}]
+    training = examples + [{"gold": labels("SingleDigitDivisor"), "active_lenses": ["divisorDigits"]}]
     untouched = deepcopy((examples, predictions, training))
     report = build_lens_diagnostics(examples, predictions, training, ontology, lenses)
     official = evaluate(examples, predictions, training, ontology, lenses)["explicit"]
@@ -190,7 +222,7 @@ def test_previous_cohort_must_match_and_frequency_slices_preserve_support(catalo
     examples, predictions = inputs([labels("NumbersSmaller100")], [labels("NumbersSmaller100")])
     with pytest.raises(ValueError, match="exactly one prediction"):
         build_lens_diagnostics(examples, predictions, examples, ontology, lenses, [])
-    training = [{"gold": labels("NumbersSmaller100")}] * 20 + [{"gold": labels("NumbersSmaller10")}] * 6
+    training = [{"gold": labels("NumbersSmaller100"), "active_lenses": ["range"]}] * 20 + [{"gold": labels("NumbersSmaller10"), "active_lenses": ["range"]}] * 6
     report = build_lens_diagnostics(examples, predictions, training, ontology, lenses)
     assert report["frequency_slices"]["20_plus"]["tp"] == 2
     assert report["frequency_slices"]["5_19"]["gold_labels"] == 0

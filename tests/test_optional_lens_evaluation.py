@@ -1,4 +1,4 @@
-"""Gold-presence scoring masks never change model predictions or historical metrics."""
+"""Per-image scoring masks never change model predictions or historical metrics."""
 
 from __future__ import annotations
 
@@ -19,14 +19,17 @@ def labels(*scopes, areas=("Addition",), abilities=()):
     return {"areas": list(areas), "scopes": list(scopes), "abilities": list(abilities)}
 
 
+FAMILIES = {
+    "cardinality": ("MultipleOperands", "ThreeOperands", "TwoOperands"),
+    "largest_width": ("SingleDigitLargestOperand", "TwoDigitLargestOperand"),
+    "number_kind": ("FractionNumbers", "ImproperFractions", "ProperFractions"),
+    "smallest_width": ("SingleDigitSmallestOperand", "TwoDigitSmallestOperand"),
+}
+
+
 @pytest.fixture
 def catalogs():
-    families = {
-        "cardinality": ("MultipleOperands", "ThreeOperands", "TwoOperands"),
-        "largest_width": ("SingleDigitLargestOperand", "TwoDigitLargestOperand"),
-        "number_kind": ("FractionNumbers", "ImproperFractions", "ProperFractions"),
-        "smallest_width": ("SingleDigitSmallestOperand", "TwoDigitSmallestOperand"),
-    }
+    families = FAMILIES
     dimensions = {"Addition": "areas", "Triangle": "areas", "ProcedureExecution": "abilities",
                   "EvenNumbers": "scopes", **{name: "scopes" for values in families.values() for name in values}}
     iris = {name: "http://edugraph.io/edu/" + name for name in dimensions}
@@ -43,7 +46,9 @@ def catalogs():
 
 
 def inputs(golds, outputs):
-    examples = [{"id": str(i), "gold": gold, "solution": bool(i % 2)} for i, gold in enumerate(golds)]
+    examples = [{"id": str(i), "gold": gold, "solution": bool(i % 2),
+                 "active_lenses": sorted(k for k, members in FAMILIES.items() if set(members) & set(gold["scopes"]))}
+                for i, gold in enumerate(golds)]
     predictions = [{"id": str(i), "text": output if isinstance(output, str) else json.dumps(output),
                     "latency_seconds": i + 1, "usage": {"prompt_tokens": 20, "completion_tokens": 4}}
                    for i, output in enumerate(outputs)]
@@ -150,7 +155,7 @@ def test_inactive_family_errors_are_masked_but_raw_invalidity_is_retained(catalo
 def test_active_family_errors_still_fail_scored_exactness(catalogs, prediction):
     ontology, lenses = catalogs
     gold = labels("ThreeOperands")
-    result = assess_prediction(json.dumps(prediction), gold, ontology, lenses)
+    result = assess_prediction(json.dumps(prediction), gold, ontology, lenses, ["cardinality"])
     assert not result["scored_valid"] and result["scored_findings"]
     assert not prediction_is_exact(result, gold)
     if prediction["scopes"]:
@@ -165,7 +170,7 @@ def test_active_family_errors_still_fail_scored_exactness(catalogs, prediction):
                                   json.dumps(labels(areas=("Addition", "Addition")))])
 def test_schema_unknown_and_unlensed_duplicate_errors_cannot_be_masked(catalogs, text):
     ontology, lenses = catalogs
-    result = assess_prediction(text, labels(), ontology, lenses)
+    result = assess_prediction(text, labels(), ontology, lenses, [])
     assert not result["scored_valid"] and not prediction_is_exact(result, labels())
     if "Invented" in text:
         assert result["scored"]["scopes"] == ["Invented"]

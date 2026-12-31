@@ -8,7 +8,7 @@ import pytest
 
 from edugraph_classify import learning_data, runpod_config, self_hosted_run
 from edugraph_classify.dataset import file_sha256
-from test_label_lenses import configured, payload, tiny_ontology
+from test_label_lenses import companion, configured, payload, tiny_ontology
 from test_learning import ROOT, png, renderer_factory
 from test_multilabel_preparation import COMMIT, HeadEngine, head_recipe
 from test_runpod import Store
@@ -28,7 +28,14 @@ def prepare_split(tmp_path, monkeypatch):
     (processor / "config.json").write_text("{}")
     lens_bytes = json.dumps(payload()).encode()
 
+    dataset = configured(lens_bytes)
+    supervision = companion(dataset, lens_bytes, [
+        {"split": split, "file_name": f"{i}.png", "active_lens_ids": ["digits"]}
+        for split, views in VIEWS.items() for i in range(len(views))])
+
     def fetch(url):
+        if url.endswith("/lens-supervision.json"):
+            return supervision
         if url.endswith("/label-lenses.json"):
             return lens_bytes
         split, name = url.rsplit("/", 2)[1:]
@@ -42,7 +49,7 @@ def prepare_split(tmp_path, monkeypatch):
 
     def prepare(name="run", **selection):
         config = head_recipe()
-        config["dataset"] = configured(lens_bytes)
+        config["dataset"] = dataset
         config["ontology_version"] = catalog.package_version
         config["selection"].update(train="all", validation="all", train_diagnostic=0, final_validation=0)
         config["selection"].update(selection)

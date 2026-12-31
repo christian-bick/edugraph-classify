@@ -108,7 +108,8 @@ def compare_multilabel(prepared: Path, native_predictions: Path, bf16_prediction
         raise ValueError("prepared image hashes differ from the manifest")
     train = [row for row in examples if row["split"] == "train"]
     validation = [row for row in examples if row["split"] == "validation"]
-    masks = [lenses.supervision_mask(LabelSet.from_mapping(row["gold"]), policy.labels) for row in validation]
+    masks = [lenses.supervision_mask(LabelSet.from_mapping(row["gold"]), policy.labels, row["active_lenses"])
+             for row in validation]
     paths = {"native": native_predictions, "BF16": bf16_predictions, "Q4_K_M": q4_predictions}
     rows = {name: _predictions(file, name == "native", validation, policy) for name, file in paths.items()}
     routes, pairs = {}, {}

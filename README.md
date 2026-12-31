@@ -12,7 +12,7 @@ EduGraph Classify trains and evaluates vision-language models that assign ontolo
 
 ## Get started
 
-From the repository root, use Python 3.12 and [uv](https://docs.astral.sh/uv/) to install the locked training environment. The configuration check reads the K–12 full-split recipe locally.
+From the repository root, use Python 3.12 and [uv](https://docs.astral.sh/uv/) to install the locked training environment. The configuration check reads the historical K–12 recipe locally. New training preparations require [schema 2 supervision pins](docs/upstream-dataset.md#per-image-lens-supervision).
 
 ```sh
 uv sync --locked --group training
