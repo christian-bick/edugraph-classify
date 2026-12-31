@@ -1,0 +1,1032 @@
+{
+  "status": "live_verified",
+  "verified_utc": "2026-12-31T05:13:15.905013+00:00",
+  "project": "edugraph-438718",
+  "region": "europe-west4",
+  "previous_receipt": {
+    "file": "experiments/imagine-k12-promotion-20261228.json",
+    "git_sha256": "b0e24336dc72e529bc5d9680c85fe64aa2e4364e4e88055f0581b2bf58217499"
+  },
+  "policy": {
+    "source_commit": "5334bac014716e20646f953edd67cbd35764d52c",
+    "module_sha256": "3372bce76d5fd53fd8dceb88152f094d774622dea74ed69319067d798b05a56c",
+    "git_lock_sha256": "972618c969d7a1fc71b94683ba211d6aa99cf75d87b3cff32686e89c3609ad8e",
+    "dimensions": [
+      "areas",
+      "abilities"
+    ],
+    "minimum": 1,
+    "tie_break": "first eligible column in pinned head order",
+    "scope_changes": 0,
+    "threshold": 0.5,
+    "model_changes": false
+  },
+  "model": {
+    "release": {
+      "base_model": {
+        "repository": "Qwen/Qwen3.8-27B",
+        "revision": "1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0"
+      },
+      "llama_cpp_commit": "0faee5004297c3bcfa40b7bf11750127b8c1fd7d",
+      "native_revision": "ba3b86bb338b40a25d79fcd96ebbbd92bb21d9b4",
+      "repository": "christian-bick/EduGraph-Classifier-Qwen3.8-27B-GGUF",
+      "revision": "279e5f24ec21065a4fbbba9605bd339c0029062e"
+    },
+    "model_sha256": "6ed875e445fd1a924ea5fb9d0ba3abfa87428cbd7887eac2eb2dfe1261cea1a1",
+    "head_sha256": "6663eafeebe77c5cc323f2df153073dfadbc216614d2a323e6b8fe0008e77f35",
+    "projector_sha256": "f38eda26dfb4434cf5497d532154469ed05d0f33c52711ac15cc89896630a3e7",
+    "ontology_version": "0.40.0",
+    "ontology_snapshot_sha256": "749e0da13fab39662628655aa4047ff457f5c5b59ddd944509a715c6f01074d3",
+    "output_policy_sha256": "db416351d4fff097aa1bb1ad8b191710e50a3707e81f464d8ea80c5cfc33e1ec"
+  },
+  "predictor": {
+    "revision": "edugraph-predict-k12-5334bac",
+    "image": "europe-west4-docker.pkg.dev/edugraph-438718/edugraph-predict/qwen38-27b-gguf@sha256:68ad9da512d31f19fe95006dddce258f2a6ba3a158a41781d031fa8f013b1f8d",
+    "updated": "2026-12-31T05:12:42.276421Z",
+    "generation": "15",
+    "concurrency": 1,
+    "timeout": "300s",
+    "scaling": {
+      "maxInstanceCount": 1
+    },
+    "service_scaling": {
+      "maxInstanceCount": 1
+    },
+    "resources": {
+      "limits": {
+        "cpu": "4",
+        "memory": "16Gi",
+        "nvidia.com/gpu": "1"
+      },
+      "startupCpuBoost": true
+    },
+    "gpu": {
+      "accelerator": "nvidia-l4"
+    },
+    "created": "2026-12-31T05:08:14.207782Z",
+    "tagged_url": "https://k12-5334bac---edugraph-predict-6ikwdry2zq-ez.a.run.app",
+    "tagged_default_percent": 0,
+    "live_default_percent": 100,
+    "rollback_revision": "edugraph-predict-k12-279e5f24",
+    "rollback_image": "europe-west4-docker.pkg.dev/edugraph-438718/edugraph-predict/qwen38-27b-gguf@sha256:90cf62a8f3eb5b4e32a61bf6d577068046985a3d38381983dc10ff1be6f9b688",
+    "rollback_plan_checked_utc": "2026-12-31T05:13:02.338984+00:00",
+    "traffic_guard": {
+      "blue": "edugraph-predict-k12-279e5f24",
+      "green": "edugraph-predict-k12-5334bac",
+      "blue_tag": "k12-279e5f24",
+      "green_tag": "k12-5334bac",
+      "client_compatible": true,
+      "preserve_tags": [
+        "qwen38-canary=edugraph-predict-00006-nej",
+        "k6-140480b1=edugraph-predict-k6-140480b1"
+      ]
+    },
+    "traffic_before": [
+      {
+        "revision": "edugraph-predict-k6-140480b1",
+        "tag": "k6-140480b1",
+        "type": "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+      },
+      {
+        "percent": 100,
+        "revision": "edugraph-predict-k12-279e5f24",
+        "tag": "k12-279e5f24",
+        "type": "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+      },
+      {
+        "revision": "edugraph-predict-00006-nej",
+        "tag": "qwen38-canary",
+        "type": "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+      },
+      {
+        "revision": "edugraph-predict-k12-5334bac",
+        "tag": "k12-5334bac",
+        "type": "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+      }
+    ],
+    "traffic_after": [
+      {
+        "percent": 0,
+        "revision": "edugraph-predict-k12-279e5f24",
+        "tag": "k12-279e5f24",
+        "type": "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+      },
+      {
+        "percent": 100,
+        "revision": "edugraph-predict-k12-5334bac",
+        "tag": "k12-5334bac",
+        "type": "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+      },
+      {
+        "percent": 0,
+        "revision": "edugraph-predict-00006-nej",
+        "tag": "qwen38-canary",
+        "type": "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+      },
+      {
+        "percent": 0,
+        "revision": "edugraph-predict-k6-140480b1",
+        "tag": "k6-140480b1",
+        "type": "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+      }
+    ],
+    "registry_tag": "europe-west4-docker.pkg.dev/edugraph-438718/edugraph-predict/qwen38-27b-gguf:k12-5334bac",
+    "config_digest": "sha256:03ebe911f3a8eea83aedbf6e830ee196d830c8fd9cb79f72175ddbbc3d6e804a",
+    "retained_base_layers": 24
+  },
+  "backend": {
+    "revision": "imagine-server-k12-5334bac",
+    "image": "europe-west4-docker.pkg.dev/edugraph-438718/imagine-server/imagine-server@sha256:6759660b0c392fd816352cae28120211a4c0a28cf8d09fab70fb6b34d8caaa61",
+    "updated": "2026-12-31T05:12:25.092268Z",
+    "generation": "62",
+    "concurrency": 1,
+    "timeout": "300s",
+    "scaling": {
+      "maxInstanceCount": 1
+    },
+    "service_scaling": null,
+    "resources": {
+      "cpuIdle": true,
+      "limits": {
+        "cpu": "1",
+        "memory": "1Gi"
+      },
+      "startupCpuBoost": true
+    },
+    "gpu": null,
+    "created": "2026-12-31T05:10:58.660172Z",
+    "tagged_url": "https://k12-5334bac---imagine-server-6ikwdry2zq-ez.a.run.app",
+    "tagged_default_percent": 0,
+    "live_default_percent": 100,
+    "rollback_revision": "imagine-server-k12-613f7fa",
+    "rollback_image": "europe-west4-docker.pkg.dev/edugraph-438718/imagine-server/imagine-server@sha256:6759660b0c392fd816352cae28120211a4c0a28cf8d09fab70fb6b34d8caaa61",
+    "rollback_plan_checked_utc": "2026-12-31T05:12:57.415865+00:00",
+    "traffic_guard": {
+      "blue": "imagine-server-k12-613f7fa",
+      "green": "imagine-server-k12-5334bac",
+      "blue_tag": "k12-613f7fa",
+      "green_tag": "k12-5334bac",
+      "client_compatible": true,
+      "preserve_tags": [
+        "k6-27374a7=imagine-server-k6-27374a7",
+        "k6-default-27374a7=imagine-server-k6-default-27374a7",
+        "k6-rollback27b=imagine-server-k6-rollback27b",
+        "qwen38-classify-v2=imagine-server-qwen38-40135eb"
+      ]
+    },
+    "traffic_before": [
+      {
+        "revision": "imagine-server-k6-default-27374a7",
+        "tag": "k6-default-27374a7",
+        "type": "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+      },
+      {
+        "percent": 100,
+        "revision": "imagine-server-k12-613f7fa",
+        "tag": "k12-613f7fa",
+        "type": "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+      },
+      {
+        "revision": "imagine-server-k6-27374a7",
+        "tag": "k6-27374a7",
+        "type": "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+      },
+      {
+        "revision": "imagine-server-k6-rollback27b",
+        "tag": "k6-rollback27b",
+        "type": "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+      },
+      {
+        "revision": "imagine-server-qwen38-40135eb",
+        "tag": "qwen38-classify-v2",
+        "type": "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+      },
+      {
+        "revision": "imagine-server-k12-5334bac",
+        "tag": "k12-5334bac",
+        "type": "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+      }
+    ],
+    "traffic_after": [
+      {
+        "percent": 0,
+        "revision": "imagine-server-k12-613f7fa",
+        "tag": "k12-613f7fa",
+        "type": "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+      },
+      {
+        "percent": 100,
+        "revision": "imagine-server-k12-5334bac",
+        "tag": "k12-5334bac",
+        "type": "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+      },
+      {
+        "percent": 0,
+        "revision": "imagine-server-k6-27374a7",
+        "tag": "k6-27374a7",
+        "type": "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+      },
+      {
+        "percent": 0,
+        "revision": "imagine-server-k6-default-27374a7",
+        "tag": "k6-default-27374a7",
+        "type": "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+      },
+      {
+        "percent": 0,
+        "revision": "imagine-server-k6-rollback27b",
+        "tag": "k6-rollback27b",
+        "type": "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+      },
+      {
+        "percent": 0,
+        "revision": "imagine-server-qwen38-40135eb",
+        "tag": "qwen38-classify-v2",
+        "type": "TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION"
+      }
+    ],
+    "source_commit": "613f7fa1c84cac234112865c6efc3e6ea2c0a3f5",
+    "predict_endpoint": "https://k12-5334bac---edugraph-predict-6ikwdry2zq-ez.a.run.app/v1/chat/completions",
+    "profile": "qwen38_gguf_k12_v1",
+    "ontology": {
+      "canonical_sha256": "96f9f6bd35943b2636b4660d6c8746e730f4a278684af41413ab4547461077ed",
+      "counts": {
+        "Ability": 130,
+        "Area": 961,
+        "Scope": 433
+      }
+    }
+  },
+  "web": {
+    "origin": "https://demo.edugraph.io",
+    "version": "sites/imagine-web/versions/ba025d20f72f1e49",
+    "js_path": "/assets/index-uxg0fRWm.js",
+    "sha256": "87b2204f9df2d44fa813cf2ff85dc945884303ada5776c39755746f4fab4f9ad",
+    "unchanged": true
+  },
+  "traffic_guard": {
+    "repository": "christian-bick/imagine-server",
+    "commit": "5406925448b10497e6767644f14b91fa2194be3e",
+    "script": "src/imagine/scripts/blue_green_traffic.py",
+    "order": [
+      "imagine-server",
+      "edugraph-predict"
+    ],
+    "rollback_dry_run": true
+  },
+  "validation": {
+    "dataset": {
+      "label_field": "labels",
+      "lens_catalog": {
+        "lens_policy_hash": "ed0bf899a331793d5fc2fa1e5e6c5bb53b1c181fa15bec585c1dbfcd2330db5c",
+        "path": "label-lenses.json",
+        "sha256": "7a36e45ad0f18755d6c5c7ab15cc98afb0899646f3c2f5ce3a1613dd91de8bac",
+        "source_sha": "7c736069ebee5a0e33cb6cb87bc9283919aba59c"
+      },
+      "release": "v0.40.0-01",
+      "repository": "christian-bick/edugraph-exercises",
+      "revision": "745936e690348c90dc1880035b1ab0cf18064bdc",
+      "source_ontology_version": "0.40.0"
+    },
+    "training_run": "edugraph-20261213-qwen38-27b-ccss-k12-epoch4-v1",
+    "manifest_sha256": "4a94fe324a0e98a34650b7cedd11827a02556efaeb184e76421e3ced834634af",
+    "cohort_counts": {
+      "final_validation": 0,
+      "train": 6002,
+      "validation": 1362
+    },
+    "predictions_sha256": {
+      "BF16": "4034afe274f5f75d3be3fe13da98b6e19bfc76390af748470915e213a22b71a8",
+      "Q4_K_M": "7ce15320a7b567bfcc925db1078f374e73ce497ff09c04ecd3fc78d330022133",
+      "native": "8f24dfceaa62928d7b04ca6ef4a9cc13b62e4e3015899e11e26ac0ee9c3cf5eb"
+    },
+    "evaluation": {
+      "every_epoch": true,
+      "max_tokens": 0,
+      "output_mode": "multilabel",
+      "seed": 42,
+      "temperature": 0.0,
+      "threshold": 0.5
+    },
+    "selected_epoch": 4,
+    "selection": "Gold-active exact set match, then micro-F1 on the full validation split.",
+    "benchmark_receipt": {
+      "file": "gguf-qwen38-27b-k12-v1-runpod.json",
+      "sha256": "acd027791cc7d95554648e7cfa18bdbeff9903e9475a27d6fb24334181f95f1c"
+    },
+    "hardware": "saved H100 SXM Q4_K_M vectors",
+    "raw": {
+      "explicit": {
+        "exact_count": 1139,
+        "exact_set_match": 0.8362701908957415,
+        "example_mean_f1": 0.9845483505653604,
+        "f1": 0.9872427671045637,
+        "fn": 227,
+        "fp": 109,
+        "gold_support": 13228,
+        "n": 1362,
+        "precision": 0.9916857360793288,
+        "recall": 0.9828394315089205,
+        "tp": 13001
+      },
+      "label_macro_f1": 0.9506061603318527,
+      "invalid_count": 0,
+      "assessments_sha256": "ab6ca71db6dda8ed1c8dc66ae5e13aa5f71d5524cb5add0c867152a64680e2db",
+      "per_dimension": {
+        "abilities": {
+          "exact_count": 1353,
+          "n": 1362,
+          "gold_support": 1972,
+          "precision": 1.0,
+          "recall": 0.9949290060851927,
+          "f1": 0.9974580579562786
+        },
+        "areas": {
+          "exact_count": 1287,
+          "n": 1362,
+          "gold_support": 2875,
+          "precision": 0.9918785310734464,
+          "recall": 0.9770434782608696,
+          "f1": 0.9844051165235675
+        },
+        "scopes": {
+          "exact_count": 1213,
+          "n": 1362,
+          "gold_support": 8381,
+          "precision": 0.9896584896584897,
+          "recall": 0.9819830569144493,
+          "f1": 0.9858058333832425
+        }
+      },
+      "per_view": {
+        "question": {
+          "exact_count": 553,
+          "n": 681,
+          "gold_support": 6612,
+          "precision": 0.9906799083269672,
+          "recall": 0.9806412583182094,
+          "f1": 0.9856350231815764
+        },
+        "solution": {
+          "exact_count": 586,
+          "n": 681,
+          "gold_support": 6616,
+          "precision": 0.9926884996191927,
+          "recall": 0.9850362756952842,
+          "f1": 0.9888475836431226
+        }
+      },
+      "training_frequency_slices": {
+        "common_5_plus": {
+          "exact_count": 1157,
+          "n": 1362,
+          "gold_support": 13108,
+          "precision": 0.9916218293620293,
+          "recall": 0.9842081171803478,
+          "f1": 0.9879010644000307
+        },
+        "rare_1_4": {
+          "exact_count": 1344,
+          "n": 1362,
+          "gold_support": 120,
+          "precision": 1.0,
+          "recall": 0.8333333333333334,
+          "f1": 0.9090909090909091
+        },
+        "unseen": {
+          "exact_count": 1362,
+          "n": 1362,
+          "gold_support": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      }
+    },
+    "served": {
+      "explicit": {
+        "exact_count": 1151,
+        "exact_set_match": 0.8450807635829662,
+        "example_mean_f1": 0.9864297939426857,
+        "f1": 0.9877817409121955,
+        "fn": 212,
+        "fp": 110,
+        "gold_support": 13228,
+        "n": 1362,
+        "precision": 0.9916196861191529,
+        "recall": 0.9839733897792561,
+        "tp": 13016
+      },
+      "label_macro_f1": 0.9572889002843383,
+      "invalid_count": 0,
+      "assessments_sha256": "3b7a7f0dc26fc3b15c1417cbc498e9be3a57ce5a0effa4ab70b881b40d118ca5",
+      "per_dimension": {
+        "abilities": {
+          "exact_count": 1357,
+          "n": 1362,
+          "gold_support": 1972,
+          "precision": 1.0,
+          "recall": 0.9974645030425964,
+          "f1": 0.9987306422949987
+        },
+        "areas": {
+          "exact_count": 1297,
+          "n": 1362,
+          "gold_support": 2875,
+          "precision": 0.9915582131551178,
+          "recall": 0.9805217391304348,
+          "f1": 0.9860090940888423
+        },
+        "scopes": {
+          "exact_count": 1213,
+          "n": 1362,
+          "gold_support": 8381,
+          "precision": 0.9896584896584897,
+          "recall": 0.9819830569144493,
+          "f1": 0.9858058333832425
+        }
+      },
+      "per_view": {
+        "question": {
+          "exact_count": 559,
+          "n": 681,
+          "gold_support": 6612,
+          "precision": 0.9905386845719518,
+          "recall": 0.9816999395039322,
+          "f1": 0.986099506266616
+        },
+        "solution": {
+          "exact_count": 592,
+          "n": 681,
+          "gold_support": 6616,
+          "precision": 0.9926973984481972,
+          "recall": 0.9862454655380894,
+          "f1": 0.9894609143983623
+        }
+      },
+      "training_frequency_slices": {
+        "common_5_plus": {
+          "exact_count": 1161,
+          "n": 1362,
+          "gold_support": 13108,
+          "precision": 0.9915508103540979,
+          "recall": 0.9848184314922185,
+          "f1": 0.9881731542082903
+        },
+        "rare_1_4": {
+          "exact_count": 1351,
+          "n": 1362,
+          "gold_support": 120,
+          "precision": 1.0,
+          "recall": 0.8916666666666667,
+          "f1": 0.9427312775330396
+        },
+        "unseen": {
+          "exact_count": 1362,
+          "n": 1362,
+          "gold_support": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      }
+    },
+    "fallback": {
+      "added": 16,
+      "both_empty": 0,
+      "by_dimension": {
+        "abilities": {
+          "added": 5,
+          "by_view": {
+            "question": 3,
+            "solution": 2
+          },
+          "gold_hits": 5,
+          "gold_present": 1362
+        },
+        "areas": {
+          "added": 11,
+          "by_view": {
+            "question": 5,
+            "solution": 6
+          },
+          "gold_hits": 10,
+          "gold_present": 1362
+        }
+      },
+      "changed_images": 16,
+      "gold_hits": 15,
+      "unchanged_images": 1346
+    },
+    "paired": {
+      "both_correct": 1139,
+      "both_wrong": 211,
+      "recovered": 12,
+      "regressed": 0
+    },
+    "native_to_served": {
+      "both_correct": 1130,
+      "both_wrong": 188,
+      "recovered": 21,
+      "regressed": 23
+    },
+    "changes": [
+      {
+        "id": "validation/algebra-variable-models/6-EE-B-6-interpret-variable-roles-ce65fa41_algebra-variable-models_algebra-variable-interpretation_inst-0_mode-Q.png",
+        "image_sha256": "e221f3a7a2f79b01e3b2dc6cf03adec373af2d0a609054fd28255b910c7f6f4e",
+        "exact_after": false,
+        "dimension": "areas",
+        "label": "Addition",
+        "score": 0.34261131286621094,
+        "gold_hit": false
+      },
+      {
+        "id": "validation/algebra-variable-models/6-EE-B-6-interpret-variable-roles-ce65fa41_algebra-variable-models_algebra-variable-interpretation_inst-0_mode-S.png",
+        "image_sha256": "2ad9ff00324e5471768efc427794555c9fba89fea4d6e1c809cd07ad494c9028",
+        "exact_after": true,
+        "dimension": "areas",
+        "label": "GeneralizedVariable",
+        "score": 0.04045793041586876,
+        "gold_hit": true
+      },
+      {
+        "id": "validation/angle-arithmetic/4-MD-C-7-unknown-angles-addd94b2_angle-arithmetic_geometry-angle-arithmetic-execution_inst-0_mode-S.png",
+        "image_sha256": "44ead8bb08f84ab73095944258da6c34ce20024e588adf7281f71f2439bf4eb2",
+        "exact_after": true,
+        "dimension": "abilities",
+        "label": "ProcedureExecution",
+        "score": 0.35611826181411743,
+        "gold_hit": true
+      },
+      {
+        "id": "validation/dimensioned-quantity-models/N-Q-A-1-unit-guided-multistep-solution-cb813c57_dimensioned-quantity-models_quantity-unit-chain_inst-0_mode-S.png",
+        "image_sha256": "a812c845dccd6044ca0175a7819380904c0305532a2926f47b29e3a97d646f4a",
+        "exact_after": false,
+        "dimension": "areas",
+        "label": "UnitDimensionality",
+        "score": 0.41174522042274475,
+        "gold_hit": true
+      },
+      {
+        "id": "validation/euclidean-theorem-relations/G-CO-C-11-prove-diagonal-bisection-620879bc_euclidean-theorem-relations_euclidean-theorem-proof_inst-0_mode-Q.png",
+        "image_sha256": "7c8e1d25574657caec73be7c55f6dcc160140b14db104dd96c2fc9d98ed0aad4",
+        "exact_after": true,
+        "dimension": "areas",
+        "label": "ParallelogramDiagonalCriterion",
+        "score": 0.10893221944570541,
+        "gold_hit": true
+      },
+      {
+        "id": "validation/euclidean-theorem-relations/G-CO-C-11-prove-diagonal-bisection-620879bc_euclidean-theorem-relations_euclidean-theorem-proof_inst-0_mode-S.png",
+        "image_sha256": "9a376e3ec5ca3134d5ed1f321d45d9adbdcddc4966ae217cfade41bc70f05308",
+        "exact_after": true,
+        "dimension": "areas",
+        "label": "ParallelogramDiagonalCriterion",
+        "score": 0.24523624777793884,
+        "gold_hit": true
+      },
+      {
+        "id": "validation/numerical-data/6-SP-B-5b-data-attribute-description-39c4678b_numerical-data_data-attribute-description_inst-0_mode-Q.png",
+        "image_sha256": "c806c8e45e37933b81b59e6d89bfe146460264a5e34060ae55b7dc305652b7d9",
+        "exact_after": false,
+        "dimension": "abilities",
+        "label": "InformationExtraction",
+        "score": 0.38226979970932007,
+        "gold_hit": true
+      },
+      {
+        "id": "validation/numerical-data/6-SP-B-5b-data-attribute-description-39c4678b_numerical-data_data-attribute-description_inst-0_mode-S.png",
+        "image_sha256": "276595331201cbe4c2bec55eb0b218a29154d8900287128ac8cc683c0db5da6b",
+        "exact_after": false,
+        "dimension": "areas",
+        "label": "StatisticalVariable",
+        "score": 0.16147999465465546,
+        "gold_hit": true
+      },
+      {
+        "id": "validation/sample-parameter-estimates/7-SP-A-2-infer-population-characteristic-ebff09ec_sample-parameter-estimates_sample-population-inference_inst-0_mode-Q.png",
+        "image_sha256": "43bae195459b25df571da05e26493edea4504c58e197db40f1919989425dd54a",
+        "exact_after": true,
+        "dimension": "abilities",
+        "label": "InductiveReasoning",
+        "score": 0.09049981832504272,
+        "gold_hit": true
+      },
+      {
+        "id": "validation/sample-parameter-estimates/7-SP-A-2-infer-population-characteristic-ebff09ec_sample-parameter-estimates_sample-population-inference_inst-0_mode-S.png",
+        "image_sha256": "31955feb79b797ff64b2a79bdd07b8b7d37abae9fb6b3a8deeccca32b30ccef5",
+        "exact_after": true,
+        "dimension": "abilities",
+        "label": "InductiveReasoning",
+        "score": 0.23842668533325195,
+        "gold_hit": true
+      },
+      {
+        "id": "validation/standard-algorithm-division/6-NS-B-2-standard-division-790a9d30_standard-algorithm-division_operations-division-standard-algorithm_inst-0_mode-S.png",
+        "image_sha256": "f81aba49f6d6b3df08aa8b721b1f4706bd724182582acb8cda50c168397716b6",
+        "exact_after": true,
+        "dimension": "areas",
+        "label": "DivisionStandardAlgorithm",
+        "score": 0.3473697304725647,
+        "gold_hit": true
+      },
+      {
+        "id": "validation/study-design-cases/S-IC-B-3-explain-study-randomization-2a487ff5_study-design-cases_study-randomization-explanation_inst-0_mode-Q.png",
+        "image_sha256": "ac3645888a6b98a02630fb25a031faacb6cead0c32c7ca424810155de9cf0da1",
+        "exact_after": true,
+        "dimension": "abilities",
+        "label": "ProcedureUnderstanding",
+        "score": 0.47598913311958313,
+        "gold_hit": true
+      },
+      {
+        "id": "validation/study-design-cases/S-IC-B-6-evaluate-data-report-9a4c9a92_study-design-cases_statistical-report-critique_inst-0_mode-Q.png",
+        "image_sha256": "6b47bf07099c6de021fff0cd3704dd7e71316956d570917d7bcc1f9ee8d80da7",
+        "exact_after": true,
+        "dimension": "areas",
+        "label": "AssociationAndCausation",
+        "score": 0.43688318133354187,
+        "gold_hit": true
+      },
+      {
+        "id": "validation/triangle-criteria-relations/G-SRT-B-5-prove-with-triangle-criteria-43f9985c_triangle-criteria-relations_triangle-criterion-proof_inst-0_mode-Q.png",
+        "image_sha256": "7ab9780cc2602153609e8b75eb6ed09f62d3204f532b1686a0ad96987ba6c190",
+        "exact_after": true,
+        "dimension": "areas",
+        "label": "SSSTriangleSimilarity",
+        "score": 0.11787060648202896,
+        "gold_hit": true
+      },
+      {
+        "id": "validation/triangle-criteria-relations/G-SRT-B-5-prove-with-triangle-criteria-43f9985c_triangle-criteria-relations_triangle-criterion-proof_inst-0_mode-S.png",
+        "image_sha256": "e21427f566267f8e35a78d732759a82fbfb6d0d98a3f87ee23e2b3fb9311c211",
+        "exact_after": true,
+        "dimension": "areas",
+        "label": "SSSTriangleSimilarity",
+        "score": 0.393320769071579,
+        "gold_hit": true
+      },
+      {
+        "id": "validation/triangle-criteria-relations/G-SRT-B-5-solve-with-triangle-criteria-64024b9b_triangle-criteria-relations_triangle-criterion-solve_inst-0_mode-Q.png",
+        "image_sha256": "87a0e1affd0bacf92ee0ccd905ffd045a078ad07d9be2c5615dd4d1c36216611",
+        "exact_after": true,
+        "dimension": "areas",
+        "label": "SSSTriangleSimilarity",
+        "score": 0.24946019053459167,
+        "gold_hit": true
+      }
+    ]
+  },
+  "smoke": {
+    "rollback_test_start": "2026-12-31T05:07:48.309167+00:00",
+    "rollback_test_end": "2026-12-31T05:09:38.040737+00:00",
+    "controls_and_fallbacks": {
+      "ability": {
+        "source": "validation/angle-arithmetic/4-MD-C-7-unknown-angles-addd94b2_angle-arithmetic_geometry-angle-arithmetic-execution_inst-0_mode-S.png",
+        "image_sha256": "44ead8bb08f84ab73095944258da6c34ce20024e588adf7281f71f2439bf4eb2",
+        "assessed_exact": true,
+        "all_uris_resolved": true,
+        "client_ms": {
+          "tagged": 1243.331,
+          "public": 1252.461
+        },
+        "previous_l4": {
+          "abilities": [],
+          "areas": [
+            "Addition",
+            "AdjacentAngles",
+            "AngleCalculation"
+          ],
+          "scopes": [
+            "ArabicNumerals",
+            "Base10",
+            "DegreeScale",
+            "IntegerNumbers",
+            "MultipleFramesOfReference",
+            "NumbersSmaller100",
+            "NumbersWithoutNegatives",
+            "NumbersWithoutZero",
+            "SingleDigitDividend",
+            "SingleDigitDivisor",
+            "ThreeDigitDividend",
+            "ThreeDigitDivisor",
+            "TwoDigitDividend",
+            "TwoDigitLargestOperand",
+            "TwoOperands"
+          ]
+        },
+        "served_l4": {
+          "abilities": [
+            "ProcedureExecution"
+          ],
+          "areas": [
+            "Addition",
+            "AdjacentAngles",
+            "AngleCalculation"
+          ],
+          "scopes": [
+            "ArabicNumerals",
+            "Base10",
+            "DegreeScale",
+            "IntegerNumbers",
+            "MultipleFramesOfReference",
+            "NumbersSmaller100",
+            "NumbersWithoutNegatives",
+            "NumbersWithoutZero",
+            "SingleDigitDividend",
+            "SingleDigitDivisor",
+            "ThreeDigitDividend",
+            "ThreeDigitDivisor",
+            "TwoDigitDividend",
+            "TwoDigitLargestOperand",
+            "TwoOperands"
+          ]
+        },
+        "h100_fallback": {
+          "dimension": "abilities",
+          "label": "ProcedureExecution",
+          "score": 0.35611826181411743
+        },
+        "l4_vs_h100_after_fallback": {
+          "added": [],
+          "missing": [
+            [
+              "scopes",
+              "PhysicalNumbers"
+            ]
+          ]
+        },
+        "scored": {
+          "abilities": [
+            "ProcedureExecution"
+          ],
+          "areas": [
+            "Addition",
+            "AdjacentAngles",
+            "AngleCalculation"
+          ],
+          "scopes": [
+            "DegreeScale"
+          ]
+        }
+      },
+      "addition_01": {
+        "source": "public/examples/addition_01.jpg",
+        "image_sha256": "82784a73467c422f6e2fc73e802cc326457bbe7fab35aaaa8d0734a429aa074f",
+        "assessed_exact": null,
+        "all_uris_resolved": true,
+        "client_ms": {
+          "tagged": 9184.565,
+          "public": 8797.787
+        },
+        "identical_to_previous_receipt_case": "addition_01"
+      },
+      "area": {
+        "source": "validation/euclidean-theorem-relations/G-CO-C-11-prove-diagonal-bisection-620879bc_euclidean-theorem-relations_euclidean-theorem-proof_inst-0_mode-S.png",
+        "image_sha256": "9a376e3ec5ca3134d5ed1f321d45d9adbdcddc4966ae217cfade41bc70f05308",
+        "assessed_exact": true,
+        "all_uris_resolved": true,
+        "client_ms": {
+          "tagged": 1374.408,
+          "public": 1364.243
+        },
+        "previous_l4": {
+          "abilities": [
+            "DeductiveReasoning",
+            "TextualArticulation"
+          ],
+          "areas": [],
+          "scopes": [
+            "Abacus",
+            "ArabicNumerals",
+            "Base10",
+            "BaseTenBlocks",
+            "DirectProof",
+            "FourDigitDividend",
+            "FourOperands",
+            "MultipleDigitDividend",
+            "MultipleDigitDivisor",
+            "MultipleDigitLargestOperand",
+            "MultipleDigitSmallestOperand",
+            "MultipleFramesOfReference",
+            "NumberRepresentation",
+            "NumberTiles",
+            "NumbersSmaller100000",
+            "NumbersSmaller120",
+            "NumbersSmaller5",
+            "NumbersWithNegatives",
+            "NumbersWithZero",
+            "Numerals",
+            "OperandCardinality",
+            "ReferenceFrameComplexity",
+            "RodNumerals",
+            "SingleDigitDivisor",
+            "SingleDigitSmallestOperand",
+            "SpatialNumbers",
+            "TenFrame",
+            "ThreeDigitDivisor",
+            "ThreeOperands",
+            "TwoDigitDividend",
+            "TwoDigitDivisor"
+          ]
+        },
+        "served_l4": {
+          "abilities": [
+            "DeductiveReasoning",
+            "TextualArticulation"
+          ],
+          "areas": [
+            "ParallelogramDiagonalCriterion"
+          ],
+          "scopes": [
+            "Abacus",
+            "ArabicNumerals",
+            "Base10",
+            "BaseTenBlocks",
+            "DirectProof",
+            "FourDigitDividend",
+            "FourOperands",
+            "MultipleDigitDividend",
+            "MultipleDigitDivisor",
+            "MultipleDigitLargestOperand",
+            "MultipleDigitSmallestOperand",
+            "MultipleFramesOfReference",
+            "NumberRepresentation",
+            "NumberTiles",
+            "NumbersSmaller100000",
+            "NumbersSmaller120",
+            "NumbersSmaller5",
+            "NumbersWithNegatives",
+            "NumbersWithZero",
+            "Numerals",
+            "OperandCardinality",
+            "ReferenceFrameComplexity",
+            "RodNumerals",
+            "SingleDigitDivisor",
+            "SingleDigitSmallestOperand",
+            "SpatialNumbers",
+            "TenFrame",
+            "ThreeDigitDivisor",
+            "ThreeOperands",
+            "TwoDigitDividend",
+            "TwoDigitDivisor"
+          ]
+        },
+        "h100_fallback": {
+          "dimension": "areas",
+          "label": "ParallelogramDiagonalCriterion",
+          "score": 0.24523624777793884
+        },
+        "l4_vs_h100_after_fallback": {
+          "added": [],
+          "missing": []
+        },
+        "scored": {
+          "abilities": [
+            "DeductiveReasoning",
+            "TextualArticulation"
+          ],
+          "areas": [
+            "ParallelogramDiagonalCriterion"
+          ],
+          "scopes": [
+            "DirectProof"
+          ]
+        }
+      },
+      "question": {
+        "source": "validation/rational-property-relations/7-NS-A-2c-apply-multiplicative-properties-759a10c0_rational-property-relations_rational-property-strategy_inst-0_mode-Q.png",
+        "image_sha256": "1e5d66c2ea65ee19575881ab5361a9346c1cc1f63ac2ad76af9645e6d92e595f",
+        "assessed_exact": true,
+        "all_uris_resolved": true,
+        "client_ms": {
+          "tagged": 2559.905,
+          "public": 811.957
+        },
+        "identical_to_previous_receipt_case": "question"
+      },
+      "solution": {
+        "source": "validation/geometry-primitives/G-CO-A-1-define-perpendicular-b94a06a7_geometry-primitives_euclidean-definition-writing_inst-0_mode-S.png",
+        "image_sha256": "7c34c817dd1ed93248b3596d8ae1db22c4fba41fbb04f17596b6fa52709511b3",
+        "assessed_exact": true,
+        "all_uris_resolved": true,
+        "client_ms": {
+          "tagged": 950.614,
+          "public": 780.393
+        },
+        "identical_to_previous_receipt_case": "solution"
+      }
+    },
+    "serial": true,
+    "tagged": {
+      "origin": "https://k12-5334bac---imagine-server-6ikwdry2zq-ez.a.run.app",
+      "start_utc": "2026-12-31T05:11:24.202364+00:00",
+      "end_utc": "2026-12-31T05:11:43.495068+00:00",
+      "taxonomy_matches_ontology": true,
+      "status_codes": {
+        "ability": 200,
+        "addition_01": 200,
+        "area": 200,
+        "classify_and_search": 503,
+        "ontology": 200,
+        "question": 200,
+        "root": 200,
+        "search": 503,
+        "solution": 200,
+        "taxonomy": 200
+      }
+    },
+    "public": {
+      "origin": "https://api.edugraph.io",
+      "start_utc": "2026-12-31T05:12:39.358482+00:00",
+      "end_utc": "2026-12-31T05:12:54.280486+00:00",
+      "taxonomy_matches_ontology": true,
+      "status_codes": {
+        "ability": 200,
+        "addition_01": 200,
+        "area": 200,
+        "classify_and_search": 503,
+        "ontology": 200,
+        "question": 200,
+        "root": 200,
+        "search": 503,
+        "solution": 200,
+        "taxonomy": 200
+      }
+    }
+  },
+  "monitoring": {
+    "start": "2026-12-31T05:08:13Z",
+    "end": "2026-12-31T05:13:08.821195Z",
+    "startup_seconds": 110.078733,
+    "gpu_memory": {
+      "latest": "2026-12-31T05:12:00Z",
+      "mean": 11.313802,
+      "observations": 3,
+      "sampled_max": 16.970703,
+      "unit": "GiB"
+    },
+    "signals": {
+      "starting": 1,
+      "startup_success": 1,
+      "fallback_areas": 2,
+      "fallback_abilities": 2
+    },
+    "requests": {
+      "edugraph-predict-k12-5334bac": {
+        "counts": {
+          "POST /v1/chat/completions 200": 10
+        },
+        "latency_seconds": {
+          "POST /v1/chat/completions 200": {
+            "max": 8.734771503,
+            "n": 10,
+            "p50": 1.108241563,
+            "p95": 8.734771503
+          }
+        }
+      },
+      "imagine-server-k12-5334bac": {
+        "counts": {
+          "GET / 200": 2,
+          "GET /ontology 200": 2,
+          "GET /taxonomy 200": 2,
+          "POST /classify 200": 10,
+          "POST other 503": 4
+        },
+        "latency_seconds": {
+          "GET / 200": {
+            "max": 0.004302599,
+            "n": 2,
+            "p50": 0.002871361,
+            "p95": 0.004302599
+          },
+          "GET /ontology 200": {
+            "max": 0.140711057,
+            "n": 2,
+            "p50": 0.032118917,
+            "p95": 0.140711057
+          },
+          "GET /taxonomy 200": {
+            "max": 0.099823088,
+            "n": 2,
+            "p50": 0.034556493,
+            "p95": 0.099823088
+          },
+          "POST /classify 200": {
+            "max": 9.045994547,
+            "n": 10,
+            "p50": 1.202058218,
+            "p95": 9.045994547
+          },
+          "POST other 503": {
+            "max": 0.006752139,
+            "n": 4,
+            "p50": 0.002284497,
+            "p95": 0.006752139
+          }
+        }
+      }
+    }
+  }
+}

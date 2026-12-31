@@ -23,6 +23,7 @@ Each numbered chapter describes one lasting change in classifier design, archite
 | What changed after K–12 GGUF conversion and quantization? | [December 13 · Matched H100 validation and Imagine response check](artifacts/2026-12-13-k12-gguf-validation.md) |
 | Which K–12 GGUF was published and how did Imagine handle it? | [December 13 · Publication and local browser and API verification](artifacts/2026-12-13-k12-imagine-local.md) |
 | What changed on the production L4 and which versions went live? | [December 28 · K–12 blue-green rollout and rollback targets](artifacts/2026-12-28-imagine-k12-rollout.md) |
+| How did filling empty areas and abilities affect Imagine? | [December 31 · Validation replay and L4 production checks](artifacts/2026-12-31-imagine-fallback.md) |
 
 ## Archive a completed plan
 

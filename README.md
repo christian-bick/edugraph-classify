@@ -8,7 +8,7 @@ EduGraph Classify trains and evaluates vision-language models that assign ontolo
 
 **CCSS K–12 GGUF.** The [Q4_K_M release](https://huggingface.co/christian-bick/EduGraph-Classifier-Qwen3.8-27B-GGUF/tree/279e5f24ec21065a4fbbba9605bd339c0029062e) matched **1,139/1,362 assessed sets (83.63%)** on the same validation split. Download the whole repository. The [predictor](docs/model-to-production.md#serve-k12-to-imagine) uses the BF16 projector and applies the FP32 classifier head to the final prompt token. Loading the two GGUF files alone bypasses the classifier. [Matched comparison](docs/history/artifacts/2026-12-13-k12-gguf-validation.md)
 
-**Imagine production.** [Imagine](https://demo.edugraph.io) serves the K–12 Q4_K_M release with its FP32 classifier head and ontology 0.40.0 on an NVIDIA L4. It displays the labels returned by the classifier, including optional labels. [December 28 rollout and verification](docs/history/artifacts/2026-12-28-imagine-k12-rollout.md)
+**Imagine production.** [Imagine](https://demo.edugraph.io) serves the K–12 Q4_K_M release with its FP32 classifier head and ontology 0.40.0 on an NVIDIA L4. It keeps all thresholded labels, including optional labels. When areas or abilities would be empty, Imagine adds the highest-scoring label in each empty dimension. [Serving policy](docs/model-to-production.md#serve-k12-to-imagine) · [December 31 production checks](docs/history/artifacts/2026-12-31-imagine-fallback.md)
 
 ## Get started
 
