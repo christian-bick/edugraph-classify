@@ -2,8 +2,10 @@
 import base64
 import io
 import json
+import logging
 import sys
 from contextlib import contextmanager
+from copy import deepcopy
 from http import HTTPStatus
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -13,6 +15,7 @@ import pytest
 from PIL import Image
 
 from edugraph_classify import imagine_predictor as service
+from edugraph_classify.multilabel import OutputPolicy
 
 
 def image_bytes(mode="RGB", size=(13, 9), *, animated=False, fmt="PNG"):
@@ -35,15 +38,24 @@ def payload(image=None):
     }
 
 
+def prediction(policy, scores):
+    return {
+        "text": policy.decode(scores).to_json(),
+        "usage": {"prompt_tokens": 242, "completion_tokens": 0},
+        "probabilities": scores, "label_order": list(policy.labels), "output_policy_sha256": policy.sha256,
+    }
+
+
 @pytest.fixture
 def app():
-    record = {
-        "text": '{"areas":["InverseElement"],"scopes":["RationalNumbers","Base10"],"abilities":[]}',
-        "usage": {"prompt_tokens": 242, "completion_tokens": 0},
-        "probabilities": [0.8, 0.6, 0.5], "label_order": ["InverseElement", "RationalNumbers", "Base10"],
-    }
+    policy = OutputPolicy(
+        labels=("Addition", "Base10", "ConceptClassification", "InverseElement", "ProcedureExecution", "RationalNumbers"),
+        dimensions=("areas", "scopes", "abilities", "areas", "abilities", "scopes"),
+        threshold=0.5, ontology_version="0.40.0", ontology_snapshot_sha256="a" * 64, lens_catalog_sha256="b" * 64,
+    )
+    record = prediction(policy, [0.5, 0.5, 0.6, 0.8, 0.5, 0.9])
     return service.ImaginePredictor(SimpleNamespace(
-        renderer=SimpleNamespace(user="Classify the exercise."), schema={"type": "object"},
+        renderer=SimpleNamespace(user="Classify the exercise."), schema={"type": "object"}, policy=policy,
         predict_record=Mock(return_value=record), engine=SimpleNamespace(client=Mock()),
     ))
 
@@ -65,11 +77,13 @@ def request(app, body=None, *, status=200, method="POST", path="/v1/chat/complet
 
 
 @pytest.mark.parametrize("temperature", [0, 0.0])
-def test_lossless_image_and_complete_raw_labels_survive_without_extra_diagnostics(app, temperature):
+def test_lossless_image_and_complete_raw_labels_survive_without_extra_diagnostics(app, temperature, caplog):
+    caplog.set_level(logging.INFO, logger=service.LOG.name)
     image = image_bytes(size=(10, 20))
     expected_text = app.predictor.predict_record.return_value["text"]
     result = request(app, {**payload(image), "temperature": temperature})
     app.predictor.predict_record.assert_called_once_with(image)
+    assert not caplog.messages
     assert result == {
         "object": "chat.completion",
         "choices": [{"index": 0, "finish_reason": "stop", "message": {
@@ -77,6 +91,26 @@ def test_lossless_image_and_complete_raw_labels_survive_without_extra_diagnostic
         }}],
         "usage": {"prompt_tokens": 242, "completion_tokens": 0, "total_tokens": 242},
     }
+
+
+@pytest.mark.parametrize(("scores", "areas", "scopes", "abilities", "missing"), [
+    ([0.01, 0.99, 0.5, 0.04, 0.8, 0.7], ["InverseElement"], ["Base10", "RationalNumbers"],
+     ["ConceptClassification", "ProcedureExecution"], "areas"),
+    ([0.9, 0.2, 0.1, 0.5, 0.3, 0.1], ["Addition", "InverseElement"], [], ["ProcedureExecution"], "abilities"),
+    ([0.4, 0.9, 0.02, 0.2, 0.03, 0.1], ["Addition"], ["Base10"], ["ProcedureExecution"], "areas,abilities"),
+    ([0.0] * 6, ["Addition"], [], ["ConceptClassification"], "areas,abilities"),
+])
+def test_fallback_fills_only_empty_dimensions_and_preserves_record(app, caplog, scores, areas, scopes, abilities, missing):
+    model = app.predictor.predict_record
+    model.return_value = prediction(app.predictor.policy, scores)
+    raw = deepcopy(model.return_value)
+    with caplog.at_level(logging.INFO, logger=service.LOG.name):
+        response = request(app)
+    model.assert_called_once()
+    assert model.return_value == raw
+    assert caplog.messages == [f"Classifier fallback dimensions={missing}"]
+    message = response["choices"][0]["message"]
+    assert json.loads(message["content"]) == {"areas": areas, "scopes": scopes, "abilities": abilities}
 
 
 @pytest.mark.parametrize("body", [

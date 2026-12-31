@@ -16,7 +16,11 @@ uv run --no-sync python -m edugraph_classify.imagine_predictor \
   --model-directory ./edugraph-gguf --binary ./llama.cpp/build/bin/llama-server --port 18623
 ```
 
-The [wrapper](../src/edugraph_classify/imagine_predictor.py) listens on loopback by default. It owns one persistent llama.cpp process with a 4,096-token context, microbatch 512 and one slot. `GET /health` checks that process. The Imagine server profile `qwen38_gguf_k12_v1` sends one bounded RGB PNG, the pinned user prompt and closed schema to `POST /v1/chat/completions`. The classifier renders the JPEG once. A successful response has one assistant message, `finish_reason=stop`, zero completion tokens and a JSON string containing every thresholded area, scope and ability. Concurrent inference receives HTTP 503 for retry.
+The [wrapper](../src/edugraph_classify/imagine_predictor.py) listens on loopback by default. It owns one persistent llama.cpp process with a 4,096-token context, microbatch 512 and one slot. `GET /health` checks that process. The Imagine server profile `qwen38_gguf_k12_v1` sends one bounded RGB PNG, the pinned user prompt and closed schema to `POST /v1/chat/completions`. The classifier renders the JPEG once. A successful response has one assistant message, `finish_reason=stop`, zero completion tokens and a JSON string with `areas`, `scopes` and `abilities` arrays. Concurrent inference receives HTTP 503 for retry.
+
+Imagine keeps every label at or above the pinned threshold (0.5 for K–12). If `areas` or `abilities` is empty, the wrapper adds the highest-scoring eligible label in that dimension, even at zero. It checks each dimension independently and breaks ties by taking the first label in the pinned head order. Scopes may stay empty. The wrapper logs the affected dimensions at INFO level without exposing scores or fallback flags in the API.
+
+The fallback uses the scores from the same inference pass. `predict_record` retains the full probabilities and original thresholded text. Use those records for model comparisons. When evaluating Imagine responses, keep the served labels separately and check examples with empty areas and empty abilities alongside the release smoke images.
 
 Point the local Imagine backend at `http://127.0.0.1:18623/v1/chat/completions`, select `edugraph_v040` and start it on port 18624. Use the public `example.json` to verify the Grade 7 image hash. Run the K–12 web smoke against that backend and check all returned URIs in the matching ontology.
 

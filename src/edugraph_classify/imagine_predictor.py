@@ -16,6 +16,8 @@ from pathlib import Path
 import httpx
 from PIL import Image
 
+from .contracts import LabelSet
+from .multilabel import OutputPolicy
 from .multilabel_gguf import gguf_predictor
 
 # 3 Mi RGB pixels transported as base64 PNG, plus the closed label schema.
@@ -57,6 +59,24 @@ def _request_image(body: bytes, predictor) -> bytes:
             raise ValueError("Expected one bounded RGB image")
         image.verify()
     return raw
+
+
+def _serving_text(record: dict, policy: OutputPolicy) -> str:
+    """Fill empty Imagine dimensions without changing the verified prediction record."""
+    labels = json.loads(record["text"])
+    missing = [field for field in ("areas", "abilities") if not labels[field]]
+    if not missing:
+        return record["text"]
+
+    scores = record["probabilities"]
+    for field in missing:
+        columns = (i for i, dimension in enumerate(policy.dimensions) if dimension == field)
+        # max keeps the first column in the pinned label order on ties.
+        best = max(columns, key=lambda i: scores[i])
+        labels[field] = [policy.labels[best]]
+    text = LabelSet.from_mapping(labels).to_json()
+    LOG.info("Classifier fallback dimensions=%s", ",".join(missing))
+    return text
 
 
 def _reply(start_response, status: HTTPStatus, body: dict):
@@ -103,10 +123,11 @@ class ImaginePredictor:
                     or usage["prompt_tokens"] < 1 or type(usage["completion_tokens"]) is not int
                     or usage["completion_tokens"] != 0):
                 raise ValueError("Unexpected token usage")
+            text = _serving_text(result, self.predictor.policy)
             return _reply(start_response, HTTPStatus.OK, {
                 "object": "chat.completion",
                 "choices": [{"index": 0, "finish_reason": "stop",
-                             "message": {"role": "assistant", "content": result["text"]}}],
+                             "message": {"role": "assistant", "content": text}}],
                 "usage": {**usage, "total_tokens": usage["prompt_tokens"]},
             })
         except (httpx.HTTPError, OSError, ValueError, RuntimeError, KeyError, TypeError) as error:
@@ -125,6 +146,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     from waitress import serve
 
+    LOG.setLevel(logging.INFO)
     with tempfile.TemporaryDirectory(prefix="edugraph-") as logs, gguf_predictor(
         args.model_directory, binary=args.binary.resolve(), log_path=Path(logs) / "llama-server.log"
     ) as predictor:
