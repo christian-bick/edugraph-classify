@@ -102,9 +102,9 @@ nav .num {background:#e8ecf5; color:var(--muted); border-radius:6px; padding:1px
 .good {background:#eff9f5; color:var(--green)}
 .watch {background:#fff7ea; color:#995019}
 .amber {color:#a44912}
-.lens-rate b {color:color-mix(in oklab, var(--tone), #08172e 32%)}
+.lens-rate b {min-width:76px; color:color-mix(in oklab, var(--tone), #08172e 32%)}
 .audit-table .lens-rate .track {width:clamp(42px,5vw,76px); height:7px; background:color-mix(in oklab, var(--tone) 13%, white)}
-.lens-rate i {min-width:2px; border-radius:4px}
+.lens-rate i {border-radius:4px}
 .audit-table .bands th {text-align:center; font-weight:630; padding-block:8px}
 .audit-table .bands th:nth-child(2) {color:var(--green); background:#e6f6f0}
 .audit-table .bands th:nth-child(3) {color:#85511b; background:#fff1d9}

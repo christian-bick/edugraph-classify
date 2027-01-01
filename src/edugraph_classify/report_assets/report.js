@@ -65,8 +65,8 @@ let filters, sortKey, descending, page, entries, byLabel;
 const pageSize = 15;
 function resetFilters() {
   filters = {search:"",lens:"",dimension:"",view:"",outcome:tab==="examples"?"wrong":"",label:"",frequency:""};
-  sortKey = tab==="lenses" ? (auditEnabled()?"linked_share":"annotated") : "errors";
-  descending=sortKey!=="linked_share";
+  sortKey = tab==="lenses" ? (auditEnabled()?"unlinked_per_linked":"annotated") : "errors";
+  descending=true;
   page=0;
 }
 function go(name, preset={}) {
@@ -329,11 +329,11 @@ function explorer(){
 function sortHeaders(fields) {
   return fields.map(([name,key])=>`<button data-action="sort" data-value="${key}">${name} ${sortKey===key?(descending?"↓":"↑"):"↕"}</button>`);
 }
-function sortRows(items) {
+function sortRows(items,value=(row,key)=>row[key]) {
   return items.sort((a,b)=>{
-    const x=a[sortKey], y=b[sortKey];
+    const x=value(a,sortKey), y=value(b,sortKey);
     if (x==null||y==null) return Number(x==null)-Number(y==null);
-    if(sortKey==="linked_share" && x===y) return b.outside-a.outside||a.name.localeCompare(b.name,"en");
+    if(sortKey==="unlinked_per_linked" && x===y) return b.outside-a.outside||a.name.localeCompare(b.name,"en");
     const order=typeof x==="string"?x.localeCompare(y,"en"):x-y;
     return (descending?-1:1)*order||a.name.localeCompare(b.name,"en");
   });
@@ -523,7 +523,7 @@ document.addEventListener("click",e=>{
     case "example": showExample(Number(v)); break;
     case "pick": pick(v); break;
     case "sort":
-      descending=sortKey===v?!descending:v!=="name"&&v!=="linked_share";
+      descending=sortKey===v?!descending:v!=="name";
       sortKey=v; page=0; refresh();
       $("results").querySelector('[data-value="'+v+'"]').focus({preventScroll:true});
       break;
