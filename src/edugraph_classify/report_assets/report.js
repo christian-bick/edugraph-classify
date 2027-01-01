@@ -40,8 +40,8 @@ const group = (name,html) => `<section><h3>${name}</h3>${html}</section>`;
 const head = (name,detail="") => `<div class="row section-title"><h2>${name}</h2>${detail}</div>`;
 const section = (name,content,action="") => `<section class="card">${head(name,action)}${content}</section>`;
 const rows = items => `<dl>${items.filter(([,v])=>v!=null).map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`;
-function table(headers,body) {
-  return `<div class="scroll"><table><thead><tr>${headers.map(h=>`<th scope="col">${h}</th>`).join("")}</tr></thead>
+function table(headers,body,bands="") {
+  return `<div class="scroll"><table><thead>${bands}<tr>${headers.map(h=>`<th scope="col">${h}</th>`).join("")}</tr></thead>
     <tbody>${body||`<tr><td class="blank" colspan="${headers.length}">No results match the filters.</td></tr>`}</tbody></table></div>`;
 }
 function bar(n,color) {
@@ -65,7 +65,7 @@ let filters, sortKey, descending, page, entries, byLabel;
 const pageSize = 15;
 function resetFilters() {
   filters = {search:"",lens:"",dimension:"",view:"",outcome:tab==="examples"?"wrong":"",label:"",frequency:""};
-  sortKey = tab==="lenses" && !auditEnabled() ? "annotated" : "errors";
+  sortKey = tab==="lenses" ? (auditEnabled()?"relative":"annotated") : "errors";
   descending=true;
   page=0;
 }
@@ -219,11 +219,11 @@ function lenses() {
   const {active_empty:e,annotated:a,inactive:i}=phase.lenses.overall;
   const cards=[
     metric("Annotated recall",pct(a.recall),fraction(a.true_positives,a.gold_labels)+" gold labels found"),
-    metric("Active-empty prediction rate",pct(e.prediction_rate),e.decisions?fraction(e.with_predictions,e.decisions)+" decisions · "+num(e.false_positive_labels)+" false positives":"No active-empty decisions"),
+    metric("Predicted with no reference label",pct(e.prediction_rate),e.decisions?fraction(e.with_predictions,e.decisions)+" decisions · "+num(e.false_positive_labels)+" additional labels":"No active-empty decisions"),
     metric("Inactive prediction rate",pct(i.prediction_rate),fraction(i.with_predictions,i.decisions)+" decisions · "+num(i.unassessed_labels)+" unassessed labels"),
   ].join("");
   const note=run.schema===1?"Historical gold-active masks record no active-empty families. A dash means the rate cannot be estimated.":
-    "Every predicted label in an active-empty family is a false positive.";
+    "The reference has no labels for a lens marked active and empty.";
   return `<div class="cards three">${cards}</div><div class="side-note">${note} No matching rule evidence is available to separate unscored predictions for review.</div>
     <section class="card">${head("Lens families",downloadButton())}
       <p class="sub">A decision is one image and one family. Recall counts individual gold labels. Select a family to inspect its labels and examples.</p>
@@ -239,7 +239,7 @@ function lensRows(){
   entries=sortRows(familyRows);
   const cell=(n,a,b,color)=>`<td>${rate(n,color)}<div class="counts">${fraction(a,b)}</div></td>`;
   return table(sortHeaders([["Lens","name"],["Annotated images","annotated"],["Recall","recall"],["Active-empty hits","empty_rate"],
-      ["False positives¹","empty_fp"],["Inactive hits","inactive_rate"],["Unassessed labels","unassessed"]]),
+      ["Additional labels¹","empty_fp"],["Inactive hits","inactive_rate"],["Unassessed labels","unassessed"]]),
     entries.map(r=>`<tr data-action="lens" data-value="${esc(r.name)}"><td>${link("lens",title(r.name),r.name)}</td>
       <td>${num(r.annotated)}</td>${cell(r.recall,r.found,r.gold,colors.micro)}
       ${cell(r.empty_rate,r.empty_hits,r.empty,colors.fn)}<td>${num(r.empty_fp)}</td>
@@ -280,7 +280,7 @@ function showLens(name){
     group("Annotated",`<p class="sub">${fraction(a.true_positives,a.gold_labels)} gold labels recovered · ${pct(a.recall)} recall</p>`+
       action("annotated",a.decisions,"Inspect annotated images"))+
     group("Active and empty",`<p class="sub">${num(e.false_positive_labels)} extra labels across ${num(e.decisions)} decisions</p>`+
-      action("emptyHits",e.with_predictions,"Inspect false positives"))+
+      action("emptyHits",e.with_predictions,"Inspect additional labels"))+
     group("Inactive",`<p class="sub">${num(i.unassessed_labels)} unassessed labels across ${num(i.decisions)} decisions</p>`+
       action("inactiveHits",i.with_predictions,"Inspect inactive emissions"))+
     lensViews(name)+lensHistory(name)+
@@ -306,7 +306,7 @@ function explorer(){
   if(phase.lenses) {
     outcomes.push(["ignored","Unassessed emissions"]);
     if(auditEnabled()) for(const k of ["outside","backed","rejected","omitted","found","surplus"]) outcomes.push([k,auditHeading(k)+" · lenses"]);
-    if(filters.lens) outcomes.push(["annotated","Annotated"],["empty","Active and empty"],["emptyHits","Active-empty errors"],["inactiveHits","Inactive emissions"]);
+    if(filters.lens) outcomes.push(["annotated","Annotated"],["empty","Active and empty"],["emptyHits","Empty reference"],["inactiveHits","Unscored predictions"]);
   }
   const auditing=auditOutcome(filters.outcome);
   const keys=auditing?Object.keys(phase.audit.per_lens):lensKeys();
@@ -401,7 +401,7 @@ function exampleRows(){
   const result=slicePage().map((c,i)=>`<button class="case" data-action="example" data-value="${page*pageSize+i}">
     <div>${status(c)}<div class="path">${esc(c.id.split("/").pop())}</div></div>
     ${auditing?`<div><span class="small">${auditHeading(filters.outcome)}</span>
-      ${sampleTags(auditLabels(c),{backed:"ignored",outside:"missed",rejected:"extra",surplus:"extra",omitted:"extra",found:"correct"}[filters.outcome])}</div>
+      ${sampleTags(auditLabels(c),{backed:"ignored",outside:"missed",rejected:"neutral",surplus:"neutral",omitted:"neutral",found:"correct"}[filters.outcome])}</div>
       <div><span class="small">Reference labels</span>${c.audit.changed?"Revised":"Unchanged"}</div>`:
       `<div><span class="small">Missing</span>${sampleTags(c.missed,"missed")}</div>
       <div><span class="small">Extra</span>${sampleTags(c.extra,"extra")}</div>`}${icon("next")}</button>`).join("");

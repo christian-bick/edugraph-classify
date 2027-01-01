@@ -92,19 +92,24 @@ nav .num {background:#e8ecf5; color:var(--muted); border-radius:6px; padding:1px
 .side-note {background:#f4f6ff; border:1px solid #dce1fb; border-radius:10px; padding:13px 17px; color:#414e73; font-size:13px}
 .link-row,.toolbar,.filters,.pager,.audit-note {flex-wrap:wrap}
 .link-row {display:flex; gap:9px 18px; margin-top:8px}
-.lens-totals {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px}
+.lens-totals {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px}
 .lens-kpi {border-radius:10px; padding:14px 18px}
-.lens-kpi .small:first-child {font-weight:620; font-size:14px; color:inherit}
+.lens-kpi h3 {display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.lens-kpi h3 span {background:#ffffffb8; font-size:12px; font-weight:550; padding:3px 7px; border-radius:5px}
+.lens-kpi p {color:var(--muted); font-size:13px}
+.lens-kpi .value small {font-size:14px; color:inherit}
 .lens-kpi .value {font-size:30px; margin:1px 0 3px}
 .good {background:#eff9f5; color:var(--green)}
-.bad {background:#fff2f1; color:#aa333b}
 .watch {background:#fff7ea; color:#995019}
 .amber {color:#a44912}
-.red {color:var(--red)}
-.quiet {color:var(--subtle)}
-.audit-table .rate .track,.error-volume .track {width:clamp(35px,5.6vw,82px); height:7px}
-.error-volume {display:flex; justify-content:flex-end; align-items:center; gap:8px}
-.error-volume strong,.error-volume span {min-width:28px}
+.audit-table .rate .track,.relative-volume .track {width:clamp(35px,5.6vw,82px); height:7px}
+.relative-volume {display:flex; justify-content:flex-end; align-items:center; gap:8px}
+.relative-volume strong {min-width:50px; color:#865009}
+.audit-table .bands th {text-align:center; font-weight:630; padding-block:8px}
+.audit-table .bands th:nth-child(2) {color:var(--green); background:#e6f6f0}
+.audit-table .bands th:nth-child(3) {color:#85511b; background:#fff1d9}
+.audit-table :is(td,th):nth-child(5) {border-left:1px solid var(--line)}
+.audit-table td:nth-child(8) {background:#fffcf5}
 .audit-table td {padding-block:10px}
 .audit-table .counts {margin-top:2px}
 .audit-table .guide {padding:14px 0 0; border-top:1px solid var(--rule); font-size:13px}
@@ -171,11 +176,11 @@ summary {cursor:pointer; font-weight:570}
 }
 @media (max-width:800px) {
   .lens-totals {grid-template-columns:1fr; gap:8px}
-  .lens-kpi {display:grid; grid-template-columns:1fr auto; align-items:center; padding:10px 13px}
-  .lens-kpi .value {font-size:22px; grid-area:1 / 2 / span 2 / 3; margin-left:12px}
-  .lens-kpi .small:first-child {font-size:13px}
+  .lens-kpi {padding:10px 13px}
+  .lens-kpi .value {font-size:23px}
+  .lens-kpi p,.lens-kpi .value small {font-size:12px}
   .paired>div:first-child {width:100%}
-  .audit-table .rate .track,.error-volume .track {display:none}
+  .audit-table .rate .track,.relative-volume .track {display:none}
   .plots {grid-template-columns:minmax(0,1fr)}
   .cards {grid-template-columns:repeat(2,minmax(0,1fr))}
   .heading {padding:22px 0 15px}

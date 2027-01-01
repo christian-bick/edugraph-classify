@@ -41,7 +41,7 @@ For follow-up studies, derive per-label support and label-cardinality slices fro
 Open `reports/run-report.html` from the extracted training export in a browser. The file contains its charts and the data for filtering. It runs offline. Opening an original image follows a separate link to the pinned public dataset. The report contains example IDs and labels. Keep the saved metrics and raw predictions for replay.
 
 1. **Overview** opens at the selected checkpoint. Switch epochs to compare exact set match and F1. Deltas and recovered or regressed images refer to the preceding saved training epoch on the same IDs. The baseline provides context. A reserved final cohort has its own view and never enters the selection curve.
-2. **Lenses** ranks families by missed labels plus false positives. The [rule audit](#lens-rule-audit) separates unscored predictions for review. A dash means no denominator. Select a lens to trace labels, images, epoch trends and the original scored views.
+2. **Lenses** separates exact comparisons with supervised labels from estimates outside supervision. With the [rule audit](#lens-rule-audit), the highest ratios appear first. Select a lens to trace labels, images, epoch trends and the original scored views.
 3. **Labels** shows training counts, gold support, predictions, missing labels, extras and unassessed predictions. The assessed share is the fraction of all predictions for a label that entered precision. Filter by dimension, frequency or family. Precision and recall show a dash when undefined.
 4. **Examples** distinguishes exact matches, errors and changes across checkpoints. Open an image row for its gold labels, extra and ignored predictions, validity findings and previous errors. CSV export includes all filtered rows across pages.
 
@@ -63,13 +63,13 @@ Under EVAL-4 the audit counts each canonical scope label once per image. The pub
 | Report column | Interpretation |
 | --- | --- |
 | Found | Recall over required labels. A wrong label in an annotated family can cause both a miss and an extra. |
-| False positives | All extra labels in scored families. The summary distinguishes predictions on images that exclude the family from extra labels in annotated families. |
-| Predicted despite exclusion | Fraction of images ruling out the family where the model emitted at least one member. Each emitted label counts separately in false positives. |
-| Unscored | All predictions in inactive families. The following two counts partition this total. |
-| Explained by rules | A positive dependency rule would require a member of this family without the domain gate. Exclude these predictions from warnings. The rule cannot establish the exact member. |
-| Review | No such requirement fired. Use high volumes or high hit rates to identify possible overprediction. Exemptions and incomplete annotation can leave legitimate predictions in this group. |
+| Additional | All predicted labels absent from the supervised reference. Lens details separate cases with an empty supervised family from cases where the model added a member to an annotated family. The evaluator counts these as false positives under EVAL-2. |
+| Predictions outside supervision | All predictions in inactive families. The following two counts partition this total. |
+| Rule-linked | A dependency rule would require a member of this family without the domain gate. Set these predictions aside. The rule cannot establish the exact member. |
+| Outside rules | No such requirement fired. Exemptions and incomplete annotation can leave legitimate predictions in this group. |
+| Ratio | Divide predictions outside rules by supervised matches, counting individual labels for the same lens over the same cohort. A high ratio indicates unusual relative volume. The counts are observed, while the interpretation is an estimate. It does not measure error probability. No confirmed matches leaves the ratio undefined. |
 
-For each lens the outside hit rate divides images emitting any member by all inactive images without a requirement. The empty hit rate uses all active-empty images. Check the denominators and compare epochs. Select a lens to see its labels, rule IDs and underlying examples. The CSV follows the displayed table. **Run details** includes the release and policy hashes.
+Small denominators and uneven supervision coverage can magnify the ratio. Check the counts before comparing lenses. The details show how many images emitted a member among all inactive images without a requirement and among all active-empty images. Select a lens to see labels, rule IDs and underlying examples. The CSV includes the counts and rates. **Run details** includes the release and policy hashes.
 
 The public companion omits the rule triggers and original resolved Areas. Generate the supplemental index with Node 24 and a trusted checkout of the exact dataset release commit, including its installed dependencies, built `out/dataset` and matching `out/.shared-evidence`. Run from the classifier root.
 
