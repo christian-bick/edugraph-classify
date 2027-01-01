@@ -22,14 +22,16 @@ def _v2_request(request):
     if not isinstance(request, dict) or set(request) != fields:
         raise ValueError("unsupported Runpod request fields")
     if (request["cloudType"] != "SECURE" or request["computeType"] != "GPU"
-            or type(request["gpuCount"]) is not int or request["gpuCount"] != 1
+            or type(request["gpuCount"]) is not int or request["gpuCount"] not in (1, 4)
             or request["gpuTypePriority"] != "availability" or request["interruptible"] is not False
             or request["supportPublicIp"] is not False or request["ports"] != []):
-        raise ValueError("Runpod v2 requires the reviewed single Secure GPU with no public ports")
+        raise ValueError("Runpod v2 requires one or four Secure GPUs with no public ports")
     gpu_ids = request["gpuTypeIds"]
     if (not isinstance(gpu_ids, list) or len(gpu_ids) != 1
             or not isinstance(gpu_ids[0], str) or not gpu_ids[0]):
         raise ValueError("Runpod v2 requires exactly one GPU type")
+    if request["gpuCount"] == 4 and gpu_ids[0] != "NVIDIA A40":
+        raise ValueError("four-GPU Pods require NVIDIA A40")
     for key, minimum, maximum in (("minRAMPerGPU", 1, 65536), ("minVCPUPerGPU", 1, 4096),
                                   ("containerDiskInGb", 1, None), ("volumeInGb", 10, None)):
         value = request[key]
@@ -46,7 +48,7 @@ def _v2_request(request):
                                         for key, value in env.items()):
         raise ValueError("Runpod environment must contain string entries")
     return {"name": request["name"], "cloud": "SECURE", "image": request["imageName"],
-            "gpu": {"id": gpu_ids[0], "count": 1, "minRamPerGpu": request["minRAMPerGPU"],
+            "gpu": {"id": gpu_ids[0], "count": request["gpuCount"], "minRamPerGpu": request["minRAMPerGPU"],
                     "minVcpuCountPerGpu": request["minVCPUPerGPU"]},
             "disk": request["containerDiskInGb"],
             "mounts": {"persistent": {"size": request["volumeInGb"], "path": request["volumeMountPath"]}},
@@ -165,8 +167,15 @@ def require_secure(pod):
         raise ValueError("Pod is not verified as Secure Cloud")
 
 
+def require_gpu_count(pod, expected):
+    """Check the rendered request and live allocation against the pinned count."""
+    count = pod.get("gpuCount")
+    if type(count) is not int or count != expected:
+        raise ValueError("Pod GPU count is missing or differs from the recipe")
+
+
 def checked_hourly_rate(pod, ceiling):
-    """REST examples return currency strings; reject unknown or nonfinite rates."""
+    """Validate the total hourly Pod rate, which may be a currency string."""
     raw = pod.get("costPerHr")
     try:
         price = float(raw) if type(raw) in (str, int, float) else math.nan

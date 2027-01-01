@@ -10,16 +10,30 @@ from edugraph_classify import runpod_cli, runpod_config
 from edugraph_classify.providers.runpod import (
     RunpodClient, RunpodError, checked_hourly_rate, public_status, require_secure,
 )
+from test_learning import FOUR_A40
+from test_multilabel_preparation import CATALOG, companion, head_recipe
 from test_runpod import recipe
 
 
-@pytest.fixture
-def request_contract():
-    manifest = {"recipe": recipe(), "code_commit": "a" * 40}
+def render(manifest):
     staged = {"run_id": manifest["recipe"]["run_id"], "sha256": "b" * 64,
               "manifest_identity": runpod_config.manifest_identity(manifest),
               "uri": manifest["recipe"]["artifacts"]["root_uri"] + "/inputs/bundle.tar"}
     return runpod_config.pod_request(manifest, "ghcr.io/owner/trainer@sha256:" + "c" * 64, staged)
+
+
+@pytest.fixture
+def request_contract():
+    return render({"recipe": recipe(), "code_commit": "a" * 40})
+
+
+@pytest.fixture
+def four_gpu_manifest():
+    config = head_recipe()
+    config = {**json.loads(FOUR_A40.read_bytes()), "dataset": config["dataset"]}
+    companion(config["dataset"], CATALOG, [])
+    config["run_id"] = "four-gpu-test"
+    return {"run_id": config["run_id"], "recipe": config, "code_commit": "a" * 40}
 
 
 def pod(**changes):
@@ -73,6 +87,101 @@ def test_reviewed_request_translates_without_losing_constraints(request_contract
     }
     assert "resolved-secret" not in json.dumps(result)
     assert "runtime" not in result
+
+
+def test_four_a40_request_and_whole_pod_ceiling(four_gpu_manifest, tmp_path):
+    request = render(four_gpu_manifest)
+    assert request["gpuCount"] == 4
+    observed = []
+    def respond(req):
+        if req.url.path == "/v2/pods" and req.method == "GET":
+            return httpx.Response(200, json=page([]))
+        if req.method == "POST":
+            observed.append(json.loads(req.content))
+        return httpx.Response(200, json=pod(name=request["name"], gpu={"id": "NVIDIA A40", "count": 4}, cost=2.40))
+    result = runpod_cli.launch_pod(four_gpu_manifest, request, tmp_path, client(respond))
+    assert len(observed) == 1
+    assert observed[0]["cloud"] == "SECURE"
+    assert observed[0]["gpu"] == {"id": "NVIDIA A40", "count": 4, "minRamPerGpu": 48, "minVcpuCountPerGpu": 8}
+    assert result["pod"]["gpuCount"] == 4
+    assert result["pod"]["costPerHr"] == 2.40
+
+
+@pytest.mark.parametrize("section,key,value", [
+    ("execution", "gpu_count", True), ("execution", "gpu_count", 4.0), ("execution", "gpu_count", "4"),
+    ("execution", "gpu_type", "NVIDIA H100"), ("execution", "cloud_type", "COMMUNITY"),
+    ("training", "batch_size", 8), ("training", "batch_size", 4.0), ("training", "micro_batch_size", True),
+    ("training", "micro_batch_size", 2), ("training", "method", "bf16"),
+    ("pricing", "compute_hour_usd", 2.41), ("pricing", "estimated_hours", 17),
+    ("pricing", "disk_hour_usd", float("nan")), ("pricing", "compute_hour_usd", True),
+])
+def test_only_reviewed_four_gpu_policy_can_render(four_gpu_manifest, section, key, value):
+    four_gpu_manifest["recipe"][section][key] = value
+    with pytest.raises(ValueError):
+        render(four_gpu_manifest)
+
+
+def test_four_gpu_requires_companion_pins(four_gpu_manifest):
+    del four_gpu_manifest["recipe"]["dataset"]["lens_supervision"]
+    with pytest.raises(ValueError, match="supervision pins"):
+        render(four_gpu_manifest)
+
+
+@pytest.mark.parametrize("permanent", [False, True])
+def test_locked_launch_journal_retries_only_the_local_write(four_gpu_manifest, tmp_path, monkeypatch, permanent):
+    adapter = Mock()
+    adapter.list.return_value = []
+    adapter.create.return_value = {"id": "pod1"}
+    adapter.get.return_value = {"id": "pod1", "gpuCount": 4, "costPerHr": 2.36, "machine": {"secureCloud": True}}
+    monkeypatch.setattr(runpod_cli.time, "sleep", Mock())
+    write = Mock(side_effect=PermissionError() if permanent else [PermissionError(), None, None])
+    monkeypatch.setattr(runpod_cli, "write_json", write)
+    args = four_gpu_manifest, render(four_gpu_manifest), tmp_path, adapter
+    if permanent:
+        with pytest.raises(PermissionError):
+            runpod_cli.launch_pod(*args)
+        adapter.stop.assert_called_once_with("pod1")
+        assert write.call_count == 4
+    else:
+        assert runpod_cli.launch_pod(*args)["status"] == "created"
+        adapter.stop.assert_not_called()
+        assert write.call_count == 3
+    adapter.create.assert_called_once()
+
+
+def test_four_gpu_generation_recipe_disallowed():
+    config = recipe()
+    config["execution"]["gpu_count"] = 4
+    with pytest.raises(ValueError, match="masked multilabel"):
+        runpod_config.validate_runpod_recipe(config)
+
+
+def test_four_gpu_request_must_match_prepared_count_and_reviewed_type(four_gpu_manifest, tmp_path):
+    request = render(four_gpu_manifest)
+    adapter = Mock()
+    adapter.list.return_value = []
+    with pytest.raises(ValueError, match="GPU count"):
+        runpod_cli.launch_pod(four_gpu_manifest, dict(request, gpuCount=1), tmp_path, adapter)
+    adapter.create.assert_not_called()
+    assert not (tmp_path / "pod-launch.json").exists()
+    with pytest.raises(ValueError, match="NVIDIA A40"):
+        client(Mock(side_effect=AssertionError("network"))).create(dict(request, gpuTypeIds=["NVIDIA H100"]))
+
+
+@pytest.mark.parametrize("count,cost,guard", [
+    (None, 2.36, "allocation"), (1, 0.59, "allocation"), ("4", 2.36, "allocation"),
+    (4.0, 2.36, "allocation"), (4, "2.41", "price"),
+])
+def test_wrong_four_gpu_allocation_stops_pod(four_gpu_manifest, tmp_path, count, cost, guard):
+    request = render(four_gpu_manifest)
+    adapter = Mock()
+    adapter.list.return_value = []
+    adapter.create.return_value = {"id": "pod1"}
+    adapter.get.return_value = {"id": "pod1", "gpuCount": count, "costPerHr": cost, "machine": {"secureCloud": True}}
+    with pytest.raises(ValueError, match="GPU count|ceiling"):
+        runpod_cli.launch_pod(four_gpu_manifest, request, tmp_path, adapter)
+    adapter.stop.assert_called_once_with("pod1")
+    assert json.loads((tmp_path / "pod-launch.json").read_text())["status"] == f"stopped_{guard}_guard"
 
 
 @pytest.mark.parametrize("field,value", [

@@ -19,6 +19,7 @@ def test_runpod_container_and_lock_pin_cuda_126_runtime() -> None:
     assert "UV_NO_CACHE=1" in dockerfile
     assert "--no-install-project" in dockerfile
     assert "uv sync --frozen --no-dev --group training" in dockerfile
+    assert "dist.is_nccl_available() and dist.is_gloo_available()" in dockerfile
     assert 'ENTRYPOINT ["/app/.venv/bin/python", "-m", "edugraph_classify.runpod_worker"]' in dockerfile
 
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))

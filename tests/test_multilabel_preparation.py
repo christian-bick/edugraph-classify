@@ -20,11 +20,12 @@ from edugraph_classify.multilabel import OBJECTIVE, OutputPolicy
 from edugraph_classify.ontology import OntologyCatalog
 from edugraph_classify.prepared_rendering import render_prepared
 from test_label_lenses import companion, schema_two_catalog
-from test_learning import K12_RECIPE, ROOT, png, recipe, renderer_factory
+from test_learning import ROOT, png, recipe, renderer_factory
 from test_runpod import Engine, Store
 
 COMMIT = "a" * 40
-CATALOG = schema_two_catalog(json.loads(K12_RECIPE.read_bytes())["dataset"])
+TEST_DATASET = recipe()["dataset"]
+CATALOG = schema_two_catalog(TEST_DATASET)
 GOLDS = [
     ["Addition"],
     ["Addition", "ThreeOperands"],
@@ -36,7 +37,7 @@ GOLDS = [
 def head_recipe(catalog_path="label-lenses.json"):
     config = recipe()
     config["run_id"] = "tiny-multilabel-preparation"
-    config["dataset"] = json.loads(K12_RECIPE.read_bytes())["dataset"]
+    config["dataset"] = deepcopy(TEST_DATASET)
     config["dataset"]["lens_catalog"].update(path=catalog_path, sha256=hashlib.sha256(CATALOG).hexdigest())
     config["training"].update(objective=OBJECTIVE, epochs=2, batch_size=2, max_context_tokens=50000)
     config["evaluation"].update(output_mode="multilabel", max_tokens=0, threshold=.5)
@@ -392,7 +393,7 @@ def test_worker_dispatches_to_head_loader_without_loading_any_model(prepare, tmp
     monkeypatch.setitem(sys.modules, "edugraph_classify.self_hosted_training", NS(load_qlora=generative))
     monkeypatch.setitem(sys.modules, "edugraph_classify.multilabel_training", NS(load_multilabel=head))
     client, timer = Mock(), Mock()
-    client.get.return_value = {"costPerHr": ".53", "machine": {"secureCloud": True}}
+    client.get.return_value = {"gpuCount": 1, "costPerHr": ".53", "machine": {"secureCloud": True}}
     execute = Mock(return_value={"status": "completed", "model": ref})
     result = runpod_worker.run_worker(worker_root, store_factory=lambda: store, client_factory=lambda _: client,
                                       execute=execute, timer_factory=lambda *args: timer)

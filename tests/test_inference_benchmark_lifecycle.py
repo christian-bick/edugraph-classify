@@ -206,7 +206,7 @@ def test_stage_render_launch_boundaries_and_secret_free_request(case, tmp_path, 
     provider = Mock()
     provider.list.return_value = []
     provider.create.return_value = {"id": "pod1", "name": case.config["run_id"]}
-    provider.get.return_value = {"id": "pod1", "costPerHr": "0.49", "machine": {"secureCloud": True}}
+    provider.get.return_value = {"id": "pod1", "gpuCount": 1, "costPerHr": "0.49", "machine": {"secureCloud": True}}
     monkeypatch.setattr(benchmark_cli, "RunpodClient", lambda _: provider)
     monkeypatch.setenv("RUNPOD_API_KEY", "fake")
     launch = parser.parse_args(["inference-benchmark", "launch", "--manifest", str(case.run / "manifest.json"),

@@ -4,11 +4,13 @@ from __future__ import annotations
 import json
 import random
 from dataclasses import replace
+from datetime import timedelta
 from types import SimpleNamespace as NS
 from unittest.mock import Mock
 
 import pytest
 import torch
+import torch.distributed as dist
 from safetensors.torch import load_file, save_file
 
 from edugraph_classify import multilabel_training as module
@@ -76,6 +78,103 @@ class FakePeft(torch.nn.Module):
 
 def engine(**kwargs):
     return MultilabelTrainer(FakePeft(), NS(image_processor=Pixels()), training(), policy(), **kwargs)
+
+
+def _check_data_parallel(rank, rendezvous):
+    torch.set_num_threads(1)
+    dist.init_process_group("gloo", rank=rank, world_size=4, init_method=rendezvous, timeout=timedelta(seconds=60))
+    try:
+        torch.manual_seed(17)
+        serial = engine()
+        # Deliberately different seeds expose missing initial broadcasts. The
+        # fake's unused frozen vision block must remain untouched by DDP.
+        torch.manual_seed(17 + rank)
+        parallel = engine(world_size=4)
+        assert parallel.audit["world_size"] == 4 and parallel.audit["rank"] == rank
+        assert torch.equal(serial.backbone.visual.weight, parallel.backbone.visual.weight) == (rank == 0)
+        rows = [example(), replace(example((0., 1., 1.), (True, True, True)), after_image=(11, 99)),
+                replace(example(), label_mask=(False,) * 3),
+                replace(example((0., 1., 0.), (False, True, True)), after_image=(11, 37))]
+        expected, actual = serial.preflight(rows[1]), parallel.preflight(rows[1])
+        for key in ("loss", "grad_norm", "gradient_tensors"):
+            assert actual[key] == pytest.approx(expected[key])
+        assert all(param.grad is None for param in parallel.parameters)
+        for size in (4, 2, 1, 3):
+            parallel.backbone.calls.clear()
+            expected, actual = serial.train_batch(rows[:size]), parallel.train_batch(rows[:size])
+            assert len(parallel.backbone.calls) == 1
+            for key in ("loss", "grad_norm", "supervised_labels"):
+                assert actual[key] == pytest.approx(expected[key], rel=1e-5)
+            for left, right in zip(serial.parameters, parallel.parameters, strict=True):
+                torch.testing.assert_close(left.grad, right.grad)
+                torch.testing.assert_close(left, right)
+            torch.testing.assert_close(serial.optimizer.state_dict(), parallel.optimizer.state_dict())
+            # Only one rank predicts. Evaluation must not require collective calls.
+            if rank == 0:
+                assert parallel.predict(rows[0], {}, {})["probabilities"] == pytest.approx(
+                    serial.predict(rows[0], {}, {})["probabilities"])
+        with pytest.raises(ValueError, match="no supervised"):
+            parallel.train_batch([rows[2]])
+        with pytest.raises(ValueError, match="at most one"):
+            parallel.train_batch(rows + rows[:1])
+        # Only rank one sees the bad target, but all four must fail before stepping.
+        before = [p.detach().clone() for p in parallel.parameters]
+        rows[1] = replace(rows[1], label_targets=(float("nan"), 1., 1.))
+        with pytest.raises(ValueError, match="invalid supervision"):
+            parallel.train_batch(rows)
+        for original, current in zip(before, parallel.parameters, strict=True):
+            assert torch.equal(original, current)
+    finally:
+        dist.destroy_process_group()
+
+
+def test_four_cpu_ranks_match_serial_updates_with_uneven_masks_and_short_batches(tmp_path):
+    torch.multiprocessing.spawn(_check_data_parallel, args=((tmp_path / "rendezvous").as_uri(),), nprocs=4)
+
+
+def test_ddp_skips_frozen_broadcasts_and_reports_global_maxima(monkeypatch):
+    monkeypatch.setattr(dist, "is_initialized", lambda: True)
+    monkeypatch.setattr(dist, "get_rank", lambda: 3)
+    monkeypatch.setattr(dist, "get_world_size", lambda: 4)
+    broadcast = Mock()
+    monkeypatch.setattr(dist, "broadcast", broadcast)
+    wrapper = Mock(side_effect=lambda model, **kwargs: model)
+    monkeypatch.setattr(module, "DistributedDataParallel", wrapper)
+    def reduce(tensor, op=dist.ReduceOp.SUM):
+        if op == dist.ReduceOp.MAX:
+            tensor.copy_(torch.tensor([7., 33.]))
+        elif tensor.isfinite():
+            # A padded rank contributes a connected zero and receives global loss.
+            assert tensor == 0
+            tensor.fill_(.25)
+    monkeypatch.setattr(dist, "all_reduce", reduce)
+    trainer = engine(world_size=4)
+    wrapper.assert_called_once_with(trainer.classifier, init_sync=False, forward_sync_buffers=False, device_ids=None)
+    assert [call.args[0].data_ptr() for call in broadcast.call_args_list] == [p.data_ptr() for p in trainer.parameters]
+    metrics = trainer.train_batch([example()])
+    assert metrics["loss"] == .25 and metrics["seconds"] == 7. and metrics["peak_vram_gib"] == 33.
+    with pytest.raises(ValueError, match="at most one"):
+        trainer.train_batch([example()] * 5)
+    with pytest.raises(ValueError, match="invalid supervision"):
+        trainer.train_batch([example()] * 3 + [example((.5, 0., 0.))])
+
+
+@pytest.mark.parametrize("stage", ["input", "forward"])
+def test_ddp_failure_before_forward_returns_never_enters_loss_reduction(monkeypatch, stage):
+    trainer = engine()
+    trainer.preflight(example())
+    trainer.world_size = 4
+    monkeypatch.setattr(dist, "get_rank", lambda: 0)
+    reduce = Mock()
+    monkeypatch.setattr(dist, "all_reduce", reduce)
+    if stage == "input":
+        monkeypatch.setattr(module, "model_batch", Mock(side_effect=ValueError("input failed")))
+    else:
+        monkeypatch.setattr(trainer.training_model, "forward", Mock(side_effect=RuntimeError("forward failed")))
+    with pytest.raises((ValueError, RuntimeError), match=f"{stage} failed"):
+        trainer.train_batch([example()] * 4)
+    reduce.assert_not_called()
+    assert not trainer.optimizer.state
 
 
 def test_masked_loss_ignores_nonfinite_unobserved_values_and_has_exact_zero_gradients():
@@ -249,6 +348,22 @@ def test_cuda_rng_state_is_included_and_restored_without_gpu_work(tmp_path, monk
     assert torch.equal(restored.call_args.args[0][0], state[0])
 
 
+def test_ddp_rng_only_touches_the_local_cuda_device(tmp_path, monkeypatch):
+    patch_fake_persistence(monkeypatch)
+    trainer = engine()
+    trainer.device = torch.device("cuda", 2)
+    trainer.world_size = 4
+    state = torch.tensor([17, 3], dtype=torch.uint8)
+    read, restore = Mock(return_value=state), Mock()
+    monkeypatch.setattr(torch.cuda, "get_rng_state", read)
+    monkeypatch.setattr(torch.cuda, "set_rng_state", restore)
+    trainer.save(tmp_path)
+    trainer.restore(tmp_path)
+    read.assert_called_once_with(trainer.device)
+    assert torch.equal(restore.call_args.args[0], state)
+    assert restore.call_args.args[1] == trainer.device
+
+
 def test_saved_policy_missing_head_and_bad_tensors_fail_before_adapter_load(tmp_path, monkeypatch):
     patch_fake_persistence(monkeypatch)
     trainer = engine()
@@ -286,6 +401,20 @@ def test_loader_validates_policy_before_loading_backbone(monkeypatch):
     with pytest.raises(ValueError, match='explicit'):
         module.load_multilabel(manifest, trainer.renderer)
     assert loader.call_count == 1
+
+
+def test_ddp_export_loads_a_single_replica_for_inference(monkeypatch):
+    manifest = {"recipe": {"training": training(), "evaluation": {"threshold": .5},
+                           "execution": {"gpu_count": 4}, "ontology_version": "0.37.0"},
+                "multilabel_policy": policy().to_mapping()}
+    loader = Mock(return_value=(FakePeft(), {}))
+    monkeypatch.setattr(module, "load_language_qlora", loader)
+    trainer = module.load_multilabel(manifest, NS(image_processor=Pixels()), inference=True)
+    assert trainer.world_size == 1
+    loader.assert_called_once_with(manifest, gpu_count=1)
+    with pytest.raises(ValueError, match="requires four ranks"):
+        module.load_multilabel(manifest, trainer.renderer)
+    loader.assert_called_with(manifest, gpu_count=4)
 
 
 def test_legacy_loader_uses_shared_backbone_without_changing_trainer(monkeypatch):

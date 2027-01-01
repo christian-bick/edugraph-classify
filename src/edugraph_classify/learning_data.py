@@ -67,6 +67,10 @@ def _validate_selection(selection: dict) -> None:
 
 def load_recipe(path: Path, *, extra_fields: frozenset[str] = frozenset()) -> dict:
     config = json.loads(path.read_text(encoding="utf-8"))
+    return validate_recipe(config, extra_fields=extra_fields)
+
+
+def validate_recipe(config: dict, *, extra_fields: frozenset[str] = frozenset()) -> dict:
     expected = {"run_id", "dataset", "ontology_version", "prompt_path", "schema_path", "model",
                 "selection", "training", "evaluation", "pricing", "estimated_cost_limit_usd"}
     if set(config) != expected | extra_fields or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", config["run_id"]):
@@ -363,6 +367,10 @@ def _write_prepared_run(config: dict, root: Path, run: Path, processor: Path, co
                         train_lens_counts={name: sum(name in row["active_lenses"] for row in train)
                                            for name in lenses.lenses})
         manifest["template_export"] = "Encoder prompt provenance only; this checkpoint requires its multilabel head and cannot use a text-generation server."
+        from .report_comparison import stage_lens_reference
+        from .report_rules import stage_rule_evidence
+        stage_rule_evidence(root, run, manifest, examples, lenses)
+        stage_lens_reference(root, run, manifest)
     full_metadata = {k: v for k, v in metadata.items() if selection[k] == "all"}
     if full_metadata:
         _verify_full_cohorts(manifest, examples, full_metadata)

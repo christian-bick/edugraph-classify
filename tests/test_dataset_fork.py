@@ -20,7 +20,7 @@ def pair(prepare, tmp_path, monkeypatch):
     child_recipe["run_id"] = "corrected-fraction-run"
     child_recipe["training"]["epochs"] += 1
     dataset = child_recipe["dataset"]
-    dataset.update(revision="3" * 40, release="v0.40.0-02")
+    dataset.update(revision="3" * 40, release="v0.43.0-02")
     release = json.loads(prep.CATALOG)
     release["dataset"]["revision"] = dataset["release"]
     release["source"]["sha"] = dataset["lens_catalog"]["source_sha"] = "4" * 40
@@ -45,6 +45,8 @@ def parent_archive(parent, tmp_path):
     (source / "adapter/adapter_model.safetensors").write_bytes(b"4")
     (source / "adapter/classifier_head.safetensors").write_bytes(b"testing-head")
     (source / "optimizer.pt").write_bytes(b"4")
+    if parent.config["execution"]["gpu_count"] > 1:
+        (source / "rank-rng.pt").write_bytes(b"four states")
     write_json(source / "adapter/multilabel.json", parent.manifest["multilabel_policy"])
     write_json(source / "manifest.json", parent.manifest)
     write_json(source / "state.json", {
@@ -118,6 +120,26 @@ def test_fork_checks_cohort_and_model_controls(pair):
     child.manifest["files_sha256"]["processor/config.json"] = "9" * 64
     with pytest.raises(ValueError, match="fixed input"):
         check()
+
+
+def test_fork_preserves_replica_states_and_rejects_gpu_count_change(pair, tmp_path):
+    parent, child = pair
+    for data in pair:
+        data.config["execution"]["gpu_count"] = 4
+        data.config["training"]["batch_size"] = 4
+        write_json(data.run / "recipe.json", data.config)
+        data.manifest["files_sha256"]["recipe.json"] = file_sha256(data.run / "recipe.json")
+        write_json(data.path, data.manifest)
+    source, archive, _ = parent_archive(parent, tmp_path)
+    state = json.loads((source / "state.json").read_bytes())
+    write_json(source / "state.json", {**state, "step": 2})
+    names = [p.relative_to(source).as_posix() for p in source.rglob("*") if p.is_file()]
+    digest = checkpoint_storage.pack_files(source, names, archive)
+    result = dataset_fork.fork_checkpoint(archive, digest, parent.run, child.run, tmp_path / "out.tar")
+    assert result["preserved_files_sha256"]["rank-rng.pt"] == file_sha256(source / "rank-rng.pt")
+    child.config["execution"]["gpu_count"] = 1
+    with pytest.raises(ValueError, match="GPU count"):
+        dataset_fork._check_data_change(parent.manifest, child.manifest, parent.examples, child.examples)
 
 
 def test_fork_rejects_changed_lens_semantics_and_unfinished_parent(pair, tmp_path):

@@ -15,7 +15,7 @@ from edugraph_classify.multilabel_head import CpuClassifierHead
 @pytest.fixture
 def policy(tmp_path):
     policy = OutputPolicy(("Addition", "Counting", "Negative"), ("areas", "abilities", "scopes"),
-                          0.5, "0.40.0", "a" * 64, "b" * 64)
+                          0.5, "0.43.0", "a" * 64, "b" * 64)
     write_json(tmp_path / "multilabel.json", policy.to_mapping())
     save_file({"weight": torch.tensor([[2., 1.], [1., 1.], [0., -1.]]),
                "bias": torch.tensor([1., -2., 0.])}, str(tmp_path / "classifier_head.safetensors"))

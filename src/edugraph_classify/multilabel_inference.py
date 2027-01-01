@@ -134,7 +134,9 @@ def load_predictor(model_dir: Path, engine_factory=None,
     renderer = renderer_factory(directory / "processor", prompt)
     if engine_factory is None:
         from .multilabel_training import load_multilabel
-        engine_factory = load_multilabel
-    engine = engine_factory(manifest, renderer)
+        # A selected adapter and head are standalone even after distributed training.
+        engine = load_multilabel(manifest, renderer, inference=True)
+    else:
+        engine = engine_factory(manifest, renderer)
     engine.load_adapter(directory / "adapter")
     return MultilabelPredictor(engine, renderer, config, policy, schema)

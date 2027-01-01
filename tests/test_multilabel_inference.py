@@ -218,7 +218,7 @@ def test_default_engine_factory_is_lazy_and_can_be_replaced_without_gpu(exported
     from edugraph_classify import multilabel_training
     monkeypatch.setattr(multilabel_training, 'load_multilabel', exported.engine_factory)
     inference.load_predictor(exported.directory, renderer_factory=exported.renderer_factory)
-    exported.engine_factory.assert_called_once()
+    exported.engine_factory.assert_called_once_with(exported.manifest, exported.renderer, inference=True)
 
 
 def test_cli_returns_only_existing_json_without_clean_commit_or_provider_actions(tmp_path, monkeypatch, capsys):

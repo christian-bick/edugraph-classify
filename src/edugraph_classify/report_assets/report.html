@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{script_hash}}'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>EduGraph · Classifier evaluation</title>
+<style>{{style}}</style>
+</head>
+<body>
+<header>
+  <div class="wrap row">
+    <div class="brand"><svg aria-hidden="true" width="31" height="31" viewBox="0 0 32 32" fill="none">
+      <path d="M6 9 16 4 26 9 16 15 6 9ZM6 9V22L16 28 26 22V9M16 15V28" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+      <g fill="currentColor"><circle cx="6" cy="9" r="3.1"/><circle cx="26" cy="9" r="3.1"/><circle cx="16" cy="15" r="3.4"/><circle cx="16" cy="27.5" r="3.1"/></g>
+    </svg>EduGraph<span class="brand-label">Classifier evaluation</span></div>
+    <div class="actions">
+      <button class="plain" id="details"><span data-icon="info"></span>Run details</button>
+      <button class="icon" id="print" aria-label="Print current view" title="Print current view"><span data-icon="print"></span></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="heading row">
+    <div><h1 id="title"></h1><div id="subtitle"></div></div>
+    <div class="choice"><label for="phase" id="cohort"></label><select id="phase" aria-label="Evaluation checkpoint"></select></div>
+  </div>
+  <nav aria-label="Report sections" id="nav"></nav>
+  <noscript>Enable JavaScript to explore this offline report.</noscript>
+  <div id="panel"></div>
+  <footer id="notes"></footer>
+</main>
+<dialog id="dialog" aria-labelledby="modal-heading">
+  <div class="row modal-title"><h2 id="modal-heading"></h2><button id="close" class="icon" aria-label="Close"><span data-icon="close"></span></button></div>
+  <div id="modal-body"></div>
+</dialog>
+<script id="report-data" type="application/json">{{data}}</script>
+<script>{{script}}</script>
+</body>
+</html>

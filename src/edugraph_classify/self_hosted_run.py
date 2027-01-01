@@ -6,7 +6,7 @@ import json
 import random
 import shutil
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from importlib.metadata import version
 from pathlib import Path
 
@@ -18,12 +18,16 @@ from .ontology import OntologyCatalog
 from .qwen_rendering import QwenVisionRenderer
 from .label_lenses import load_prepared_lenses
 from .multilabel import uses_multilabel
+from .run_report_io import write_run_report
+from .training_group import TrainingGroup
 
 
 def resume_identity(manifest):
     recipe = manifest["recipe"]
     policy = {key: recipe[key] for key in ("dataset", "ontology_version", "model", "selection", "evaluation")}
     policy["training"] = {k: v for k, v in recipe["training"].items() if k not in ("epochs", "early_stop_patience")}
+    if recipe["execution"]["gpu_count"] > 1:
+        policy["world_size"] = recipe["execution"]["gpu_count"]
     policy.update({key: manifest[key] for key in ("code_commit", "uv_lock_sha256", "runtime_versions",
                    "ontology_snapshot_sha256", "language_target_audit")})
     policy["files"] = {k: v for k, v in manifest["files_sha256"].items() if k != "recipe.json"}
@@ -38,6 +42,8 @@ def verify_resume(manifest, snapshot):
         raise ValueError("continuation needs a larger total epoch target")
     if not (snapshot / "optimizer.pt").is_file():
         raise ValueError("checkpoint lacks optimizer state")
+    if manifest["recipe"]["execution"]["gpu_count"] > 1 and not (snapshot / "rank-rng.pt").is_file():
+        raise ValueError("distributed checkpoint lacks rank RNG states")
     return state
 
 
@@ -67,9 +73,13 @@ def _prediction_report(path: Path):
 
 def execute_self_hosted(manifest_path: Path, code_commit: str, work: Path, engine_factory, tracker_factory,
                         store, *, resume: Path | None = None, stop_requested=lambda: False,
-                        renderer_factory=QwenVisionRenderer.load, runtime_details: dict | None = None):
+                        renderer_factory=QwenVisionRenderer.load, runtime_details: dict | None = None,
+                        group: TrainingGroup | None = None):
     manifest, examples = verify_prepared(manifest_path, code_commit)
     config, run = manifest["recipe"], manifest_path.parent
+    group = group or TrainingGroup()
+    if group.size != config["execution"]["gpu_count"]:
+        raise ValueError("worker count differs from the training recipe")
     if manifest["training_data_conflicts"]:
         raise ValueError("conflicting gold labels must be resolved before training")
     if any(version(name).split("+")[0] != pin for name, pin in manifest["runtime_versions"].items()):
@@ -83,7 +93,7 @@ def execute_self_hosted(manifest_path: Path, code_commit: str, work: Path, engin
         "epoch": 0, "offset": 0, "step": 0, "best": None, "stale_epochs": 0}
     recovering = resume is not None and state["run_id"] == config["run_id"]
     completion_uri = config["artifacts"]["root_uri"] + "/runs/" + config["run_id"] + "/completed.json"
-    published = store.read_json(completion_uri)
+    published = group.broadcast(store.read_json(completion_uri) if group.primary else None)
     if published:
         if published.get("identity") != state["identity"]:
             raise ValueError("completed model belongs to a different training identity")
@@ -92,14 +102,15 @@ def execute_self_hosted(manifest_path: Path, code_commit: str, work: Path, engin
     state["run_id"] = config["run_id"]
     if state["phase"] == "final" and not recovering:
         state.update(phase="train", stale_epochs=0)
-    work.mkdir(parents=True, exist_ok=False)
     reports, best = work / "reports", work / "best-adapter"
-    if resume:
-        shutil.copytree(resume / "reports", reports)
-        if (resume / "best-adapter").exists():
-            shutil.copytree(resume / "best-adapter", best)
-    else:
-        reports.mkdir()
+    if group.primary:
+        work.mkdir(parents=True, exist_ok=False)
+        if resume:
+            shutil.copytree(resume / "reports", reports)
+            if (resume / "best-adapter").exists():
+                shutil.copytree(resume / "best-adapter", best)
+        else:
+            reports.mkdir()
     renderer = renderer_factory(run / "processor", json.loads((run / "prompt.json").read_text(encoding="utf-8")))
     rendered = render_prepared(run, config, examples, renderer)
     schema = json.loads((run / "closed_schema.json").read_text(encoding="utf-8"))
@@ -108,47 +119,70 @@ def execute_self_hosted(manifest_path: Path, code_commit: str, work: Path, engin
     diagnostic = [r for r in train if r["train_diagnostic"]]
     if diagnostic:
         selection.append(("train_diagnostic", diagnostic))
-    tracker = tracker_factory({**manifest, "execution_observed": runtime_details or {},
-        "resume_from": {"run_id": state["source_run_id"], "epoch": state["epoch"], "step": state["step"]}}, resume=recovering)
+    if group.primary:
+        tracker = tracker_factory({**manifest, "execution_observed": runtime_details or {},
+            "resume_from": {"run_id": state["source_run_id"], "epoch": state["epoch"], "step": state["step"]}}, resume=recovering)
     started = time.monotonic()
     success = False
     try:
-        print(json.dumps({"event": "loading_model", "run_id": config["run_id"]}), flush=True)
+        def emit(event, **details):
+            if group.primary:
+                print(json.dumps({"event": event, **details}), flush=True)
+
+        emit("loading_model", run_id=config["run_id"])
         engine = engine_factory(manifest, renderer)
-        print(json.dumps({"event": "model_ready", "trainable_parameters": engine.audit.get("trainable_parameters"),
-                          "vision_or_bridge_trainable_parameters": engine.audit.get("vision_or_bridge_trainable_parameters")}), flush=True)
-        write_json(reports / "runtime-audit.json", {**engine.audit, "execution": runtime_details or {}})
+        emit("model_ready", trainable_parameters=engine.audit.get("trainable_parameters"),
+             vision_or_bridge_trainable_parameters=engine.audit.get("vision_or_bridge_trainable_parameters"))
+        audits = group.gather(engine.audit)
+        if group.primary:
+            audit = {**engine.audit, "execution": runtime_details or {}}
+            if group.size > 1:
+                audit["replicas"] = audits
+            write_json(reports / "runtime-audit.json", audit)
         if resume:
             engine.restore(resume)
+            group.restore_rng(resume)
 
         def log(values):
+            if not group.primary:
+                return
             hours = (time.monotonic() - started) / 3600
             rate = (runtime_details or {}).get("compute_hour_usd", config["pricing"]["compute_hour_usd"])
             tracker.log({**values, "session": {"elapsed_hours": hours,
                 "estimated_compute_and_disk_usd": hours * (rate + config["pricing"]["disk_hour_usd"])}}, state["step"])
 
+        def predict(row):
+            return engine.predict(rendered[row["id"]], config["evaluation"], schema)
+
         def sample(phase, cohorts, epoch=0):
             metrics = {}
-            with _prediction_report(reports / f"{phase}-predictions.json") as append:
+            report = _prediction_report(reports / f"{phase}-predictions.json") if group.primary else nullcontext()
+            with report as append:
                 for name, cohort in cohorts:
                     predictions = []
-                    print(json.dumps({"event": "evaluation_start", "phase": phase, "cohort": name, "images": len(cohort)}), flush=True)
-                    for index, row in enumerate(cohort, 1):
-                        prediction = {"id": row["id"], **engine.predict(rendered[row["id"]], config["evaluation"], schema)}
+                    emit("evaluation_start", phase=phase, cohort=name, images=len(cohort))
+                    for index, prediction in enumerate(group.predictions(cohort, predict), 1):
                         append(prediction)
                         predictions.append(prediction)
-                        print(json.dumps({"event": "prediction", "phase": phase, "cohort": name, "completed": index,
-                                          "latency_seconds": prediction.get("latency_seconds")}), flush=True)
-                    metrics[name] = evaluate(cohort, predictions, train, catalog, lens_catalog=lenses)
-            write_json(reports / f"{phase}-metrics.json", metrics)
-            log({"evaluation": metrics, "evaluation_epoch": epoch})
-            print(json.dumps({"event": "evaluation_complete", "phase": phase,
-                "metrics": {name: result["explicit"] for name, result in metrics.items()}}), flush=True)
-            return metrics
+                        emit("prediction", phase=phase, cohort=name, completed=index,
+                             latency_seconds=prediction.get("latency_seconds"))
+                    if group.primary:
+                        metrics[name] = evaluate(cohort, predictions, train, catalog, lens_catalog=lenses)
+            if group.primary:
+                write_json(reports / f"{phase}-metrics.json", metrics)
+                log({"evaluation": metrics, "evaluation_epoch": epoch})
+                emit("evaluation_complete", phase=phase, metrics={k: v["explicit"] for k, v in metrics.items()})
+            # Only the selection score needs to cross ranks, not the full report.
+            if epoch and phase != "final":
+                return group.broadcast(metrics["validation"]["explicit"] if group.primary else None)
 
         def checkpoint():
             directory = work / "checkpoint"
-            directory.mkdir(exist_ok=True)
+            if group.primary:
+                directory.mkdir(exist_ok=True)
+            group.save_rng(directory)
+            if not group.primary:
+                return group.broadcast(None)
             engine.save(directory)
             write_json(directory / "state.json", state)
             write_json(directory / "manifest.json", manifest)
@@ -161,19 +195,22 @@ def execute_self_hosted(manifest_path: Path, code_commit: str, work: Path, engin
                 config["artifacts"]["root_uri"] + "/checkpoints/" + config["run_id"], config["run_id"])
             write_json(work / "latest-checkpoint.json", reference)
             tracker.checkpoint(reference)
-            print(json.dumps({"event": "checkpoint_published", "step": state["step"], "reference": reference}), flush=True)
-            return reference
+            emit("checkpoint_published", step=state["step"], reference=reference)
+            return group.broadcast(reference)
 
         if state["phase"] == "baseline":
             if resume is None and uses_multilabel(config):
                 longest = max(train, key=lambda row: rendered[row["id"]].prompt_tokens)
-                print(json.dumps({"event": "gpu_preflight_start", "example_id": longest["id"],
-                                  "prompt_tokens": rendered[longest["id"]].prompt_tokens}), flush=True)
+                emit("gpu_preflight_start", example_id=longest["id"], prompt_tokens=rendered[longest["id"]].prompt_tokens)
                 preflight = {"example_id": longest["id"], "selection": "longest_train_prompt",
                              **engine.preflight(rendered[longest["id"]])}
-                write_json(reports / "gpu-preflight.json", preflight)
-                log({"gpu_preflight": preflight})
-                print(json.dumps({"event": "gpu_preflight_complete", **preflight}), flush=True)
+                probes = group.gather(preflight)
+                if group.primary:
+                    if group.size > 1:
+                        preflight["replicas"] = probes
+                    write_json(reports / "gpu-preflight.json", preflight)
+                    log({"gpu_preflight": preflight})
+                    emit("gpu_preflight_complete", **preflight)
             sample("baseline", selection)
             state["phase"] = "train"
             checkpoint()
@@ -186,26 +223,29 @@ def execute_self_hosted(manifest_path: Path, code_commit: str, work: Path, engin
                 metrics = engine.train_batch([rendered[row["id"]] for row in rows])
                 state.update(offset=offset + len(rows), step=state["step"] + 1)
                 log({"train": metrics, "epoch": state["epoch"] + state["offset"] / len(order)})
-                print(json.dumps({"event": "optimizer_step", "step": state["step"], **metrics}), flush=True)
-                if state["step"] % config["execution"]["checkpoint_steps"] == 0:
-                    checkpoint()
-                if stop_requested():
+                emit("optimizer_step", step=state["step"], **metrics)
+                pause = group.broadcast(stop_requested() if group.primary else None)
+                if pause or state["step"] % config["execution"]["checkpoint_steps"] == 0:
                     reference = checkpoint()
+                if pause:
                     success = True
                     return {"status": "paused", "checkpoint": reference, "step": state["step"]}
             epoch = state["epoch"] + 1
-            metrics = sample(f"epoch-{epoch}", selection, epoch)
-            outcome = metrics["validation"]["explicit"]
+            outcome = sample(f"epoch-{epoch}", selection, epoch)
             score = [outcome["exact_set_match"], outcome["f1"]]
             if state["best"] is None or score > state["best"]["score"]:
-                engine.save_adapter(best)
+                if group.primary:
+                    engine.save_adapter(best)
                 state.update(best={"epoch": epoch, "score": score}, stale_epochs=0)
             else:
                 state["stale_epochs"] += 1
             state.update(epoch=epoch, offset=0)
-            checkpoint()
+            # The final snapshot is also the last epoch checkpoint. A recoverable
+            # train phase here could otherwise run past the early stopping point.
             if state["stale_epochs"] >= config["training"]["early_stop_patience"]:
                 break
+            if epoch < config["training"]["epochs"]:
+                checkpoint()
         # Save current optimizer + current adapter BEFORE loading the selected adapter.
         # This keeps continuation coherent even when the best epoch was earlier.
         state["phase"] = "final"
@@ -214,6 +254,11 @@ def execute_self_hosted(manifest_path: Path, code_commit: str, work: Path, engin
         final = [r for r in examples if r["split"] == "final_validation"]
         if final:
             sample("final", [("final_validation", final)], state["best"]["epoch"])
+        if not group.primary:
+            return
+        # Render only after the selected model has scored any reserved cohort.
+        # The HTML accompanies the final export, outside recoverable checkpoints.
+        write_run_report(run, reports, manifest, examples, state["best"]["epoch"], reports / "run-report.html")
         export = work / "export"
         export.mkdir()
         engine.save_adapter(export / "adapter")
@@ -243,4 +288,5 @@ def execute_self_hosted(manifest_path: Path, code_commit: str, work: Path, engin
         success = True
         return result
     finally:
-        tracker.finish(success)
+        if group.primary:
+            tracker.finish(success)

@@ -15,7 +15,7 @@ from edugraph_classify.label_lenses import (
     LensCatalog, LensCatalogError, lens_catalog_pins, load_prepared_lenses, supervision_rows,
 )
 from edugraph_classify.ontology import OntologyCatalog
-from test_learning import K12_CATALOG, K12_RECIPE
+from test_learning import ONTOLOGY_VERSION, recipe
 
 IRI = "http://edugraph.io/edu/"
 
@@ -279,26 +279,46 @@ def test_historical_catalog_cannot_be_used_with_current_ontology():
                                 "source_sha": "81625da4c9df9909a1e213c917597fa833466823",
                                 "lens_policy_hash": "c0365efc1ac19049892b9b11cd327cd350b694c1b0fb509575c3d8b72f648913"}}
     with pytest.raises(LensCatalogError, match="catalog release"):
-        LensCatalog.from_bytes(content, OntologyCatalog.load("0.40.0"), dataset)
+        LensCatalog.from_bytes(content, OntologyCatalog.load(ONTOLOGY_VERSION), dataset)
 
 
 def test_schema_two_fixture_against_pinned_ontology():
-    config = json.loads(K12_RECIPE.read_bytes())
+    config = recipe()
     ontology = OntologyCatalog.load(config["ontology_version"])
     catalog = LensCatalog.from_bytes(schema_two_catalog(config["dataset"]), ontology, config["dataset"])
-    assert len(ontology.eligible_labels) == 1_340
-    assert len(catalog.lenses) == 12 and len(catalog.members) == 101 and len(catalog.conflicts) == 3
+    assert len(ontology.eligible_labels) == 1_355
+    assert "OperandCardinality" not in catalog.members
+    assert catalog.supervision_mask(["DecimalDividend"], ["DecimalDividend", "DecimalDivisor", "IntegerDividend"],
+                                    ["dividendType"]) == (True, False, True)
     assert catalog.supplied_lenses(ontology.labels(["Addition", "ThreeOperands", "TwoDigitLargestOperand"])) == ("largestOperandDigits", "operandCount")
     assert "LargestOperandDigitCount" not in catalog.members
     assert catalog.supervision_mask(["ThreeOperands"], ["TwoOperands", "ThreeOperands", "SingleDigitDivisor", "Addition"], ["operandCount"]) == (True, True, False, True)
 
 
 def schema_two_catalog(dataset):
-    """Synthetic schema 2 envelope around the pinned test ontology's membership."""
-    value = json.loads(K12_CATALOG.read_bytes())
-    value.update(schema_version=2, supervision={"filename": "lens-supervision.json", "schema_version": 1})
+    """Small test-only families for the current ontology, independent of historical releases."""
+    families = {
+        "base": ("NumericBase", "Base16"),
+        "dividendType": ("DividendNumberType", "DecimalDividend", "IntegerDividend"),
+        "divisorDigits": ("DivisorDigitCount", "SingleDigitDivisor", "TwoDigitDivisor"),
+        "divisorType": ("DivisorNumberType", "DecimalDivisor", "IntegerDivisor"),
+        "largestOperandDigits": ("LargestOperandDigitCount", "SingleDigitLargestOperand", "TwoDigitLargestOperand"),
+        "numberKind": ("NumericSpace", "HalfFractions", "ProperFractions"),
+        "operandCount": ("OperandCardinality", "ThreeOperands", "TwoOperands"),
+        "sign": ("NumericSign", "NumbersWithNegatives", "NumbersWithoutNegatives"),
+        "smallestOperandDigits": ("SmallestOperandDigitCount", "SingleDigitSmallestOperand", "TwoDigitSmallestOperand"),
+    }
+    value = payload()
+    value["dataset"].update(repository=dataset["repository"], revision=dataset["release"])
+    value["ontology"]["version"] = "v" + dataset["source_ontology_version"]
+    value["catalog"]["lenses"] = [
+        {"id": key, "root": IRI + root, "completeness": "owner-contract",
+         "members": [IRI + label for label in members]}
+        for key, (root, *members) in families.items()
+    ]
+    value["catalog"]["conflicts"][0]["labels"] = [IRI + label for label in families["sign"][1:]]
     content = json.dumps(value).encode()
-    dataset["lens_catalog"]["sha256"] = hashlib.sha256(content).hexdigest()
+    dataset["lens_catalog"] = configured(content)["lens_catalog"]
     return content
 
 

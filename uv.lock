@@ -588,7 +588,7 @@ training = [
 
 [package.metadata]
 requires-dist = [
-    { name = "edugraph-py", url = "https://github.com/christian-bick/edugraph-ontology/releases/download/v0.40.0/edugraph_py-0.40.0-py3-none-any.whl" },
+    { name = "edugraph-py", url = "https://github.com/christian-bick/edugraph-ontology/releases/download/v0.43.0/edugraph_py-0.43.0-py3-none-any.whl" },
     { name = "google-cloud-storage", specifier = ">=3.13.1,<4" },
     { name = "httpx", specifier = ">=0.28.1,<1" },
     { name = "pillow", specifier = ">=12.3.0" },
@@ -620,10 +620,10 @@ training = [
 
 [[package]]
 name = "edugraph-py"
-version = "0.40.0"
-source = { url = "https://github.com/christian-bick/edugraph-ontology/releases/download/v0.40.0/edugraph_py-0.40.0-py3-none-any.whl" }
+version = "0.43.0"
+source = { url = "https://github.com/christian-bick/edugraph-ontology/releases/download/v0.43.0/edugraph_py-0.43.0-py3-none-any.whl" }
 wheels = [
-    { url = "https://github.com/christian-bick/edugraph-ontology/releases/download/v0.40.0/edugraph_py-0.40.0-py3-none-any.whl", hash = "sha256:59ed04e658c110991ba1ad96816ce9462857d3ee281196e3a26f282060628a73" },
+    { url = "https://github.com/christian-bick/edugraph-ontology/releases/download/v0.43.0/edugraph_py-0.43.0-py3-none-any.whl", hash = "sha256:6f033ec4c28573fe85d9aa353ab323e9fee2b8687cfabc556ae491e9df91ceb5" },
 ]
 
 [package.metadata]

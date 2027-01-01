@@ -11,7 +11,9 @@ import time
 from pathlib import Path
 
 import torch
+import torch.distributed as dist
 from torch.nn import functional as F
+from torch.nn.parallel import DistributedDataParallel
 
 from .learning_data import write_json
 from .multilabel import OBJECTIVE, OutputPolicy
@@ -64,7 +66,7 @@ def validate_saved_head(path: Path, policy: OutputPolicy, hidden_size: int):
     return head_state
 
 
-def load_multilabel(manifest, renderer):
+def load_multilabel(manifest, renderer, *, inference=False):
     """Load the same audited QLoRA backbone with a separately persisted FP32 head."""
     config = manifest["recipe"]
     if config["training"].get("objective") != OBJECTIVE:
@@ -73,12 +75,30 @@ def load_multilabel(manifest, renderer):
     if (config["evaluation"].get("threshold") != policy.threshold or
             config["ontology_version"] != policy.ontology_version):
         raise ValueError("multilabel policy differs from the training recipe")
-    model, audit = load_language_qlora(manifest)
-    return MultilabelTrainer(model, renderer, config["training"], policy, audit=audit)
+    world_size = 1 if inference else config.get("execution", {}).get("gpu_count", 1)
+    model, audit = load_language_qlora(manifest, gpu_count=world_size)
+    return MultilabelTrainer(model, renderer, config["training"], policy, audit=audit, world_size=world_size)
+
+
+class _Classifier(torch.nn.Module):
+    """Keep the language adapters and the separate FP32 head in the same DDP graph."""
+
+    def __init__(self, backbone, head):
+        super().__init__()
+        self.backbone, self.head = backbone, head
+
+    def forward(self, **batch):
+        device = self.head.weight.device.type
+        # A single unpadded prompt ends at the pooling token. Bypass the causal
+        # LM wrapper so it never materializes vocabulary logits for every token.
+        with torch.autocast(device, dtype=torch.bfloat16, enabled=device == "cuda"):
+            outputs = self.backbone(**batch, use_cache=False, return_dict=True, output_hidden_states=False)
+        with torch.autocast(device, enabled=False):
+            return self.head(outputs.last_hidden_state[:, -1, :].float()).squeeze(0)
 
 
 class MultilabelTrainer:
-    def __init__(self, model, renderer, training, policy: OutputPolicy, *, head=None, audit=None):
+    def __init__(self, model, renderer, training, policy: OutputPolicy, *, head=None, audit=None, world_size=1):
         self.model, self.renderer, self.training, self.policy = model, renderer, training, policy
         self.device = next(model.parameters()).device
         self.backbone = model.get_base_model().model
@@ -102,21 +122,68 @@ class MultilabelTrainer:
                       "pooling": "last_prompt_token", "head_dtype": "float32"}
         self.parameters = [parameter for parameter in model.parameters() if parameter.requires_grad]
         self.parameters.extend(self.head.parameters())
+        self.world_size = world_size
+        self.classifier = _Classifier(self.backbone, self.head)
+        self.training_model = self.classifier
+        if world_size != 1:
+            if world_size != 4 or not dist.is_initialized() or dist.get_world_size() != world_size:
+                raise ValueError("multilabel DDP requires four ranks")
+            # Each process loads the same pinned, frozen NF4 base. DDP's default
+            # initial sync would also copy the quantized weights and their buffers.
+            # Only the freshly initialized adapters and head need a broadcast.
+            for parameter in self.parameters:
+                dist.broadcast(parameter.detach(), src=0)
+            self.training_model = DistributedDataParallel(self.classifier, init_sync=False, forward_sync_buffers=False,
+                device_ids=[self.device.index] if self.device.type == "cuda" else None)
+            self.audit.update(world_size=world_size, rank=dist.get_rank(), parallelism="ddp")
         self.optimizer = torch.optim.AdamW(self.parameters, lr=training["learning_rate"],
             betas=(training["beta1"], training["beta2"]), eps=training["eps"], weight_decay=training["weight_decay"])
 
     def logits(self, example):
-        # No completion or gold data reaches the model. Batch size is one with no
-        # padding, so the final prompt token sees the complete image and prompt.
         batch = {key: value.to(self.device) for key, value in
                  model_batch(example, self.renderer.image_processor, training=False).items()}
-        with torch.autocast(self.device.type, dtype=torch.bfloat16, enabled=self.device.type == "cuda"):
-            outputs = self.backbone(**batch, use_cache=False, return_dict=True, output_hidden_states=False)
-        features = outputs.last_hidden_state[:, -1, :]
-        # Do not call the causal-LM wrapper: it would materialize vocabulary logits
-        # for every image/prompt token. Only this small head computes label logits.
-        with torch.autocast(self.device.type, enabled=False):
-            return self.head(features.float()).squeeze(0)
+        # Evaluation shards can have different lengths and must never synchronize.
+        network = self.training_model if torch.is_grad_enabled() else self.classifier
+        return network(**batch)
+
+    def _cuda_rng(self):
+        if self.device.type != "cuda":
+            return []
+        if self.world_size == 1:
+            return torch.cuda.get_rng_state_all()
+        return [torch.cuda.get_rng_state(self.device)]
+
+    def _restore_cuda_rng(self, states):
+        if self.device.type == "cuda":
+            if self.world_size == 1:
+                torch.cuda.set_rng_state_all(states)
+            else:
+                torch.cuda.set_rng_state(states[0], self.device)
+
+    def _backward(self, example, targets, mask, supervised):
+        """Sum observed decisions globally, compensating for DDP's gradient average."""
+        # Forward can run its own collectives (e.g. rebuilding gradient buckets).
+        # Let the worker abort the group on input/forward errors. A loss reduction
+        # is safe only once every rank has returned from its DDP forward.
+        logits = self.logits(example)
+        failure = None
+        try:
+            local = masked_bce_with_logits(logits, targets, mask, reduction="sum") / supervised
+        except ValueError as error:
+            if self.world_size == 1:
+                raise
+            # Report invalid supervision to every rank before any enters backward.
+            failure = error
+            local = torch.full((), float("nan"), device=self.device)
+        loss = local.detach()
+        if self.world_size > 1:
+            loss = loss.clone()
+            dist.all_reduce(loss)
+            local = local * self.world_size
+        if not torch.isfinite(loss):
+            raise ValueError("nonfinite training loss or invalid supervision; optimizer step was not applied") from failure
+        local.backward()
+        return float(loss)
 
     def _supervision(self, example):
         if (len(example.label_targets) != len(self.policy.labels) or
@@ -142,7 +209,7 @@ class MultilabelTrainer:
             raise ValueError("preflight has no supervised label decisions")
         python_rng, torch_rng = random.getstate(), torch.get_rng_state()
         cuda = self.device.type == "cuda"
-        cuda_rng = torch.cuda.get_rng_state_all() if cuda else None
+        cuda_rng = self._cuda_rng()
         modes = [(module, module.training) for root in (self.model, self.head) for module in root.modules()]
         start = time.monotonic()
         try:
@@ -151,10 +218,8 @@ class MultilabelTrainer:
                 torch.cuda.reset_peak_memory_stats(self.device)
             self.model.train()
             self.head.train()
-            loss = masked_bce_with_logits(self.logits(example), targets, mask)
-            if not torch.isfinite(loss):
-                raise ValueError("nonfinite preflight loss")
-            loss.backward()
+            # Every rank probes the same longest example, with equal weight.
+            loss = self._backward(example, targets, mask, supervised * self.world_size)
             gradients = [parameter.grad for parameter in self.parameters if parameter.grad is not None]
             if not gradients or any(not torch.isfinite(gradient).all() for gradient in gradients):
                 raise ValueError("preflight needs finite training gradients")
@@ -163,7 +228,7 @@ class MultilabelTrainer:
                 torch.cuda.synchronize(self.device)
             return {"status": "passed", "prompt_tokens": example.prompt_tokens,
                     "image_tokens": example.image_tokens, "supervised_labels": supervised,
-                    "loss": float(loss.detach()), "grad_norm": float(norm),
+                    "loss": loss, "grad_norm": float(norm),
                     "gradient_tensors": len(gradients), "optimizer_steps": 0,
                     "seconds": time.monotonic() - start,
                     "peak_vram_gib": torch.cuda.max_memory_allocated(self.device) / 2**30 if cuda else 0.0,
@@ -174,32 +239,43 @@ class MultilabelTrainer:
                 module.training = training
             random.setstate(python_rng)
             torch.set_rng_state(torch_rng)
-            if cuda:
-                torch.cuda.set_rng_state_all(cuda_rng)
+            self._restore_cuda_rng(cuda_rng)
 
     def train_batch(self, examples):
         start = time.monotonic()
+        # Every replica sees the same complete, seeded global batch. The mask
+        # denominator counts real decisions only, regardless of the rank split.
         supervision = [self._supervision(example) for example in examples]
-        supervised = sum(int(mask.sum().item()) for _, mask in supervision)
+        supervised = sum(sum(example.label_mask) for example in examples)
         if not supervised:
             raise ValueError("training batch has no supervised label decisions")
         self.model.train()
         self.head.train()
         self.optimizer.zero_grad(set_to_none=True)
-        loss_value = 0.0
-        for example, (targets, mask) in zip(examples, supervision):
-            if not mask.any():
-                continue
-            scaled = masked_bce_with_logits(self.logits(example), targets, mask, reduction="sum") / supervised
-            if not torch.isfinite(scaled):
-                raise ValueError("nonfinite training loss; optimizer step was not applied")
-            scaled.backward()
-            loss_value += float(scaled.detach())
+        if self.world_size == 1:
+            loss_value = sum(self._backward(example, targets, mask, supervised)
+                for example, (targets, mask) in zip(examples, supervision) if any(example.label_mask))
+        else:
+            if len(examples) > self.world_size:
+                raise ValueError("multilabel DDP accepts at most one image per rank")
+            rank = dist.get_rank()
+            # In a partial last batch, idle ranks still join every DDP reduction.
+            # An empty mask connects a zero loss to the graph without duplicating gold.
+            index = rank if rank < len(examples) else 0
+            targets, mask = supervision[index]
+            if rank >= len(examples):
+                mask = torch.zeros_like(mask)
+            loss_value = self._backward(examples[index], targets, mask, supervised)
         norm = torch.nn.utils.clip_grad_norm_(self.parameters, self.training["max_grad_norm"], error_if_nonfinite=True)
         self.optimizer.step()
-        return {"loss": loss_value, "grad_norm": float(norm), "seconds": time.monotonic() - start,
-                "supervised_labels": supervised,
-                "peak_vram_gib": torch.cuda.max_memory_allocated() / 2**30 if self.device.type == "cuda" else 0.0}
+        seconds = time.monotonic() - start
+        allocated = torch.cuda.max_memory_allocated() / 2**30 if self.device.type == "cuda" else 0.0
+        if self.world_size > 1:
+            maxima = torch.tensor([seconds, allocated], device=self.device, dtype=torch.float64)
+            dist.all_reduce(maxima, op=dist.ReduceOp.MAX)
+            seconds, allocated = maxima.tolist()
+        return {"loss": loss_value, "grad_norm": float(norm), "seconds": seconds,
+                "supervised_labels": supervised, "peak_vram_gib": allocated}
 
     def predict(self, example, evaluation, schema):
         if evaluation.get("threshold", self.policy.threshold) != self.policy.threshold:
@@ -239,7 +315,7 @@ class MultilabelTrainer:
     def save(self, directory):
         self.save_adapter(directory / "adapter")
         torch.save({"optimizer": self.optimizer.state_dict(), "torch_rng": torch.get_rng_state(),
-                    "cuda_rng": torch.cuda.get_rng_state_all() if self.device.type == "cuda" else [],
+                    "cuda_rng": self._cuda_rng(),
                     "python_rng": random.getstate()}, directory / "optimizer.pt")
         write_json(directory / "trainable-audit.json", self.audit)
 
@@ -249,5 +325,4 @@ class MultilabelTrainer:
         self.optimizer.load_state_dict(state["optimizer"])
         torch.set_rng_state(state["torch_rng"])
         random.setstate(state["python_rng"])
-        if self.device.type == "cuda":
-            torch.cuda.set_rng_state_all(state["cuda_rng"])
+        self._restore_cuda_rng(state["cuda_rng"])

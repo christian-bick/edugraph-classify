@@ -16,8 +16,8 @@ def test_launch_journal_replay_guard_and_price_guard(prepared,tmp_path):
     client=Mock()
     client.list.return_value=[]
     client.create.return_value={'id':'pod1','name':prepared.config['run_id'],'costPerHr':0.33,'env':{'key':'private'}}
-    client.get.return_value={**client.create.return_value,'costPerHr':'0.53','machine':{'secureCloud':True}}
-    request={'name':prepared.config['run_id']}
+    client.get.return_value={**client.create.return_value,'gpuCount':1,'costPerHr':'0.53','machine':{'secureCloud':True}}
+    request={'name':prepared.config['run_id'],'gpuCount':1}
     result=runpod_cli.launch_pod(prepared.manifest,request,prepared.run,client)
     assert result['status']=='created' and 'env' not in result['pod']
     with pytest.raises(FileExistsError): runpod_cli.launch_pod(prepared.manifest,request,prepared.run,client)
@@ -60,7 +60,7 @@ def test_cli_preparation_staging_render_launch_status_stop(prepared,tmp_path,mon
     assert 'EDUGRAPH_RESUME_URI' in runpod_cli.run_runpod_command(render,'a'*40)[1]['request']['env']
     provider=Mock(); provider.list.return_value=[]
     provider.create.return_value={'id':'pod1','name':prepared.config['run_id'],'costPerHr':0.33}
-    provider.get.return_value={**provider.create.return_value,'machine':{'secureCloud':True}}
+    provider.get.return_value={**provider.create.return_value,'gpuCount':1,'machine':{'secureCloud':True}}
     monkeypatch.setattr(runpod_cli,'RunpodClient',lambda key:provider)
     monkeypatch.setenv('RUNPOD_API_KEY','not-a-real-key')
     launch=parser.parse_args(['runpod','launch','--manifest',str(prepared.path),'--image',image,'--confirm-run-id',prepared.config['run_id']])
@@ -95,7 +95,7 @@ def test_resume_is_checked_before_paid_creation(prepared,tmp_path,monkeypatch):
     client=Mock()
     client.list.return_value=[{'name':prepared.config['run_id'],'desiredStatus':'EXITED'}]
     client.create.return_value={'id':'newpod','costPerHr':0.33}
-    client.get.return_value={**client.create.return_value,'machine':{'secureCloud':True}}
+    client.get.return_value={**client.create.return_value,'gpuCount':1,'machine':{'secureCloud':True}}
     monkeypatch.setattr(runpod_cli,'RunpodClient',lambda key:client)
     args=parser.parse_args(['runpod','launch','--manifest',str(prepared.path),'--confirm-run-id',prepared.config['run_id'],
         '--image','ghcr.io/owner/trainer@sha256:'+'b'*64,'--resume-reference',str(reference),'--attempt','recover-1'])
@@ -142,7 +142,7 @@ def worker(prepared,tmp_path,monkeypatch):
     monkeypatch.delenv('EDUGRAPH_RESUME_URI',raising=False)
     monkeypatch.setattr(runpod_worker,'file_sha256',lambda p:prepared.manifest['uv_lock_sha256'])
     monkeypatch.setattr(runpod_worker.signal,'signal',Mock())
-    client=Mock(); client.get.return_value={'costPerHr':'0.53','machine':{'secureCloud':True}}
+    client=Mock(); client.get.return_value={'gpuCount':1,'costPerHr':'0.53','machine':{'secureCloud':True}}
     timer=Mock()
     execute=Mock(return_value={'status':'completed','model':ref})
     kwargs=dict(store_factory=lambda:store,client_factory=lambda key:client,
@@ -162,7 +162,7 @@ def test_worker_stops_after_failure_or_pause_and_terminates_after_durable_succes
     assert worker.execute.call_args.kwargs['stop_requested']()
 
 
-@pytest.mark.parametrize('failure', ['wandb','commit','identity','lock','price','cloud','training','paused'])
+@pytest.mark.parametrize('failure', ['wandb','commit','identity','lock','price','cloud','count','training','paused'])
 def test_worker_failure_guards(worker,monkeypatch,failure):
     if failure=='wandb':monkeypatch.delenv('WANDB_API_KEY')
     if failure=='commit':monkeypatch.setenv('EDUGRAPH_CODE_COMMIT','wrong')
@@ -170,6 +170,7 @@ def test_worker_failure_guards(worker,monkeypatch,failure):
     if failure=='lock':monkeypatch.setattr(runpod_worker,'file_sha256',lambda p:'wrong')
     if failure=='price':worker.client.get.return_value['costPerHr']=5
     if failure=='cloud':worker.client.get.return_value['machine']['secureCloud']=False
+    if failure=='count':worker.client.get.return_value['gpuCount']=4
     if failure=='training':worker.execute.side_effect=ValueError('failed')
     if failure=='paused':worker.execute.return_value={'status':'paused'}
     if failure=='paused':runpod_worker.run_worker(worker.root,**worker.kwargs)
@@ -210,7 +211,7 @@ def test_launch_refuses_unverified_secure_allocation(prepared,machine):
     client.create.return_value={'id':'pod1'}
     client.get.return_value={'id':'pod1','costPerHr':'0.49','machine':machine}
     with pytest.raises(ValueError,match='Secure Cloud'):
-        runpod_cli.launch_pod(prepared.manifest,{'name':prepared.config['run_id']},prepared.run,client)
+        runpod_cli.launch_pod(prepared.manifest,{'name':prepared.config['run_id'],'gpuCount':1},prepared.run,client)
     client.stop.assert_called_once_with('pod1')
     assert json.loads((prepared.run/'pod-launch.json').read_text())['status']=='stopped_allocation_guard'
 
@@ -221,7 +222,7 @@ def test_launch_stops_if_allocation_cannot_be_read(prepared):
     client.create.return_value={'id':'pod1'}
     client.get.side_effect=RuntimeError('provider unavailable')
     with pytest.raises(RuntimeError):
-        runpod_cli.launch_pod(prepared.manifest,{'name':prepared.config['run_id']},prepared.run,client)
+        runpod_cli.launch_pod(prepared.manifest,{'name':prepared.config['run_id'],'gpuCount':1},prepared.run,client)
     client.stop.assert_called_once_with('pod1')
 
 

@@ -1,4 +1,4 @@
-"""Single-device QLoRA mechanics, independent of the compute provider."""
+"""One QLoRA replica per device, independent of the compute provider."""
 from __future__ import annotations
 
 import io
@@ -7,10 +7,12 @@ import time
 from pathlib import Path
 
 import torch
+import torch.distributed as dist
 from PIL import Image
 
 from .constrained_generation import json_constraint, tokenizer_constraints
 from .learning_data import write_json
+from .multilabel import uses_multilabel
 from .qwen_training_policy import LANGUAGE_PREFIX, assess_language_targets
 
 
@@ -45,25 +47,44 @@ def trainable_audit(model):
             "parameter_names": sorted(name for name, _ in trainable)}
 
 
-def load_language_qlora(manifest):  # pragma: no cover - actual CUDA/bitsandbytes integration
+def _replica_device(config, gpu_count):
+    """A single host maps each process rank directly to one visible GPU."""
+    if gpu_count == 4:
+        if not (uses_multilabel(config) and dist.is_initialized() and dist.get_world_size() == gpu_count):
+            raise ValueError("four-GPU multilabel training requires an initialized four-rank group")
+        device = dist.get_rank()
+    elif gpu_count == 1:
+        device = 0
+    else:
+        raise ValueError("unsupported QLoRA replica count")
+    if not torch.cuda.is_available() or torch.cuda.device_count() != gpu_count:
+        raise ValueError("visible CUDA GPU count differs from the requested replica count")
+    torch.cuda.set_device(device)
+    if not torch.cuda.is_bf16_supported():
+        raise ValueError("each CUDA GPU must support BF16")
+    gpu = torch.cuda.get_device_properties(device)
+    if gpu_count == 4 and gpu.name != "NVIDIA A40":
+        raise ValueError("each distributed training GPU must be an NVIDIA A40")
+    if gpu.total_memory / 2**30 < config["execution"]["minimum_vram_gib"] - 1:
+        raise ValueError("GPU has less memory than the approved recipe")
+    return device, gpu
+
+
+def load_language_qlora(manifest, *, gpu_count=1):  # pragma: no cover - actual CUDA/bitsandbytes integration
     from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
     from transformers import AutoModelForImageTextToText, BitsAndBytesConfig
 
     config = manifest["recipe"]
-    if not torch.cuda.is_available() or torch.cuda.device_count() != 1 or not torch.cuda.is_bf16_supported():
-        raise ValueError("one CUDA GPU with BF16 support is required")
-    gpu = torch.cuda.get_device_properties(0)
-    if gpu.total_memory / 2**30 < config["execution"]["minimum_vram_gib"] - 1:
-        raise ValueError("GPU has less memory than the approved recipe")
+    device, gpu = _replica_device(config, gpu_count)
     seed = config["training"]["seed"]
     random.seed(seed)
-    torch.manual_seed(seed)
-    torch.cuda.manual_seed_all(seed)
+    torch.random.default_generator.manual_seed(seed)
+    torch.cuda.manual_seed(seed)
     model = AutoModelForImageTextToText.from_pretrained(config["model"]["hf_repository"],
         revision=config["model"]["hf_revision"], trust_remote_code=False, token=False,
         quantization_config=BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
             bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=torch.bfloat16),
-        dtype=torch.bfloat16, device_map={"": 0}, attn_implementation="sdpa")
+        dtype=torch.bfloat16, device_map={"": device}, attn_implementation="sdpa")
     targets = config["training"]["expected_target_modules"]
     linear = [name for name, layer in model.named_modules() if isinstance(layer, torch.nn.Linear)]
     if assess_language_targets(linear, targets) != manifest["language_target_audit"]:

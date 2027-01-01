@@ -4,14 +4,17 @@ from __future__ import annotations
 import re
 import hashlib
 import json
+import math
 from pathlib import Path
 
 from .learning_data import RUNTIME_PACKAGES, load_recipe
+from .label_lenses import supervision_pins
 from .gcs_artifacts import split_gcs_uri
 from .multilabel import uses_multilabel, validate_supervision
 
 SHA256 = re.compile(r"[0-9a-f]{64}")
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}")
+RUNPOD_FIELDS = frozenset({"execution", "tracking", "artifacts"})
 
 
 def require_keys(value: dict, keys: set[str], section: str) -> None:
@@ -27,10 +30,17 @@ def validate_runpod_recipe(config: dict) -> dict:
     require_keys(execution, {"cloud_type", "gpu_type", "gpu_count", "minimum_vram_gib", "minimum_ram_gib",
                             "minimum_vcpus", "container_disk_gb", "volume_gb", "max_hours",
                             "max_compute_hour_usd", "checkpoint_steps", "completion_action"}, "execution")
-    if execution["cloud_type"] != "SECURE" or execution["gpu_count"] != 1:
-        raise ValueError("this recipe requires a single Secure GPU")
-    if not re.fullmatch(r"[A-Za-z0-9 ._-]{1,80}", execution["gpu_type"]):
+    count = execution["gpu_count"]
+    if execution["cloud_type"] != "SECURE" or type(count) is not int or count not in (1, 4):
+        raise ValueError("training requires one or four GPUs on a Secure Pod")
+    if not isinstance(execution["gpu_type"], str) or not re.fullmatch(r"[A-Za-z0-9 ._-]{1,80}", execution["gpu_type"]):
         raise ValueError("invalid GPU type")
+    training = config["training"]
+    if count == 4 and (execution["gpu_type"] != "NVIDIA A40" or not uses_multilabel(config)
+                       or type(training.get("batch_size")) is not int or training["batch_size"] != 4):
+        raise ValueError("four-GPU training requires NVIDIA A40, masked multilabel and a global batch of four")
+    if count == 4:
+        supervision_pins(config["dataset"])
     for field in ("minimum_vram_gib", "minimum_ram_gib", "minimum_vcpus", "container_disk_gb", "volume_gb", "checkpoint_steps"):
         if type(execution[field]) is not int or execution[field] <= 0:
             raise ValueError(f"execution.{field} must be a positive integer")
@@ -42,7 +52,6 @@ def validate_runpod_recipe(config: dict) -> dict:
     output_mode = "multilabel" if uses_multilabel(config) else "json_schema"
     if config["evaluation"].get("output_mode") != output_mode or config["evaluation"].get("every_epoch") is not True:
         raise ValueError("self-hosted training requires constrained generation every epoch")
-    training = config["training"]
     if not training.get("expected_target_modules") or training.get("train_unembed") is not False:
         raise ValueError("explicit language-only LoRA targets and frozen output head are required")
     if training.get("train_attn") is not True or training.get("train_mlp") is not True:
@@ -52,7 +61,7 @@ def validate_runpod_recipe(config: dict) -> dict:
             raise ValueError(f"invalid training.{field}")
     if training.get("eps", 0) <= 0 or training.get("weight_decay", -1) < 0:
         raise ValueError("invalid AdamW policy")
-    if any(training.get(k) != v for k, v in {
+    if type(training.get("micro_batch_size")) is not int or any(training.get(k) != v for k, v in {
         "method": "nf4_qlora_bf16", "micro_batch_size": 1, "gradient_checkpointing": True,
         "lora_dropout": 0.0, "max_grad_norm": 1.0, "lr_schedule": "constant"}.items()):
         raise ValueError("unsupported QLoRA policy; update the executor before changing these settings")
@@ -67,17 +76,24 @@ def validate_runpod_recipe(config: dict) -> dict:
     _, prefix = split_gcs_uri(artifacts["root_uri"])
     if ".." in prefix.split("/") or not NAME.fullmatch(artifacts["credentials_secret"]):
         raise ValueError("invalid artifact prefix or credentials secret name")
-    require_keys(config["pricing"], {"compute_hour_usd", "disk_hour_usd", "estimated_hours"}, "pricing")
-    if config["pricing"]["estimated_hours"] > execution["max_hours"]:
+    pricing = config["pricing"]
+    require_keys(pricing, {"compute_hour_usd", "disk_hour_usd", "estimated_hours"}, "pricing")
+    for value in (*pricing.values(), config["estimated_cost_limit_usd"]):
+        if type(value) not in (float, int) or not math.isfinite(value) or value <= 0:
+            raise ValueError("Pod pricing and cost limit must be positive finite numbers")
+    # Both hourly compute fields describe the whole Pod, including all its GPUs.
+    if pricing["compute_hour_usd"] > execution["max_compute_hour_usd"]:
+        raise ValueError("estimated Pod compute rate exceeds the approved ceiling")
+    if pricing["estimated_hours"] > execution["max_hours"]:
         raise ValueError("estimated runtime exceeds the maximum runtime")
-    estimate = config["pricing"]["estimated_hours"] * (config["pricing"]["compute_hour_usd"] + config["pricing"]["disk_hour_usd"])
+    estimate = pricing["estimated_hours"] * (pricing["compute_hour_usd"] + pricing["disk_hour_usd"])
     if estimate > config["estimated_cost_limit_usd"]:
         raise ValueError("estimated cost exceeds the recipe limit")
     return config
 
 
 def load_runpod_recipe(path: Path) -> dict:
-    return validate_runpod_recipe(load_recipe(path, extra_fields=frozenset({"execution", "tracking", "artifacts"})))
+    return validate_runpod_recipe(load_recipe(path, extra_fields=RUNPOD_FIELDS))
 
 
 def secret_reference(name: str) -> str:
@@ -118,7 +134,7 @@ def pod_request(manifest: dict, image: str, staged: dict, *, resume: dict | None
     if resume is not None and resume.get("run_id") == config["run_id"] and not attempt:
         raise ValueError("recovering the same run requires a fresh --attempt name")
     return {"name": config["run_id"] + ("--" + attempt if attempt else ""), "cloudType": execution["cloud_type"], "computeType": "GPU",
-            "gpuCount": 1, "gpuTypeIds": [execution["gpu_type"]], "gpuTypePriority": "availability",
+            "gpuCount": execution["gpu_count"], "gpuTypeIds": [execution["gpu_type"]], "gpuTypePriority": "availability",
             "minRAMPerGPU": execution["minimum_ram_gib"], "minVCPUPerGPU": execution["minimum_vcpus"],
             "containerDiskInGb": execution["container_disk_gb"], "volumeInGb": execution["volume_gb"],
             "volumeMountPath": "/workspace", "imageName": image, "interruptible": False,

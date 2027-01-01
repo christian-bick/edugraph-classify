@@ -17,15 +17,8 @@ from edugraph_classify import self_hosted_run as run
 from edugraph_classify import training_tracking as tracking
 from edugraph_classify.learning_data import prepare_learning, write_json
 from edugraph_classify.providers.runpod import RunpodClient, RunpodPodClient, RunpodError, public_status
-from test_learning import GOLD, RECIPE, ROOT, png, renderer_factory
+from test_learning import GOLD, ROOT, generative_recipe as recipe, png, renderer_factory
 from test_gcs_artifacts import FakeClient
-
-
-def recipe():
-    config = runpod_config.load_runpod_recipe(RECIPE)
-    config["ontology_version"] = "0.40.0"
-    config["dataset"]["source_ontology_version"] = "0.40.0"
-    return config
 
 
 def test_default_config_checks_full_k12_reference_locally(monkeypatch, capsys):
@@ -211,6 +204,8 @@ def test_smoke_omits_final_assessment_and_uses_sparse_checkpoints(prepared,tmp_p
     manifest=deepcopy(prepared.manifest)
     manifest['recipe']['execution']['checkpoint_steps']=50
     manifest['recipe']['training']['epochs']=1
+    manifest['recipe']['selection']['final_validation']=0
+    manifest['cohort_counts']['final_validation']=0
     examples=json.loads((prepared.run/'examples.json').read_text())
     examples=[row for row in examples if row['split']!='final_validation']
     write_json(prepared.run/'examples.json',examples)

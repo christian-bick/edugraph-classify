@@ -41,6 +41,8 @@ def _check_data_change(parent, child, old_rows, new_rows):
     controlled = ("model", "ontology_version", "selection", "evaluation", "prompt_path", "schema_path")
     if any(old[key] != new[key] for key in controlled):
         raise ValueError("model, ontology, cohort or evaluation settings changed")
+    if old["execution"]["gpu_count"] != new["execution"]["gpu_count"]:
+        raise ValueError("a matched fork must preserve the training GPU count")
     if (_except(old["training"], {"epochs"}) != _except(new["training"], {"epochs"}) or
             new["training"]["epochs"] != old["training"]["epochs"] + 1):
         raise ValueError("a matched fork changes the training ceiling by exactly one epoch")
@@ -53,7 +55,8 @@ def _check_data_change(parent, child, old_rows, new_rows):
             raise ValueError("a matched fork needs consistent manifests and selection-only data")
     def controls(manifest):
         variable = {"examples.json", "train-metadata.jsonl", "validation-metadata.jsonl", "recipe.json",
-                    "multilabel.json", "lens-supervision.json", manifest["recipe"]["dataset"]["lens_catalog"]["path"]}
+                    "multilabel.json", "lens-supervision.json", "lens-audit.json", "lens-reference.json",
+                    manifest["recipe"]["dataset"]["lens_catalog"]["path"]}
         return {name: digest for name, digest in manifest["files_sha256"].items()
                 if name not in variable and not name.startswith("images/")}
     if controls(parent) != controls(child):
@@ -114,8 +117,11 @@ def fork_checkpoint(parent_archive: Path, parent_sha256: str, parent_inputs: Pat
         # Current weights share the optimizer's update boundary. A separately
         # selected best-adapter may come from an earlier epoch.
         preserved = {}
-        for name in ("adapter/adapter_config.json", "adapter/adapter_model.safetensors",
-                     "adapter/classifier_head.safetensors", "optimizer.pt"):
+        files = ["adapter/adapter_config.json", "adapter/adapter_model.safetensors",
+                 "adapter/classifier_head.safetensors", "optimizer.pt"]
+        if parent["recipe"]["execution"]["gpu_count"] > 1:
+            files.append("rank-rng.pt")
+        for name in files:
             shutil.copyfile(source / name, target / name)
             preserved[name] = file_sha256(target / name)
         shutil.copyfile(child_inputs / "multilabel.json", target / "adapter/multilabel.json")

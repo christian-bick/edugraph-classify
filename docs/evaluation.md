@@ -36,6 +36,62 @@ Epoch metrics and `multilabel diagnose` include `lens_diagnostics` overall and p
 
 For follow-up studies, derive per-label support and label-cardinality slices from the saved rows. Include positive controls as well as regressions. Report latency with its measurement boundary, batch size or concurrency, hardware and runtime. The evaluator records median and p95 latency and token totals. Use the run receipt for measured cost and distinguish it from a budget estimate. [Inference measurements](runpod-inference-benchmark.md) · [Cost records](training-costs.md)
 
+## Interactive run report
+
+Open `reports/run-report.html` from the extracted training export in a browser. The file contains its charts and the data for filtering. It runs offline. Opening an original image follows a separate link to the pinned public dataset. The report contains example IDs and labels. Keep the saved metrics and raw predictions for replay.
+
+1. **Overview** opens at the selected checkpoint. Switch epochs to compare exact set match and F1. Deltas and recovered or regressed images refer to the preceding saved training epoch on the same IDs. The baseline provides context. A reserved final cohort has its own view and never enters the selection curve.
+2. **Lenses** ranks families by missed labels plus false positives. The [rule audit](#lens-rule-audit) separates unscored predictions for review. A dash means no denominator. Select a lens to trace labels, images, epoch trends and the original scored views.
+3. **Labels** shows training counts, gold support, predictions, missing labels, extras and unassessed predictions. The assessed share is the fraction of all predictions for a label that entered precision. Filter by dimension, frequency or family. Precision and recall show a dash when undefined.
+4. **Examples** distinguishes exact matches, errors and changes across checkpoints. Open an image row for its gold labels, extra and ignored predictions, validity findings and previous errors. CSV export includes all filtered rows across pages.
+
+Use **Run details** for model, dataset, runtime and evaluation input identities. The cost shown is the preparation estimate. Use the billing receipt to report actual spend. Interpret counts as images unless the dataset supplies a supported independent task identity.
+
+To rebuild locally, point the [report command](commands.md#runpod-training) at the preparation and the directory containing `epoch-*-metrics.json`. Choose a new output file outside the preparation.
+
+```powershell
+$runId = 'edugraph-20261213-qwen38-27b-ccss-k12-epoch4-v1'
+uv run --no-sync edugraph-classify runpod report --prepared-directory "runs/$runId" --reports-directory "reports/$runId/verified/reports" --output "reports/$runId/run-report.html"
+```
+
+The command checks example IDs, assessed counts, pinned catalog membership and masks. It checks an adjacent archived manifest, result and report hash receipt when present. Without a result file it selects the best available epoch using EVAL-2 and favors the earlier epoch on an exact tie. Historical schema 1 reports use saved gold-active masks. They cannot establish active-empty performance. The report summarizes saved assessments and never regenerates model outputs. For probability replay or promotion evidence follow EVAL-3.
+
+### Lens rule audit
+
+Under EVAL-4 the audit counts each canonical scope label once per image. The public supervision file supplies active lens IDs. To inspect inactive predictions, run the dataset's dependency evaluator on the original resolved Areas and annotations with only the Area eligibility gate lifted. Preserve exemptions and all other conditions. A prediction never triggers a requirement. The audit leaves the saved scores, checkpoint selection and loss unchanged.
+
+| Report column | Interpretation |
+| --- | --- |
+| Found | Recall over required labels. A wrong label in an annotated family can cause both a miss and an extra. |
+| False positives | All extra labels in scored families. The summary distinguishes predictions on images that exclude the family from extra labels in annotated families. |
+| Predicted despite exclusion | Fraction of images ruling out the family where the model emitted at least one member. Each emitted label counts separately in false positives. |
+| Unscored | All predictions in inactive families. The following two counts partition this total. |
+| Explained by rules | A positive dependency rule would require a member of this family without the domain gate. Exclude these predictions from warnings. The rule cannot establish the exact member. |
+| Review | No such requirement fired. Use high volumes or high hit rates to identify possible overprediction. Exemptions and incomplete annotation can leave legitimate predictions in this group. |
+
+For each lens the outside hit rate divides images emitting any member by all inactive images without a requirement. The empty hit rate uses all active-empty images. Check the denominators and compare epochs. Select a lens to see its labels, rule IDs and underlying examples. The CSV follows the displayed table. **Run details** includes the release and policy hashes.
+
+The public companion omits the rule triggers and original resolved Areas. Generate the supplemental index with Node 24 and a trusted checkout of the exact dataset release commit, including its installed dependencies, built `out/dataset` and matching `out/.shared-evidence`. Run from the classifier root.
+
+```powershell
+node scripts/export-lens-audit.mjs $datasetReleaseCheckout data/lens-audit
+```
+
+The exporter verifies the source, evidence, catalog, masks, annotations and validation image digests. It writes `data/lens-audit/<supervision-sha256>.json`. Preparation checks the dataset pins and includes only selected validation rows in the hashed `lens-audit.json`. The worker renders the audit offline. Without matching evidence the report shows the audit as unavailable. Never treat missing evidence as zero requirements.
+
+For an existing preparation pass the exported file as `--lens-audit` to the [report command](commands.md#runpod-training). Schema 2 requires exact release pins, image identities, views, active IDs and gold, including reserved validation if present. For schema 1 the separate retrospective audit pairs only unique identical PNG hashes and views in both validation splits. The audit uses the target release's family membership, gold and masks, displays the matched count and marks revised annotations. It excludes unmatched images and never substitutes training records. Interpret it as a diagnostic on overlapping images. It cannot isolate a change in supervision from changes in gold or ontology.
+
+### Comparing a training run with the K–12 checkpoint
+
+Before preparing a full validation run, freeze the selected native K–12 checkpoint's aggregate counts using the exported audit file. Set `$audit` to the file path printed by the exporter.
+
+```powershell
+$old = 'edugraph-20261213-qwen38-27b-ccss-k12-epoch4-v1'
+uv run --no-sync python -m edugraph_classify.report_comparison "runs/$old" "reports/$old/verified/reports" $audit
+```
+
+The command verifies the old report receipt and writes `data/lens-reference/<supervision-sha256>.json` with aggregate counts and hashes of the shared validation views. Preparation includes that file as a hashed report input. Each new validation epoch compares both models using identical target annotations, masks and rules. The summary and the change column use only matched images. The main table and checkpoint selection use the full new validation split. The comparison excludes reserved final images and measures no serving quantization effects.
+
 ## Audit
 
 - **EVAL-1**. Identify the measured split and its role in checkpoint selection. Verify coverage of that split and identify any separately reserved assessment.

@@ -14,7 +14,9 @@ The intended image visibility is **public**, matching the user's repository and 
 
 The image packages the Runpod worker, single-pass multilabel head and constrained text-generation path. Its offline import check covers training and prediction for the head. The December 5 run binds the verified image digest to its trainer commit. Use an image built from the commit recorded in each new preparation. [December checkpoint](history/artifacts/2026-12-05-lens-aware-checkpoint.md) · [Dockerfile](../containers/runpod-trainer/Dockerfile)
 
-The Docker context includes only `pyproject.toml`, `uv.lock`, `README.md`, `LICENSE`, `src/`, and the Dockerfile. Datasets, model weights, checkpoints, local environment files, and Git credentials are excluded. The build installs from the frozen lockfile, imports the training stack without network access, verifies the CUDA 12.6 build of PyTorch, and checks the trainer CLI. These are CPU checks; they do not establish successful GPU training.
+The Docker context includes only `pyproject.toml`, `uv.lock`, `README.md`, `LICENSE`, `src/`, and the Dockerfile. Datasets, model weights, checkpoints, local environment files, and Git credentials are excluded. The build installs from the frozen lockfile, imports the training stack without network access, verifies the CUDA 12.6 build of PyTorch with NCCL and Gloo support, and checks the trainer CLI. These CPU checks leave GPU fit and communication performance unverified.
+
+The same entrypoint coordinates [four-A40 training](runpod-training.md#four-a40-training). Start it once per Pod. It starts one local process per GPU with a fresh file rendezvous, NCCL for gradients and Gloo over loopback for control and evaluation. All four processes share the prepared input, model cache and local checkpoint directory.
 
 The project is licensed under Apache 2.0. The image includes `LICENSE`, and the publishing workflow records `org.opencontainers.image.licenses=Apache-2.0`. Bundled dependencies and the CUDA base image retain their respective licenses.
 

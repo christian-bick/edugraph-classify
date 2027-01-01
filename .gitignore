@@ -23,6 +23,7 @@ build/
 /runs/
 /reports/
 /temp/
+/debug.log
 
 # IDE and operating system
 /.claude/*

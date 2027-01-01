@@ -7,7 +7,9 @@ Run commands from the repository root with the locked environment installed. Pre
 | Command | Options | Effect |
 | --- | --- | --- |
 | `runpod check-config` | [`--config`] | Validate local recipe settings and report whether per-image supervision is pinned. Historical multilabel recipes without these pins cannot be prepared. Defaults to the [K–12 full-split recipe](../experiments/edugraph-20261211-qwen38-27b-ccss-k12-epoch2-v1.json). |
-| `runpod prepare` | `--config` [`--runs-root`] | Download pinned public processor and dataset inputs, convert them locally, and write the manifest under the run ID. |
+| `runpod pin-dataset` | `--template` `--output` | Resolve the named public EduGraph tag and verify the release manifest, catalog, supervision and both metadata files. Write a new local recipe only after validation. Downloads no images or weights. |
+| `runpod prepare` | `--config` [`--runs-root`] | Download pinned public processor and dataset inputs, convert them locally, and write the manifest under the run ID. Include selected validation rows from matching local [rule evidence](evaluation.md#lens-rule-audit) when available. |
+| `runpod report` | `--prepared-directory` `--reports-directory` `--output` [`--lens-audit`] | Build a new [offline HTML report](evaluation.md#interactive-run-report) from the matching preparation and saved training metrics. Optionally supply a local rule audit JSON file. Requires no provider credentials, weights or live services. |
 | `runpod stage` | `--manifest` `--confirm-run-id` [`--env-file`] | Upload the verified prepared bundle to GCS and save its reference to `staged.json`. |
 | `runpod render` | `--manifest` `--image` [`--env-file`] [`--resume-reference`] [`--attempt`] | Read the staged reference and write a local `pod-request.json` for review. |
 | `runpod launch` | `--manifest` `--image` `--confirm-run-id` [`--env-file`] [`--resume-reference`] [`--attempt`] | Create a paid Secure Pod and record the request and allocation. |

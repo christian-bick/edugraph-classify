@@ -8,7 +8,8 @@ import pytest
 import torch
 
 from edugraph_classify.constrained_generation import json_constraint, tokenizer_constraints
-from edugraph_classify.self_hosted_training import TorchTrainer, model_batch, trainable_audit
+from edugraph_classify.multilabel import OBJECTIVE
+from edugraph_classify.self_hosted_training import TorchTrainer, _replica_device, model_batch, trainable_audit
 from edugraph_classify.qwen_rendering import VisionExample
 from test_learning import png
 from test_runpod import recipe
@@ -35,6 +36,43 @@ class Pixels:
 
 def example(completion=(4,5)):
     return VisionExample((1,2),(3,),completion,png(),8,99)
+
+
+def test_replica_checks_the_local_rank_and_its_device_limits(monkeypatch):
+    config = {"training": {"objective": OBJECTIVE}, "execution": {"minimum_vram_gib": 45}}
+    gpu = NS(name="NVIDIA A40", total_memory=46 * 2**30)
+    select, inspect = Mock(), Mock(return_value=gpu)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "device_count", lambda: 4)
+    monkeypatch.setattr(torch.cuda, "is_bf16_supported", lambda: True)
+    monkeypatch.setattr(torch.cuda, "set_device", select)
+    monkeypatch.setattr(torch.cuda, "get_device_properties", inspect)
+    monkeypatch.setattr(torch.distributed, "is_initialized", lambda: True)
+    monkeypatch.setattr(torch.distributed, "get_world_size", lambda: 4)
+    monkeypatch.setattr(torch.distributed, "get_rank", lambda: 3)
+    assert _replica_device(config, 4) == (3, gpu)
+    select.assert_called_once_with(3)
+    inspect.assert_called_once_with(3)
+    with pytest.raises(ValueError, match="visible CUDA"):
+        _replica_device(config, 1)
+    with pytest.raises(ValueError, match="replica count"):
+        _replica_device(config, 2)
+    with pytest.raises(ValueError, match="four-rank group"):
+        _replica_device({"training": {}}, 4)
+    gpu.name = "NVIDIA L40S"
+    with pytest.raises(ValueError, match="NVIDIA A40"):
+        _replica_device(config, 4)
+    monkeypatch.setattr(torch.distributed, "get_world_size", lambda: 3)
+    with pytest.raises(ValueError, match="four-rank group"):
+        _replica_device(config, 4)
+    monkeypatch.setattr(torch.cuda, "device_count", lambda: 1)
+    assert _replica_device(config, 1) == (0, gpu)
+    gpu.total_memory = 32 * 2**30
+    with pytest.raises(ValueError, match="less memory"):
+        _replica_device(config, 1)
+    monkeypatch.setattr(torch.cuda, "is_bf16_supported", lambda: False)
+    with pytest.raises(ValueError, match="BF16"):
+        _replica_device(config, 1)
 
 
 def test_masks_image_span_and_multimodal_rope_types():

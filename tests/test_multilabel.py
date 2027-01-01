@@ -10,13 +10,13 @@ from edugraph_classify.contracts import LabelSet
 from edugraph_classify.label_lenses import LensCatalog
 from edugraph_classify.multilabel import OBJECTIVE, OutputPolicy, require_generative, uses_multilabel
 from edugraph_classify.ontology import OntologyCatalog
-from test_learning import K12_RECIPE
+from test_learning import recipe
 from test_label_lenses import schema_two_catalog
 
 
 @pytest.fixture(scope="module")
 def semantics():
-    config = json.loads(K12_RECIPE.read_bytes())
+    config = recipe()
     ontology = OntologyCatalog.load(config["ontology_version"])
     lenses = LensCatalog.from_bytes(schema_two_catalog(config["dataset"]), ontology, config["dataset"])
     return ontology, lenses

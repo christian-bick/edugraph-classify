@@ -4,16 +4,19 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+import time
 from pathlib import Path
 
 import httpx
 
 from .checkpoint_storage import GcsBundles, pack_files, unpack_verified
 from .configuration import load_local_environment
+from .dataset_release import pin_dataset
 from .label_lenses import supervision_pins
-from .learning_data import prepare_learning, verify_prepared, write_json
-from .providers.runpod import RunpodClient, public_status, require_secure, checked_hourly_rate
-from .runpod_config import RUNTIME_PACKAGES, load_runpod_recipe, pod_request, manifest_identity
+from .learning_data import prepare_learning, validate_recipe, verify_prepared, write_json
+from .providers.runpod import RunpodClient, public_status, require_secure, require_gpu_count, checked_hourly_rate
+from .runpod_config import (RUNPOD_FIELDS, RUNTIME_PACKAGES, load_runpod_recipe, pod_request,
+                            manifest_identity, validate_runpod_recipe)
 from .self_hosted_run import verify_resume
 
 DEFAULT_RECIPE = "experiments/edugraph-20261211-qwen38-27b-ccss-k12-epoch2-v1.json"
@@ -24,6 +27,14 @@ def add_runpod_parser(commands):
     actions = parser.add_subparsers(dest="action", required=True)
     check = actions.add_parser("check-config", help="validate the local recipe; no provider calls")
     check.add_argument("--config", default=DEFAULT_RECIPE)
+    pin = actions.add_parser("pin-dataset", help="verify a public release and write a new local recipe")
+    pin.add_argument("--template", required=True)
+    pin.add_argument("--output", required=True)
+    report = actions.add_parser("report", help="render a local HTML report from saved training metrics")
+    report.add_argument("--prepared-directory", required=True, type=Path)
+    report.add_argument("--reports-directory", required=True, type=Path)
+    report.add_argument("--lens-audit", type=Path, help="local rule evidence exported from the dataset project")
+    report.add_argument("--output", required=True, type=Path, help="new HTML file outside the preparation")
     prepare = actions.add_parser("prepare", help="public downloads and local conversion only")
     prepare.add_argument("--config", required=True, help="committed recipe with a new run ID")
     prepare.add_argument("--runs-root", default="runs")
@@ -45,6 +56,20 @@ def add_runpod_parser(commands):
             sub.add_argument("--confirm-run-id", required=True)
 
 
+def pin_runpod_dataset(template: Path, output: Path):
+    if output.exists():
+        raise ValueError("choose a new recipe output path")
+    config = json.loads(template.read_bytes())
+    with httpx.Client(timeout=60, follow_redirects=True) as client:
+        dataset, summary = pin_dataset(config, lambda url: client.get(url).raise_for_status().content)
+    config["dataset"] = dataset
+    validate_runpod_recipe(validate_recipe(config, extra_fields=RUNPOD_FIELDS))
+    with output.open("x", encoding="utf-8", newline="\n") as stream:
+        json.dump(config, stream, sort_keys=True, indent=2)
+        stream.write("\n")
+    return {"status": "pinned", "recipe": str(output), "run_id": config["run_id"], "dataset": dataset, **summary}
+
+
 def prepare_runpod(config, run, commit):
     from huggingface_hub import snapshot_download
 
@@ -64,11 +89,25 @@ def prepare_runpod(config, run, commit):
             {"surface": "self_hosted_transformers", "gpu_fit_verified": False}, runtime_packages=RUNTIME_PACKAGES)
 
 
+def _update_launch_journal(path, record):
+    # A Windows reader can briefly block replacement of the newly created file.
+    # Retry only local journal writes, never the paid create request.
+    for delay in (0.05, 0.15, 0.30):
+        try:
+            write_json(path, record)
+            return
+        except PermissionError:
+            time.sleep(delay)
+    write_json(path, record)
+
+
 def launch_pod(manifest, request, run, client, *, attempt=None):
     if any(pod.get("name") == request["name"] or
            ((pod.get("name") == manifest["run_id"] or pod.get("name", "").startswith(manifest["run_id"] + "--"))
             and pod.get("desiredStatus") != "EXITED") for pod in client.list()):
         raise ValueError("a Pod with this run ID already exists; inspect it before creating another")
+    execution = manifest["recipe"]["execution"]
+    require_gpu_count(request, execution["gpu_count"])
     record = {"run_id": manifest["run_id"], "status": "create_pending", "request": request}
     path = run / ("pod-launch" + ("-" + attempt if attempt else "") + ".json")
     # An ambiguous HTTP failure must never cause an automatic duplicate paid Pod.
@@ -76,20 +115,24 @@ def launch_pod(manifest, request, run, client, *, attempt=None):
         json.dump(record, output)
     pod = client.create(request)
     record.update(status="created", pod=public_status(pod))
-    write_json(path, record)
-    guard = "allocation"
+    guard = "journal"
     try:
+        _update_launch_journal(path, record)
+        guard = "allocation"
         pod = client.get(pod["id"])
         record["pod"] = public_status(pod)
         require_secure(pod)
+        require_gpu_count(pod, execution["gpu_count"])
         guard = "price"
-        checked_hourly_rate(pod, manifest["recipe"]["execution"]["max_compute_hour_usd"])
-    except (ValueError, RuntimeError):
+        checked_hourly_rate(pod, execution["max_compute_hour_usd"])
+        guard = "journal"
+        _update_launch_journal(path, record)
+    except (ValueError, RuntimeError, OSError):
         client.stop(record["pod"]["id"])
         record["status"] = "stopped_" + guard + "_guard"
-        write_json(path, record)
+        if guard != "journal":
+            _update_launch_journal(path, record)
         raise
-    write_json(path, record)
     return record
 
 
@@ -107,6 +150,11 @@ def check_resume_reference(manifest, reference, run, store):
 
 
 def run_runpod_command(args, code_commit):
+    if args.action == "report":
+        from .run_report_io import regenerate_run_report
+        return 0, regenerate_run_report(args.prepared_directory, args.reports_directory, args.output, args.lens_audit)
+    if args.action == "pin-dataset":
+        return 0, pin_runpod_dataset(Path(args.template), Path(args.output))
     if args.action in ("check-config", "prepare"):
         config = load_runpod_recipe(Path(args.config))
         if args.action == "check-config":

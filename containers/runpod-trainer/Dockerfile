@@ -35,6 +35,7 @@ ENV EDUGRAPH_CODE_COMMIT=$CODE_COMMIT
 # Validate the installed environment without a GPU, model download, or credentials.
 RUN --network=none uv run --no-sync python -c \
     "import torch, torchvision, transformers, peft, accelerate, bitsandbytes, wandb; from edugraph_classify import runpod_worker, constrained_generation, multilabel_training, multilabel_inference; assert callable(runpod_worker.main); assert callable(multilabel_training.load_multilabel); assert callable(multilabel_inference.load_predictor); assert torch.version.cuda == '12.6', torch.version.cuda" \
+    && uv run --no-sync python -c "import torch.distributed as dist; assert dist.is_nccl_available() and dist.is_gloo_available()" \
     && uv run --no-sync edugraph-classify runpod --help
 
 ENTRYPOINT ["/app/.venv/bin/python", "-m", "edugraph_classify.runpod_worker"]

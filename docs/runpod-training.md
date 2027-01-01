@@ -1,12 +1,30 @@
 # Runpod Secure training with W&B
 
-The K–12 recipe applies the December 5 lens-aware method to both full official splits. Its worker trains a LoRA adapter and a classification head that must be loaded together. The October text-generation workflow remains available for historical recipes. [K–12 recipe](../experiments/edugraph-20261211-qwen38-27b-ccss-k12-epoch2-v1.json) · [December checkpoint](history/artifacts/2026-12-05-lens-aware-checkpoint.md) · [K–12 release record](history/artifacts/2026-12-13-k12-baseline.md)
+The [CCSS and KMK template](../experiments/qwen38-27b-ccss-kmk-4xa40.template.json) targets dataset `v0.43.0-01` and ontology 0.43.0. Train a fresh LoRA adapter and classification head and keep them together. The K–12 and October text-generation recipes describe earlier runs. [K–12 recipe](../experiments/edugraph-20261211-qwen38-27b-ccss-k12-epoch2-v1.json) · [December checkpoint](history/artifacts/2026-12-05-lens-aware-checkpoint.md) · [K–12 release record](history/artifacts/2026-12-13-k12-baseline.md)
 
 ## Pinned training policy
 
 The baseline recipe specifies `masked_multilabel_v1`, the released label-lens catalog, the fixed image prompt, and a 0.5 sigmoid threshold. The trainer uses the last prompt-token representation of Qwen3.8-27B, language LoRA adapters and a trainable linear head. New preparations require the [schema 2 catalog and per-image supervision pins](upstream-dataset.md#per-image-lens-supervision). Every active family receives feedback even when empty. Every unlensed label receives feedback. Binary cross-entropy is averaged over observed labels across the effective batch. Inactive label logits receive zero data-loss gradient. [December recipe](../experiments/edugraph-20261205-qwen38-27b-multilabel-fraction-epoch4-v1.json) · [Training implementation](../src/edugraph_classify/multilabel_training.py)
 
 The worker selects the adapter and head by lens-aware validation exact match, then micro-F1. It restores the winner and scores a separately reserved cohort when the recipe includes one. Each image produces probabilities for the full ordered vocabulary. The dataset supplies the mask used in training and scoring. At prediction time the threshold applies to every column. Use the dedicated predictor for this model format. [Evaluation contract](evaluation.md) · [Prediction and diagnostics](commands.md#multilabel-prediction-and-diagnostics)
+
+### Four-A40 training
+
+Request one on-demand Secure Pod with four NVIDIA A40s. The request asks for 48 GB RAM and 8 vCPUs per GPU, a 30 GB container disk and a shared 140 GB volume. The launcher and worker check the allocated GPU count and the **whole Pod** compute rate. The worker checks visible devices and each process checks its assigned A40 and usable memory. Each GPU must fit its own full NF4 replica and training state.
+
+| Setting | CCSS and KMK plan |
+|---|---|
+| Supervision | All official images, one released mask per rendering, 1,355 output columns |
+| Training | NF4 QLoRA with BF16 compute, rank 8, alpha 16, dropout 0, constant AdamW learning rate 0.0001 |
+| Update | One image per GPU, four images per optimizer step, one gradient synchronization per step |
+| Selection | Baseline and every epoch on the full validation split, up to four epochs, patience one, no independent final cohort |
+| Checkpoints | Baseline, every 200 global optimizer steps, each epoch and cooperative pause. The last epoch snapshot doubles as the continuation. |
+| Planning estimate | 12 hours at $2.36/hour compute and $0.024/hour running disk gives $28.61. Recheck against the released counts and measured throughput. |
+| Guards | $2.40/hour maximum compute rate, 16-hour worker deadline and $39 estimated cost limit. These checks do not cap provider billing. |
+
+PyTorch DistributedDataParallel synchronizes gradients for the language adapters and head. All ranks use the same seeded global batch order and normalize by its total number of supervised label decisions. Ranks without a real example in the last step use an empty mask so that partial batches keep their true weight. Validation partitions the official order without padding and gathers results in that order. Only rank zero writes reports, publishes GCS snapshots and logs to W&B. [Trainer](../src/edugraph_classify/multilabel_training.py) · [Coordination](../src/edugraph_classify/training_group.py)
+
+The longer checkpoint interval reduces uploads and can require replaying up to 200 updates after an interruption. Every rank runs a forward and backward probe on the longest training prompt before the baseline. Check all four entries in `reports/gpu-preflight.json` and the first real optimizer update. A successful CPU test or probe alone leaves CUDA memory for optimizer state and actual throughput unverified.
 
 ### Historical text-generation recipe
 
@@ -55,17 +73,21 @@ W&B receives pinned configuration, losses, gradient norms, generated-validation 
 
 ## Local preparation and explicit launch
 
-For K–12, use the [full-split recipe](../experiments/edugraph-20261211-qwen38-27b-ccss-k12-epoch2-v1.json). In its `selection` section, `train` and `validation` are both `"all"`. Preparation enumerates the released rows in filename order and verifies their IDs against the metadata. Both `train_diagnostic` and `final_validation` are zero. Older numeric recipes retain their seeded, view-balanced selections. [Full-split reference](history/005-full-split-k12.md)
+For an automatic [lens rule audit](evaluation.md#lens-rule-audit), export the dataset owner's evidence once per release before preparing the run. To include [changes from K–12](evaluation.md#comparing-a-training-run-with-the-k12-checkpoint), also build the matched reference before preparation. The report can still show supervised and unassessed counts without that evidence.
 
-The initial K–12 recipe trains a new adapter and head for two epochs on one A40. It scores all 1,362 validation images before training and after each epoch. The published model includes [two subsequent continuations](history/artifacts/2026-12-13-k12-baseline.md).
-
-The initial 24-hour allowance uses the December planning rates of $0.59/hour for compute and $0.024/hour for disk, or $14.74 if it uses the full allowance. The launcher checks the allocated compute rate against a $0.60/hour ceiling. The example uses the original run ID. For a new experiment, assign a new run ID, commit the recipe and any code or lockfile changes together, then prepare from that clean checkout.
+Resolve the exact tag in the template. The command uses only public metadata and the paired supervision files. It writes the recipe once, after [release validation](upstream-dataset.md#per-image-lens-supervision). If publication is incomplete, wait for that tag and retry. The command never falls back to another release.
 
 ```powershell
-$runId = 'edugraph-20261211-qwen38-27b-ccss-k12-epoch2-v1'
+$runId = 'edugraph-20270101-qwen38-27b-ccss-kmk-4xa40-v1'
 $recipe = "experiments/$runId.json"
 uv sync --locked --group training
+uv run --no-sync edugraph-classify runpod pin-dataset --template experiments/qwen38-27b-ccss-kmk-4xa40.template.json --output $recipe
 uv run --no-sync edugraph-classify runpod check-config --config $recipe
+```
+
+Review the resolved source and dataset commits, checksums, split counts and budget. Commit the recipe and any code and lockfile changes together. Prepare from that clean checkout. Use a fresh run ID for subsequent experiments. Preparation enumerates both official splits in filename order and verifies the IDs against metadata. Older numeric recipes retain their seeded, view-balanced selection. [Full-split reference](history/005-full-split-k12.md)
+
+```powershell
 New-Item -ItemType Directory -Force temp | Out-Null
 uv run --no-sync pytest --cov=edugraph_classify --cov-report=term-missing
 uv run --no-sync edugraph-classify runpod prepare --config $recipe
@@ -90,13 +112,17 @@ uv run --no-sync edugraph-classify runpod launch --manifest $manifest --image $i
 uv run --no-sync edugraph-classify runpod status --launch-record "runs/$runId/pod-launch.json"
 ```
 
-`pod-request.json` is reviewable and contains secret references only. An exclusive launch journal is written **before** calling Runpod. An ambiguous network error may mean a Pod exists; inspect Runpod before retrying. Do not remove the journal to work around uncertainty. No inference endpoint, public ports or SSH service is provisioned.
+`pod-request.json` is reviewable and contains secret references only. An exclusive launch journal is written **before** calling Runpod. A temporary file lock retries only the local journal update. If the record cannot be saved after creation, the launcher requests a Pod stop. An ambiguous network error may mean a Pod exists. Inspect Runpod before retrying. Keep the journal intact. No inference endpoint, public ports or SSH service is provisioned.
 
 The recipe specifies the hourly ceiling and worker deadline. December 5 used $0.60/hour and six hours. Both launcher and worker verify the allocated rate. The REST create request has no price-cap field, so a rejected allocation can incur brief rental time. The watchdog starts when the worker starts. Monitor startup and verify shutdown. [Runpod adapter](../src/edugraph_classify/providers/runpod.py)
 
-Success publishes the selected model and completion marker, flushes W&B, then **terminates the Pod**, removing its volume. Failure or a cooperative pause stops the Pod while preserving its billable volume. An immediate `runpod stop --launch-record ... --confirm-run-id ...` releases compute; recover from the last external checkpoint. Do not assume a Pod disk survives host loss or that a stopped Pod can reacquire its GPU.
+Each completed training run includes [an interactive evaluation](evaluation.md#interactive-run-report) in `reports/run-report.html` inside the selected model archive. The primary worker renders it once after any reserved assessment. Intermediate checkpoints keep the underlying metrics and predictions.
+
+Success publishes the selected model and completion marker, flushes W&B, then **terminates the Pod**, removing its volume. Failure or a cooperative pause stops the Pod while preserving its billable volume. An immediate `runpod stop --launch-record ... --confirm-run-id ...` releases compute. Recover from the last external checkpoint. Do not assume a Pod disk survives host loss or that a stopped Pod can reacquire its GPU.
 
 ## Recovery and one-epoch continuation
+
+Resume four-GPU training with the same world size. The checkpoint stores per-rank Python, PyTorch and local CUDA random states in `rank-rng.pt`, alongside a single synchronized adapter, head and optimizer. A different GPU count changes the training identity.
 
 The October A40 baseline's checkpoints are pinned to its original code and lockfile. This cleanup changed both, so the current checkout cannot resume that baseline without a designed checkpoint migration. Its completion marker also blocks another same-run launch. The commands below apply to compatible checkpoints created by a new run on the current code revision.
 

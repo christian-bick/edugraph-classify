@@ -1,6 +1,6 @@
 # Dataset handover for lens supervision
 
-**Status.** [Dataset issue #31](https://github.com/christian-bick/edugraph-dataset/issues/31) is closed. The proposal below records the original investigation. The [implemented contract](../upstream-dataset.md#per-image-lens-supervision) uses active IDs and explicit gold to represent the three states. Release adoption and retraining await the KMK extension.
+**Status.** [Dataset issue #31](https://github.com/christian-bick/edugraph-dataset/issues/31) is closed. The proposal below records the original investigation. The [implemented contract](../upstream-dataset.md#per-image-lens-supervision) uses active IDs and explicit gold to represent the three states. The [training workflow](../runpod-training.md#local-preparation-and-explicit-launch) targets the KMK extension and ontology 0.43.0. Full preparation and retraining remain open.
 
 **Request for EduGraph Dataset maintainers.** Extend the existing annotation policy so a downstream classifier can distinguish a mathematically inapplicable lens from one the dataset leaves unobserved. Compute that decision once in the dataset pipeline and release it per image. Keep the mathematical rules in the dataset project so Python consumers can use the decisions without reimplementing the TypeScript evaluator.
 
