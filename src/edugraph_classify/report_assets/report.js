@@ -65,8 +65,8 @@ let filters, sortKey, descending, page, entries, byLabel;
 const pageSize = 15;
 function resetFilters() {
   filters = {search:"",lens:"",dimension:"",view:"",outcome:tab==="examples"?"wrong":"",label:"",frequency:""};
-  sortKey = tab==="lenses" ? (auditEnabled()?"relative":"annotated") : "errors";
-  descending=true;
+  sortKey = tab==="lenses" ? (auditEnabled()?"linked_share":"annotated") : "errors";
+  descending=sortKey!=="linked_share";
   page=0;
 }
 function go(name, preset={}) {
@@ -219,7 +219,7 @@ function lenses() {
   const {active_empty:e,annotated:a,inactive:i}=phase.lenses.overall;
   const cards=[
     metric("Annotated recall",pct(a.recall),fraction(a.true_positives,a.gold_labels)+" gold labels found"),
-    metric("Predicted with no reference label",pct(e.prediction_rate),e.decisions?fraction(e.with_predictions,e.decisions)+" decisions · "+num(e.false_positive_labels)+" additional labels":"No active-empty decisions"),
+    metric("Predicted with no reference label",pct(e.prediction_rate),e.decisions?fraction(e.with_predictions,e.decisions)+" decisions · "+num(e.false_positive_labels)+" false positives":"No active-empty decisions"),
     metric("Inactive prediction rate",pct(i.prediction_rate),fraction(i.with_predictions,i.decisions)+" decisions · "+num(i.unassessed_labels)+" unassessed labels"),
   ].join("");
   const note=run.schema===1?"Historical gold-active masks record no active-empty families. A dash means the rate cannot be estimated.":
@@ -239,7 +239,7 @@ function lensRows(){
   entries=sortRows(familyRows);
   const cell=(n,a,b,color)=>`<td>${rate(n,color)}<div class="counts">${fraction(a,b)}</div></td>`;
   return table(sortHeaders([["Lens","name"],["Annotated images","annotated"],["Recall","recall"],["Active-empty hits","empty_rate"],
-      ["Additional labels¹","empty_fp"],["Inactive hits","inactive_rate"],["Unassessed labels","unassessed"]]),
+      ["False Positives¹","empty_fp"],["Inactive hits","inactive_rate"],["Unassessed labels","unassessed"]]),
     entries.map(r=>`<tr data-action="lens" data-value="${esc(r.name)}"><td>${link("lens",title(r.name),r.name)}</td>
       <td>${num(r.annotated)}</td>${cell(r.recall,r.found,r.gold,colors.micro)}
       ${cell(r.empty_rate,r.empty_hits,r.empty,colors.fn)}<td>${num(r.empty_fp)}</td>
@@ -280,7 +280,7 @@ function showLens(name){
     group("Annotated",`<p class="sub">${fraction(a.true_positives,a.gold_labels)} gold labels recovered · ${pct(a.recall)} recall</p>`+
       action("annotated",a.decisions,"Inspect annotated images"))+
     group("Active and empty",`<p class="sub">${num(e.false_positive_labels)} extra labels across ${num(e.decisions)} decisions</p>`+
-      action("emptyHits",e.with_predictions,"Inspect additional labels"))+
+      action("emptyHits",e.with_predictions,"Inspect false positives"))+
     group("Inactive",`<p class="sub">${num(i.unassessed_labels)} unassessed labels across ${num(i.decisions)} decisions</p>`+
       action("inactiveHits",i.with_predictions,"Inspect inactive emissions"))+
     lensViews(name)+lensHistory(name)+
@@ -333,6 +333,7 @@ function sortRows(items) {
   return items.sort((a,b)=>{
     const x=a[sortKey], y=b[sortKey];
     if (x==null||y==null) return Number(x==null)-Number(y==null);
+    if(sortKey==="linked_share" && x===y) return b.outside-a.outside||a.name.localeCompare(b.name,"en");
     const order=typeof x==="string"?x.localeCompare(y,"en"):x-y;
     return (descending?-1:1)*order||a.name.localeCompare(b.name,"en");
   });
@@ -522,7 +523,7 @@ document.addEventListener("click",e=>{
     case "example": showExample(Number(v)); break;
     case "pick": pick(v); break;
     case "sort":
-      descending=sortKey===v?!descending:v!=="name";
+      descending=sortKey===v?!descending:v!=="name"&&v!=="linked_share";
       sortKey=v; page=0; refresh();
       $("results").querySelector('[data-value="'+v+'"]').focus({preventScroll:true});
       break;

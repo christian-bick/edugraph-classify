@@ -102,15 +102,15 @@ nav .num {background:#e8ecf5; color:var(--muted); border-radius:6px; padding:1px
 .good {background:#eff9f5; color:var(--green)}
 .watch {background:#fff7ea; color:#995019}
 .amber {color:#a44912}
-.audit-table .rate .track,.relative-volume .track {width:clamp(35px,5.6vw,82px); height:7px}
-.relative-volume {display:flex; justify-content:flex-end; align-items:center; gap:8px}
-.relative-volume strong {min-width:50px; color:#865009}
+.lens-rate b {color:color-mix(in oklab, var(--tone), #08172e 32%)}
+.audit-table .lens-rate .track {width:clamp(42px,5vw,76px); height:7px; background:color-mix(in oklab, var(--tone) 13%, white)}
+.lens-rate i {min-width:2px; border-radius:4px}
 .audit-table .bands th {text-align:center; font-weight:630; padding-block:8px}
 .audit-table .bands th:nth-child(2) {color:var(--green); background:#e6f6f0}
 .audit-table .bands th:nth-child(3) {color:#85511b; background:#fff1d9}
 .audit-table :is(td,th):nth-child(5) {border-left:1px solid var(--line)}
-.audit-table td:nth-child(8) {background:#fffcf5}
-.audit-table td {padding-block:10px}
+.audit-table :is(td,th) {padding:10px 9px}
+.audit-table td {font-variant-numeric:tabular-nums}
 .audit-table .counts {margin-top:2px}
 .audit-table .guide {padding:14px 0 0; border-top:1px solid var(--rule); font-size:13px}
 .guide p {color:var(--muted); margin-top:8px}
@@ -180,7 +180,7 @@ summary {cursor:pointer; font-weight:570}
   .lens-kpi .value {font-size:23px}
   .lens-kpi p,.lens-kpi .value small {font-size:12px}
   .paired>div:first-child {width:100%}
-  .audit-table .rate .track,.relative-volume .track {display:none}
+  .audit-table .lens-rate {flex-direction:column-reverse; gap:4px; align-items:end}
   .plots {grid-template-columns:minmax(0,1fr)}
   .cards {grid-template-columns:repeat(2,minmax(0,1fr))}
   .heading {padding:22px 0 15px}

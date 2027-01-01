@@ -41,7 +41,7 @@ For follow-up studies, derive per-label support and label-cardinality slices fro
 Open `reports/run-report.html` from the extracted training export in a browser. The file contains its charts and the data for filtering. It runs offline. Opening an original image follows a separate link to the pinned public dataset. The report contains example IDs and labels. Keep the saved metrics and raw predictions for replay.
 
 1. **Overview** opens at the selected checkpoint. Switch epochs to compare exact set match and F1. Deltas and recovered or regressed images refer to the preceding saved training epoch on the same IDs. The baseline provides context. A reserved final cohort has its own view and never enters the selection curve.
-2. **Lenses** separates exact comparisons with supervised labels from estimates outside supervision. With the [rule audit](#lens-rule-audit), the highest ratios appear first. Select a lens to trace labels, images, epoch trends and the original scored views.
+2. **Lenses** separates exact comparisons with supervised labels from estimates outside supervision. With the [rule audit](#lens-rule-audit), the lowest ratios of rule-linked to unlinked predictions appear first. Select a lens to trace labels, images, epoch trends and the original scored views.
 3. **Labels** shows training counts, gold support, predictions, missing labels, extras and unassessed predictions. The assessed share is the fraction of all predictions for a label that entered precision. Filter by dimension, frequency or family. Precision and recall show a dash when undefined.
 4. **Examples** distinguishes exact matches, errors and changes across checkpoints. Open an image row for its gold labels, extra and ignored predictions, validity findings and previous errors. CSV export includes all filtered rows across pages.
 
@@ -63,11 +63,14 @@ Under EVAL-4 the audit counts each canonical scope label once per image. The pub
 | Report column | Interpretation |
 | --- | --- |
 | Found | Recall over required labels. A wrong label in an annotated family can cause both a miss and an extra. |
-| Additional | All predicted labels absent from the supervised reference. Lens details separate cases with an empty supervised family from cases where the model added a member to an annotated family. The evaluator counts these as false positives under EVAL-2. |
+| False Positives | Predicted labels absent from the supervised reference, including predictions for an assessed family with no reference member. The ratio below the count divides expected labels (matches plus misses) by supervised false positives. |
 | Predictions outside supervision | All predictions in inactive families. The following two counts partition this total. |
 | Rule-linked | A dependency rule would require a member of this family without the domain gate. Set these predictions aside. The rule cannot establish the exact member. |
-| Outside rules | No such requirement fired. Exemptions and incomplete annotation can leave legitimate predictions in this group. |
-| Ratio | Divide predictions outside rules by supervised matches, counting individual labels for the same lens over the same cohort. A high ratio indicates unusual relative volume. The counts are observed, while the interpretation is an estimate. It does not measure error probability. No confirmed matches leaves the ratio undefined. |
+| Unlinked | No such requirement fired. Exemptions and incomplete annotation can leave legitimate predictions in this group. |
+| Linked / unlinked | Divide rule-linked predictions by unlinked predictions within the unscored population. A low ratio with high unlinked volume warrants review. Neither count establishes correctness. Ties show the largest unlinked count first. |
+| Δ linked | Change in the rule-linked share of all unscored predictions, in percentage points on shared images only. Requires unscored predictions from both models. |
+
+Bar colors move toward teal as values rise. Only supervised metrics use red. Found shows recall. For the two ratios A / B, the bar length represents A / (A + B), so equal counts fill half the bar. A positive numerator with zero denominator fills the bar and shows “No false positives” or “All linked”. With neither count, the report shows a dash. The CSV leaves quotients with a zero denominator blank and retains the counts and shares separately. Aggregate ratios divide summed counts across lenses.
 
 Small denominators and uneven supervision coverage can magnify the ratio. Check the counts before comparing lenses. The details show how many images emitted a member among all inactive images without a requirement and among all active-empty images. Select a lens to see labels, rule IDs and underlying examples. The CSV includes the counts and rates. **Run details** includes the release and policy hashes.
 
