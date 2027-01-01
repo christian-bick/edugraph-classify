@@ -7,7 +7,9 @@ import os
 import signal
 import tempfile
 import threading
+import time
 import traceback
+from datetime import timedelta
 from pathlib import Path
 
 from .checkpoint_storage import GcsBundles, unpack_verified
@@ -31,6 +33,34 @@ def _train_rank(rank, *args):
         raise RuntimeError("training rank failed") from None
 
 
+def _probe_collectives(rank, count, device):
+    """Test adapter-sized transfers before model loading, without changing training timeouts or RNG."""
+    import torch
+    import torch.distributed as dist
+
+    start = time.monotonic()
+
+    def wait(work):
+        remaining = 90 - (time.monotonic() - start)
+        if remaining < 0.001 or not work.wait(timeout=timedelta(seconds=remaining)):
+            raise TimeoutError("training collective preflight timed out")
+
+    # Exercise both sizes involved in the first A40 broadcast stall.
+    for size in (40_960, 49_152):
+        expected = torch.arange(size, device=device, dtype=torch.float32)
+        values = expected + rank
+        wait(dist.broadcast(values, src=0, async_op=True))
+        if not torch.equal(values, expected):
+            raise RuntimeError("training collective broadcast mismatch")
+    values.fill_(rank + 1)
+    wait(dist.all_reduce(values, async_op=True))
+    if not torch.all(values == count * (count + 1) // 2):
+        raise RuntimeError("training collective sum mismatch")
+    if rank == 0:
+        print(json.dumps({"event": "collective_preflight_complete", "ranks": count,
+                          "seconds": round(time.monotonic() - start, 3)}), flush=True)
+
+
 def _execute_rank(rank, count, rendezvous, run, commit, work, resume, stop, runtime):
     """The parent supervises the Pod. Only the first training process contacts GCS or W&B."""
     import torch
@@ -42,6 +72,7 @@ def _execute_rank(rank, count, rendezvous, run, commit, work, resume, stop, runt
     dist.init_process_group("nccl", init_method=(rendezvous / "init").as_uri(),
                             world_size=count, rank=rank)
     try:
+        _probe_collectives(rank, count, torch.device("cuda", rank))
         # Keep CPU coordination local to this Pod and off the gradient communication path.
         os.environ["GLOO_SOCKET_IFNAME"] = "lo"
         group = TrainingGroup(dist.new_group(backend="gloo"))

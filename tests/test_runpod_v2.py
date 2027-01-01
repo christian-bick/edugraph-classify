@@ -59,6 +59,7 @@ def test_default_endpoint_is_v2():
 
 
 def test_reviewed_request_translates_without_losing_constraints(request_contract):
+    assert "NCCL_P2P_DISABLE" not in request_contract["env"]
     before = deepcopy(request_contract)
     observed = []
     def respond(request):
@@ -102,6 +103,7 @@ def test_four_a40_request_and_whole_pod_ceiling(four_gpu_manifest, tmp_path):
     result = runpod_cli.launch_pod(four_gpu_manifest, request, tmp_path, client(respond))
     assert len(observed) == 1
     assert observed[0]["cloud"] == "SECURE"
+    assert observed[0]["env"]["NCCL_P2P_DISABLE"] == "1"
     assert observed[0]["gpu"] == {"id": "NVIDIA A40", "count": 4, "minRamPerGpu": 48, "minVcpuCountPerGpu": 8}
     assert result["pod"]["gpuCount"] == 4
     assert result["pod"]["costPerHr"] == 2.40

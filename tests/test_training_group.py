@@ -38,6 +38,9 @@ def _check_run(rank, data, root):
     dist.init_process_group("gloo", rank=rank, world_size=4, init_method=(root / "rendezvous").as_uri(),
                             timeout=timedelta(seconds=80))
     try:
+        state = torch.get_rng_state()
+        runpod_worker._probe_collectives(rank, 4, torch.device("cpu"))
+        assert torch.equal(state, torch.get_rng_state())
         group = TrainingGroup(dist.group.WORLD)
         store = Store(root / "store") if rank == 0 else None
         tracker = Mock()
@@ -148,10 +151,45 @@ def test_worker_owns_single_pod_lifecycle(worker, monkeypatch):
         runpod_worker._train_distributed(4, None, None, None, None, None, None)
 
 
+@pytest.mark.parametrize("failure", [None, "broadcast", "sum", "timeout"])
+def test_collective_probe_checks_values_and_bounded_wait(failure, monkeypatch, capsys):
+    work = Mock()
+    work.wait.return_value = failure != "timeout"
+    sizes = []
+
+    def broadcast(values, *, src, async_op):
+        assert src == 0 and async_op
+        sizes.append(values.numel())
+        if failure == "broadcast":
+            values[-1] += 1
+        return work
+
+    def reduce(values, *, async_op):
+        assert async_op and torch.all(values == 1)
+        values.fill_(9 if failure == "sum" else 10)
+        return work
+
+    monkeypatch.setattr(dist, "broadcast", broadcast)
+    monkeypatch.setattr(dist, "all_reduce", reduce)
+    if failure:
+        with pytest.raises(TimeoutError if failure == "timeout" else RuntimeError, match="collective"):
+            runpod_worker._probe_collectives(0, 4, "cpu")
+        assert capsys.readouterr().out == ""
+    else:
+        runpod_worker._probe_collectives(0, 4, "cpu")
+        assert sizes == [40_960, 49_152] and work.wait.call_count == 3
+        event = json.loads(capsys.readouterr().out)
+        assert event["event"] == "collective_preflight_complete" and event["ranks"] == 4
+    for call in work.wait.call_args_list:
+        assert 0 < call.kwargs["timeout"].total_seconds() <= 90
+
+
 @pytest.mark.parametrize("rank", [0, 3])
 def test_rank_device_and_cleanup_on_success_or_failure(rank, monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(torch, "set_num_threads", Mock())
     monkeypatch.setattr(torch.cuda, "set_device", Mock())
+    probe = Mock()
+    monkeypatch.setattr(runpod_worker, "_probe_collectives", probe)
     for name in ("init_process_group", "new_group", "destroy_process_group"):
         monkeypatch.setattr(dist, name, Mock())
     monkeypatch.setattr(dist, "get_rank", lambda group: rank)
@@ -165,6 +203,8 @@ def test_rank_device_and_cleanup_on_success_or_failure(rank, monkeypatch, tmp_pa
     runpod_worker._train_rank(*args)
     torch.cuda.set_device.assert_called_once_with(rank)
     assert dist.init_process_group.call_args.args == ("nccl",)
+    assert "timeout" not in dist.init_process_group.call_args.kwargs
+    probe.assert_called_once_with(rank, 4, torch.device("cuda", rank))
     assert factory.called == (rank == 0) == (tmp_path / "result.json").exists()
     execute.side_effect = ValueError("aborted")
     with pytest.raises(RuntimeError, match="training rank failed"):
@@ -172,3 +212,9 @@ def test_rank_device_and_cleanup_on_success_or_failure(rank, monkeypatch, tmp_pa
     output = capsys.readouterr().out
     assert json.loads(output)["rank"] == rank and "aborted" not in output
     assert dist.destroy_process_group.call_count == 2
+    probe.side_effect = TimeoutError("private diagnostic")
+    with pytest.raises(RuntimeError, match="training rank failed"):
+        runpod_worker._train_rank(*args)
+    output = capsys.readouterr().out
+    assert "TimeoutError" in output and "private diagnostic" not in output
+    assert execute.call_count == 2 and dist.destroy_process_group.call_count == 3

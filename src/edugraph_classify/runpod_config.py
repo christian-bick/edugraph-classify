@@ -124,6 +124,10 @@ def pod_request(manifest: dict, image: str, staged: dict, *, resume: dict | None
            "EDUGRAPH_MAX_HOURS": str(execution["max_hours"]),
            "HF_HOME": "/workspace/huggingface", "WANDB_DIR": "/workspace/wandb",
            "TORCH_DISABLE_NATIVE_JIT": "1", "TOKENIZERS_PARALLELISM": "false"}
+    if execution["gpu_count"] == 4:
+        # Some Secure A40 hosts stall in NCCL's initial parameter broadcasts.
+        # Let NCCL use host memory instead of direct GPU peer access.
+        env["NCCL_P2P_DISABLE"] = "1"
     if resume is not None:
         split_gcs_uri(resume["uri"])
         if not SHA256.fullmatch(resume.get("sha256", "")):
